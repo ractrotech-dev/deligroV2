@@ -6,7 +6,7 @@ import { StatusBar } from "@/components/layout/status-bar";
 import { SplashScreen } from "@/components/shared/splash-screen";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { useT } from "@/components/providers/lang-provider";
-import { OtpLogin } from "@/components/auth/otp-login";
+import { OtpLogin, type LegalLinks } from "@/components/auth/otp-login";
 import { continueAsGuest } from "@/lib/auth/guest-actions";
 import { customerLanding } from "@/lib/auth/portals";
 import { useSearchParams } from "next/navigation";
@@ -21,7 +21,7 @@ import { useSearchParams } from "next/navigation";
  * their own portal's door — /admin/login, /vendor/login, /manager/login,
  * /driver/login — and nothing here inspects roles at all.
  */
-function LoginForm() {
+function LoginForm({ legal }: Readonly<{ legal: LegalLinks }>) {
   const params = useSearchParams();
   const t = useT();
   // Where the app itself should open. A `next` set by the proxy (bounced from
@@ -41,6 +41,7 @@ function LoginForm() {
     <div className="w-full max-w-sm">
       <OtpLogin
         next={next}
+        legal={legal}
         heading={t("Sign in", "लॉग इन करें")}
         sub={"Deligro · " + t("order in minutes", "मिनटों में ऑर्डर करें")}
       />
@@ -74,7 +75,7 @@ function LoginForm() {
   );
 }
 
-export default function LoginPage() {
+export function LoginView({ legal }: Readonly<{ legal: LegalLinks }>) {
   return (
     <div className="device">
       <div className="app-shell customer-app">
@@ -89,7 +90,7 @@ export default function LoginPage() {
             if the OTP step + errors grow taller than the phone screen. */}
         <div className="app-scroll no-scrollbar flex min-h-full flex-col items-center justify-center px-6 py-10">
           <Suspense fallback={null}>
-            <LoginForm />
+            <LoginForm legal={legal} />
           </Suspense>
         </div>
       </div>

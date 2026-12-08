@@ -47,6 +47,7 @@ const PUBLIC_PATHS = [
   CUSTOMER_LOGIN,
   "/portals",
   "/welcome",
+  "/help",
   ...PORTAL_LOGIN_PATHS,
 ];
 

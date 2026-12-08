@@ -32,6 +32,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/`, lastModified: now, changeFrequency: "daily", priority: 1 },
     { url: `${SITE_URL}/stores`, lastModified: now, changeFrequency: "daily", priority: 0.8 },
     { url: `${SITE_URL}/search`, lastModified: now, changeFrequency: "weekly", priority: 0.5 },
+    // The two public pages a signed-out visitor can actually open (proxy.ts
+    // PUBLIC_PATHS): the front door and the help library.
+    { url: `${SITE_URL}/welcome`, lastModified: now, changeFrequency: "daily", priority: 0.9 },
+    { url: `${SITE_URL}/help`, lastModified: now, changeFrequency: "weekly", priority: 0.6 },
   ];
 
   let slugs: string[];

@@ -4,7 +4,11 @@ import { listRestaurantsResult } from "@/lib/catalog";
 import { PhotoTile } from "@/components/shared/photo-tile";
 import { formatEta } from "@/lib/utils/format";
 import { CUSTOMER_LOGIN } from "@/lib/auth/portals";
+import { getSettings } from "@/lib/settings";
+import { onlinePaymentsEnabled } from "@/lib/payments/availability";
+import { customerFaq, pickFaq, WELCOME_FAQ_IDS } from "@/lib/help/customer-faq";
 import { HeroVideo } from "./hero-video";
+import { LandingFooter, LandingNav } from "./landing-chrome";
 import "./landing.css";
 
 /**
@@ -32,7 +36,14 @@ export const metadata: Metadata = {
 const OPEN_SHOWN = 8;
 
 export default async function WelcomePage() {
-  const { restaurants, ok } = await listRestaurantsResult();
+  const [{ restaurants, ok }, settings, onlinePayments] = await Promise.all([
+    listRestaurantsResult(),
+    getSettings(),
+    onlinePaymentsEnabled(),
+  ]);
+  // The same help library as /help and Profile → Help, so this page can no
+  // longer promise a payment method the checkout does not offer.
+  const faq = pickFaq(customerFaq({ settings, onlinePayments }), WELCOME_FAQ_IDS);
   const open = restaurants.filter((r) => r.open);
   // Kitchens with a cover photo lead: a tile without one is only a loading
   // wash. The order is otherwise the catalogue's own (stable sort).
@@ -46,27 +57,7 @@ export default async function WelcomePage() {
         Skip to content
       </a>
 
-      <header className="landing-nav">
-        <nav className="landing-nav__pill" aria-label="Main">
-          <Link href="/welcome" className="landing-nav__brand">
-            Deligro
-          </Link>
-          <ul className="landing-nav__links">
-            <li>
-              <a href="#open">Open now</a>
-            </li>
-            <li>
-              <a href="#questions">Questions</a>
-            </li>
-            <li>
-              <Link href="/portals">Partners</Link>
-            </li>
-          </ul>
-          <Link href={CUSTOMER_LOGIN} className="landing-btn landing-btn--primary landing-btn--small">
-            Order food
-          </Link>
-        </nav>
-      </header>
+      <LandingNav current="welcome" />
 
       <main id="main">
         <section className="landing-hero" aria-labelledby="hero-title">
@@ -186,23 +177,18 @@ export default async function WelcomePage() {
           <div className="landing-container">
             <h2 id="faq-title">Before you order</h2>
             <dl className="landing-faq">
-              <div>
-                <dt>Do I need an account?</dt>
-                <dd>Browse as a guest. To order, sign in with your phone number.</dd>
-              </div>
-              <div>
-                <dt>How do I pay?</dt>
-                <dd>Pay online, or cash on delivery where the kitchen accepts it.</dd>
-              </div>
-              <div>
-                <dt>How long will it take?</dt>
-                <dd>Each restaurant shows its delivery time before you order.</dd>
-              </div>
-              <div>
-                <dt>Can I see where my order is?</dt>
-                <dd>Yes, from the kitchen to your door.</dd>
-              </div>
+              {faq.map((f) => (
+                <div key={f.id}>
+                  <dt>{f.q.en}</dt>
+                  <dd>{f.a.en}</dd>
+                </div>
+              ))}
             </dl>
+            <p className="landing-more">
+              <Link href="/help" className="landing-link">
+                More questions and how to reach us
+              </Link>
+            </p>
           </div>
         </section>
 
@@ -226,29 +212,19 @@ export default async function WelcomePage() {
         </div>
       </main>
 
-      <footer className="landing-footer">
-        <div className="landing-container">
-          <p className="landing-footer__statement">Deligro</p>
-          <div className="landing-footer__row">
-            <ul className="landing-footer__links">
-              <li>
-                <Link href={CUSTOMER_LOGIN}>Sign in</Link>
-              </li>
-              <li>
-                <Link href="/portals">Partner sign-in</Link>
-              </li>
-            </ul>
-            <p className="landing-footer__credit">
-              Video:{" "}
-              <a href="https://commons.wikimedia.org/wiki/File:Jalebi_being_prepared,_Bangalore.webm">
-                Jalebi being prepared, Bangalore
-              </a>{" "}
-              by Subhashish Panigrahi,{" "}
-              <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>, trimmed.
-            </p>
-          </div>
-        </div>
-      </footer>
+      <LandingFooter
+        settings={settings}
+        credit={
+          <>
+            Video:{" "}
+            <a href="https://commons.wikimedia.org/wiki/File:Jalebi_being_prepared,_Bangalore.webm">
+              Jalebi being prepared, Bangalore
+            </a>{" "}
+            by Subhashish Panigrahi,{" "}
+            <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>, trimmed.
+          </>
+        }
+      />
     </div>
   );
 }

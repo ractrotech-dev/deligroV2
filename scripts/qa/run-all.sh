@@ -65,6 +65,10 @@ echo "═══ 11/17 Delivery area fails closed ═══"
 "$TSX" scripts/qa/service-area.ts
 
 echo ""
+echo "═══ 11b Customer help answers match the rule book ═══"
+"$TSX" scripts/qa/customer-faq.ts
+
+echo ""
 echo "═══ 10b Role feature switches resolve ═══"
 "$TSX" scripts/qa/role-features.ts
 

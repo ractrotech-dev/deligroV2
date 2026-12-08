@@ -5,7 +5,10 @@ import { requireUser } from "@/lib/auth";
 import { getSettings } from "@/lib/settings";
 import { onlinePaymentsEnabled } from "@/lib/payments/availability";
 import { getLang } from "@/lib/i18n/server";
-import { pick, translator, type Bi } from "@/lib/i18n/lang";
+import { pick, translator } from "@/lib/i18n/lang";
+import { customerFaq, pickFaq } from "@/lib/help/customer-faq";
+
+const PROFILE_FAQ_IDS = ["track", "cancel", "pay", "refund", "cant-make", "change", "points", "code", "updates"] as const;
 
 export const dynamic = "force-dynamic";
 
@@ -13,30 +16,6 @@ export const dynamic = "force-dynamic";
 function digits(s: string) {
   return s.replace(/[^\d]/g, "");
 }
-
-/**
- * The answers that don't depend on configuration. "Payment methods" used to sit
- * here too, as a constant reading "We currently support Cash on Delivery. Online
- * payments are coming soon." — on a page that already loads live settings for
- * its contact channels. The moment an admin enabled online payment, the official
- * support answer told customers it didn't exist.
- */
-const FAQ: { q: Bi; a: Bi }[] = [
-  {
-    q: { en: "Where is my order?", hi: "मेरा ऑर्डर कहाँ है?" },
-    a: {
-      en: "Open Orders and tap your active order to see live tracking on the map.",
-      hi: "ऑर्डर पेज खोलें और चल रहे ऑर्डर पर दबाएं — नक्शे पर लाइव देख सकते हैं कि ऑर्डर कहाँ है।",
-    },
-  },
-  {
-    q: { en: "How do I cancel?", hi: "ऑर्डर कैसे रद्द करें?" },
-    a: {
-      en: "You can cancel only in the first few seconds after placing your order, from the order tracking screen, while the countdown is showing. After that your order will be delivered.",
-      hi: "ऑर्डर देने के बाद सिर्फ़ शुरू के कुछ सेकंड में, ऑर्डर ट्रैकिंग वाले पेज से रद्द कर सकते हैं, जब तक काउंटडाउन दिख रहा है। उसके बाद आपका ऑर्डर डिलीवर किया जाएगा।",
-    },
-  },
-];
 
 export default async function HelpPage() {
   await requireUser();
@@ -51,21 +30,12 @@ export default async function HelpPage() {
   ]);
   const t = translator(lang);
 
-  const faq = [
-    ...FAQ.map((f) => ({ q: pick(lang, f.q), a: pick(lang, f.a) })),
-    {
-      q: t("Payment methods", "पेमेंट के तरीके"),
-      a: onlinePayments
-        ? t(
-            "You can pay cash on delivery, or online by card, UPI or netbanking at checkout. Larger orders can have a cash limit — checkout will say so.",
-            "आप डिलीवरी पर नकद दे सकते हैं, या ऑर्डर करते समय कार्ड, UPI या नेटबैंकिंग से ऑनलाइन पेमेंट कर सकते हैं। बड़े ऑर्डर पर नकद की सीमा हो सकती है — ऑर्डर करते समय यह बता दिया जाएगा।",
-          )
-        : t(
-            "We currently accept Cash on Delivery. Online payment isn't available yet.",
-            "अभी सिर्फ़ डिलीवरी पर नकद (कैश ऑन डिलीवरी) लिया जाता है। ऑनलाइन पेमेंट अभी उपलब्ध नहीं है।",
-          ),
-    },
-  ];
+  // One help library for this page, /help and /welcome (lib/help/customer-faq.ts),
+  // answered from the live settings. The full list is on the public /help page;
+  // here the questions people ask about an order come first.
+  const faq = pickFaq(customerFaq({ settings: s, onlinePayments }), PROFILE_FAQ_IDS).map(
+    (f) => ({ q: pick(lang, f.q), a: pick(lang, f.a) }),
+  );
 
   const channels = [
     s.supportPhone && {
@@ -147,6 +117,13 @@ export default async function HelpPage() {
           )}
         </p>
       )}
+
+      <Link
+        href="/help"
+        className="press mt-4 flex w-full items-center justify-center rounded-full border border-line bg-surface py-3.5 text-sm font-bold"
+      >
+        {t("All questions", "सभी सवाल")}
+      </Link>
 
       <Link
         href="/orders"

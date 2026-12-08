@@ -40,6 +40,7 @@ export function OtpLogin({
   sub: subProp,
   variant = "card",
   footer,
+  legal,
 }: Readonly<{
   next?: string;
   heading?: string;
@@ -47,6 +48,8 @@ export function OtpLogin({
   variant?: Variant;
   /** Optional node under the primary CTA (onboarding variant), e.g. a partner link. */
   footer?: React.ReactNode;
+  /** Published terms and privacy links (Admin → Settings), https only, or null. */
+  legal?: LegalLinks;
 }>) {
   const router = useRouter();
   // Customer screens sit inside LangProvider; operator screens don't, and get
@@ -200,7 +203,7 @@ export function OtpLogin({
       />
     );
 
-    const terms = <Terms onboarding={onboarding} t={t} />;
+    const terms = <Terms onboarding={onboarding} t={t} legal={legal} />;
 
     const continueLabel = blocked ? waitLabel : t("Continue", "आगे बढ़ें");
     const cta = (
@@ -428,7 +431,30 @@ function PhoneField({
   );
 }
 
-function Terms({ onboarding, t }: Readonly<{ onboarding: boolean; t: T }>) {
+export type LegalLinks = { termsUrl: string | null; privacyUrl: string | null };
+
+/**
+ * The line under the phone field. It used to say "By continuing you agree to
+ * Deligro's Terms & Conditions and Privacy Policy" with no links, while neither
+ * document existed. Now the agreement is claimed only for documents an admin
+ * has published (Admin → Settings → legal links), and each one is a link.
+ */
+function Terms({
+  onboarding,
+  t,
+  legal,
+}: Readonly<{ onboarding: boolean; t: T; legal?: LegalLinks }>) {
+  const link = "font-semibold text-ink underline underline-offset-2";
+  const terms = legal?.termsUrl ? (
+    <a href={legal.termsUrl} target="_blank" rel="noopener noreferrer" className={link}>
+      {t("Terms", "शर्तें")}
+    </a>
+  ) : null;
+  const privacy = legal?.privacyUrl ? (
+    <a href={legal.privacyUrl} target="_blank" rel="noopener noreferrer" className={link}>
+      {t("Privacy Policy", "प्राइवेसी पॉलिसी")}
+    </a>
+  ) : null;
   return (
     <p
       className={cn(
@@ -436,10 +462,16 @@ function Terms({ onboarding, t }: Readonly<{ onboarding: boolean; t: T }>) {
         onboarding ? "text-left" : "mt-5 text-center",
       )}
     >
-      {t(
-        "By continuing you agree to Deligro's Terms & Conditions and Privacy Policy. We'll text you a one-time code.",
-        "आगे बढ़ने पर आप हमारी शर्तें और प्राइवेसी पॉलिसी मानते हैं। हम आपको एक ओटीपी भेजेंगे।",
-      )}
+      {terms || privacy ? (
+        <>
+          {t("By continuing you agree to Deligro's", "आगे बढ़ने पर आप Deligro की")}{" "}
+          {terms}
+          {terms && privacy ? ` ${t("and", "और")} ` : null}
+          {privacy}
+          {t(".", " मानते हैं।")}{" "}
+        </>
+      ) : null}
+      {t("We'll text you a one-time code.", "हम आपको एक ओटीपी भेजेंगे।")}
     </p>
   );
 }
