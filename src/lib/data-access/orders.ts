@@ -554,8 +554,12 @@ export async function createOrder(
         // A retry of an order that was placed but lost its answer, perhaps before its
         // points were taken. The spend answers with the first one if it already ran,
         // and a refusal here leaves the order as it is: it's real, and the customer
-        // sees what it really owes.
-        if (walletPoints > 0) await spendOnOrder(user.id, existing.id, walletPoints);
+        // sees what it really owes. The customer's own wallet switch is asked here
+        // too: the database checks only the platform switch, and a retry must not
+        // spend points the first request would have been refused.
+        if (walletPoints > 0 && (await walletIsOnFor(user.id))) {
+          await spendOnOrder(user.id, existing.id, walletPoints);
+        }
         const already = await getOrderById(existing.id);
         if (already) return already;
       }
