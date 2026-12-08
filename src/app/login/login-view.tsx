@@ -27,7 +27,10 @@ function LoginForm({ legal }: Readonly<{ legal: LegalLinks }>) {
   // Where the app itself should open. A `next` set by the proxy (bounced from
   // /checkout, /orders, …) still wins, so people land where they were headed —
   // unless it points into an operator portal, which needs that portal's door.
-  const target = customerLanding(params.get("next"));
+  // `browse`: the proxy sent a signed-out visitor here from a page a guest may
+  // see (a shop, search). Sign-in and "Browse as guest" both continue to it.
+  const browse = params.get("next") ? null : customerLanding(params.get("browse"));
+  const target = customerLanding(params.get("next") ?? browse);
   // Sign-in lands on /switch, which asks "customer app or console?" *only* when
   // the account holds both — the owner's phone is an admin and a shopper, and
   // this door alone cannot know that (roles are server-side, by design). For an
@@ -35,7 +38,7 @@ function LoginForm({ legal }: Readonly<{ legal: LegalLinks }>) {
   const next = `/switch?next=${encodeURIComponent(target)}`;
   // Guest browse is only the *entry* affordance (bare /login). When we were sent
   // here to gate a specific action, `next` is set and an account is required.
-  const showGuest = target === "/";
+  const showGuest = target === "/" || target === browse;
 
   return (
     <div className="w-full max-w-sm">
@@ -48,6 +51,7 @@ function LoginForm({ legal }: Readonly<{ legal: LegalLinks }>) {
 
       {showGuest ? (
         <form action={continueAsGuest}>
+          {browse && browse !== "/" ? <input type="hidden" name="next" value={browse} /> : null}
           <button
             type="submit"
             className="press mt-4 block w-full text-center text-sm font-semibold text-muted hover:text-ink"

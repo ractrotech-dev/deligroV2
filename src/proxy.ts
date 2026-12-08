@@ -6,6 +6,7 @@ import {
   CUSTOMER_LOGIN,
   PORTAL_LIST,
   PORTAL_LOGIN_PATHS,
+  customerLanding,
 } from "@/lib/auth/portals";
 import { adminBlockedOnThisDevice } from "@/lib/shell-mode";
 import { newRequestId, newTraceId, parseCorrelationId } from "@/lib/obs/ids";
@@ -159,7 +160,9 @@ export async function proxy(request: NextRequest) {
   if (matches(path, PUBLIC_PATHS)) {
     // A signed-in visitor never needs the customer entry page.
     if (user && matches(path, ENTRY_PATHS)) {
-      return stamp(NextResponse.redirect(new URL("/", request.url)));
+      // …and goes on to the page they were browsing to, if it is a customer page.
+      const to = customerLanding(request.nextUrl.searchParams.get("browse"));
+      return stamp(NextResponse.redirect(new URL(to, request.url)));
     }
     return stamp(response);
   }
@@ -189,9 +192,18 @@ export async function proxy(request: NextRequest) {
   }
 
   // Everything else in the app shell (main feed, search, restaurants) needs at
-  // least an explicit guest. Pure anon → the customer entry screen.
+  // least an explicit guest. Pure anon → the customer entry screen, carrying
+  // where they were going as `browse` (not `next`): the guest option stays on
+  // offer, and both "Browse as guest" and sign-in continue to that page. Before
+  // this a shared shop link, or a shop tile on /welcome, landed on the home
+  // feed after sign-in and the shop the person tapped was lost.
   if (!user && !guest) {
-    return stamp(NextResponse.redirect(new URL(CUSTOMER_LOGIN, request.url)));
+    const url = request.nextUrl.clone();
+    url.pathname = CUSTOMER_LOGIN;
+    url.search = "";
+    const dest = path + request.nextUrl.search;
+    if (path !== "/") url.searchParams.set("browse", dest);
+    return stamp(NextResponse.redirect(url));
   }
 
   return stamp(response);
