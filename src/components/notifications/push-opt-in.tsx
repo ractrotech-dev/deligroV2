@@ -35,13 +35,31 @@ function currentPermission(): Permission {
   return Notification.permission as Permission;
 }
 
-export function PushOptIn() {
+const ASK_DISMISSED = "deligro-push-ask-dismissed";
+
+function askDismissed(): boolean {
+  try {
+    return typeof window !== "undefined" && window.localStorage.getItem(ASK_DISMISSED) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * `ask`: the order screen's version. Shown only while the browser has never
+ * been asked ("default"), with a "Not now" that is remembered — the moment an
+ * order is on its way is when the value is obvious, but it must not nag. Not
+ * shown inside the Android app, whose permission state the page can't read.
+ * Without `ask` (Profile → Notifications) every state is explained.
+ */
+export function PushOptIn({ ask = false }: Readonly<{ ask?: boolean }> = {}) {
   // Read during the first client render rather than pushed in from an effect:
   // the server genuinely cannot know this, and a button that appears and then
   // changes shape a frame later reads as a glitch.
   const [permission, setPermission] = useState<Permission>(currentPermission);
   const isClient = useIsClient();
   const [busy, setBusy] = useState(false);
+  const [dismissed, setDismissed] = useState(askDismissed);
   const t = useT();
 
   const enable = useCallback(async () => {
@@ -72,6 +90,9 @@ export function PushOptIn() {
   // Push is wired to OneSignal; with no app id configured there is no delivery
   // path, so offering to turn it on would be a button that does nothing.
   if (!APP_ID) return null;
+
+  // The order screen asks once, and only a browser that has never been asked.
+  if (ask && (permission !== "default" || dismissed)) return null;
 
   if (permission === "unsupported") {
     return (
@@ -132,7 +153,7 @@ export function PushOptIn() {
   }
 
   return (
-    <div className="p-3.5">
+    <div className={ask ? "rounded-2xl border border-line bg-surface p-3.5" : "p-3.5"}>
       <div className="flex items-start gap-3">
         <span className="mt-0.5 text-muted">
           <Bell className="size-4" aria-hidden="true" />
@@ -147,16 +168,34 @@ export function PushOptIn() {
               "एक सूचना जब रसोई ऑर्डर ले, एक जब राइडर निकले, और एक डिलीवरी पर। इसके अलावा कुछ नहीं — कोई ऑफ़र या विज्ञापन नहीं।",
             )}
           </p>
-          <button
-            type="button"
-            onClick={() => void enable()}
-            disabled={busy}
-            className="press mt-2.5 inline-flex rounded-lg bg-ink px-3 py-1.5 text-xs font-semibold text-[color:var(--surface)] disabled:opacity-50"
-          >
-            {busy
-              ? t("Waiting…", "रुकिए…")
-              : t("Turn on notifications", "नोटिफ़िकेशन चालू करें")}
-          </button>
+          <div className="mt-2.5 flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => void enable()}
+              disabled={busy}
+              className="press inline-flex rounded-lg bg-ink px-3 py-1.5 text-xs font-semibold text-[color:var(--surface)] disabled:opacity-50"
+            >
+              {busy
+                ? t("Waiting…", "रुकिए…")
+                : t("Turn on notifications", "नोटिफ़िकेशन चालू करें")}
+            </button>
+            {ask ? (
+              <button
+                type="button"
+                onClick={() => {
+                  try {
+                    window.localStorage.setItem(ASK_DISMISSED, "1");
+                  } catch {
+                    // Private mode: it simply asks again next time.
+                  }
+                  setDismissed(true);
+                }}
+                className="text-xs font-semibold text-muted hover:text-ink"
+              >
+                {t("Not now", "अभी नहीं")}
+              </button>
+            ) : null}
+          </div>
         </div>
       </div>
     </div>

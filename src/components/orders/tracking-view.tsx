@@ -30,6 +30,7 @@ import { RiderRatingCard } from "@/components/orders/rider-rating-card";
 import { useFeature } from "@/components/features/features-provider";
 import { WalletCodeCard } from "@/components/orders/wallet-code-card";
 import { PayAgain } from "@/components/orders/pay-again";
+import { PushOptIn } from "@/components/notifications/push-opt-in";
 import { cashDue } from "@/lib/wallet/money";
 import { useLiveTracking, type TrackingHealth } from "@/hooks/use-live-tracking";
 import { useCancelCountdown } from "@/hooks/use-cancel-countdown";
@@ -503,6 +504,13 @@ export function TrackingView({
                 payeeName={order.restaurantName}
                 failed={order.paymentStatus === "failed"}
               />
+            ) : null}
+
+            {/* While an order is on its way the value of a notification is
+                obvious; Profile → Notifications was the only place to turn
+                them on. Asks once, never after a "Not now" or a refusal. */}
+            {isUuid && !delivered && !cancelled ? (
+              <PushOptIn ask />
             ) : null}
 
             <EtaHeadline
