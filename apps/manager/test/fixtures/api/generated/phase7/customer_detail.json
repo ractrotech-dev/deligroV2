@@ -15,6 +15,7 @@
         "name": "Bemetara"
       }
     ],
+    "walletBalance": 0,
     "statusReason": null,
     "statusChangedAt": null,
     "statusChangedBy": null,

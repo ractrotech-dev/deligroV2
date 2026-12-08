@@ -11,7 +11,7 @@
       "updatedBy": null,
       "updatedAt": null,
       "label": "Orders needing intervention",
-      "description": "A placed order the kitchen has not accepted, a rider's request waiting for a decision, or an order that has not moved for three times as long."
+      "description": "A placed order the kitchen has not accepted, a new order a shop rejected, a rider's request waiting for a decision, or an order that has not moved for three times as long."
     },
     {
       "kind": "order_unassigned",

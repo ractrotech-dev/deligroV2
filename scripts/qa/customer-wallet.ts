@@ -137,7 +137,12 @@ for (const fn of ["wallet_issue_change_code", "wallet_add_change", "wallet_spend
 check("0198: orders.wallet_points_used is granted per column (AGENTS.md rule 1)", /grant select \(wallet_points_used\) on public\.orders to authenticated/.test(sql));
 
 const nav = read("src/components/admin/admin-nav.ts");
-check("sidebar: Customer wallets is under People", /label: "Customer wallets",[\s\S]{0,60}group: "People"/.test(nav));
+check("sidebar: Customer wallets is under Money", /label: "Customer wallets",[\s\S]{0,60}group: "Money"/.test(nav));
+
+// A retried order (same idempotency key) must not spend points for a customer
+// whose wallet an admin switched off: the database only checks the platform switch.
+const placeOrder = read("src/lib/data-access/orders.ts");
+check("order replay asks the customer's wallet switch before spending", /walletPoints > 0 && \(await walletIsOnFor\(user\.id\)\)\)\s*\{\s*await spendOnOrder\(user\.id, existing\.id/.test(placeOrder));
 
 console.log(fails ? `\n${fails} check(s) failed` : "\nAll customer wallet checks passed.");
 process.exit(fails ? 1 : 0);

@@ -55,7 +55,7 @@ p = parseRiderActionBody({ action: "reject_document", clientActionId: cid(), doc
 check("reject_document without remarks → remarks_required", !p.ok && p.error === "remarks_required");
 p = parseRiderActionBody({ action: "verify_document", clientActionId: cid(), documentId: randomUUID() });
 check("verify_document needs no remarks", p.ok);
-p = parseRiderActionBody({ action: "add_adjustment", clientActionId: cid(), reason: "Festival rush", adjustment: { kind: "bonus", amount: 0, effectiveOn: "2026-10-20" } });
+p = parseRiderActionBody({ action: "add_adjustment", clientActionId: cid(), reason: "Festival rush", adjustment: { kind: "adjustment", amount: 0, effectiveOn: "2026-10-20" } });
 check("adjustment amount 0 → bad_request amount", !p.ok && p.field === "amount");
 p = parseRiderActionBody({ action: "add_adjustment", clientActionId: cid(), reason: "Monthly pay", adjustment: { kind: "salary", amount: 12000, effectiveOn: "2026-10-20" } });
 check("adjustment kind salary → bad_request kind (salary goes through payout requests)", !p.ok && p.field === "kind");

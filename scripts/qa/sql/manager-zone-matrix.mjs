@@ -57,6 +57,7 @@ const NO_ACTOR_OK = {
   ops_rider_list_facts: "route passes ids it has already scoped",
   ops_rider_money_summary: "route scopes the rider first; finance permission checked in the route",
   ops_ticket_unread_counts: "route passes ids it has already scoped",
+  ops_wallet_summary: "0198: platform-wide aggregate, service role only; its one reader (admin-wallets.ts) sits behind requireRole(\"admin\")",
 };
 
 /** Actor functions that authorize inline instead of through a helper. Each was read; the reason says how. */
@@ -65,6 +66,8 @@ const INLINE_AUTH = {
   ops_search_customer_by_phone: "service-role call, role admin or manager, and the join on the actor's own staff_zones",
   ops_set_feature_switch: "service-role call and the actor is an admin or developer",
   ops_set_restricted_category: "service-role call and the actor is an admin",
+  ops_confirm_manager_handover: "0195: service-role call and the actor is an admin (the owner confirms cash a manager handed over)",
+  ops_lookup_caller: "0162: service-role call, role admin or manager; zone-free on purpose (a first-time caller has no order in any zone), answers name/staff/status only, audit row per lookup, rate-limited in the action",
 };
 
 const rows = await one(db, `

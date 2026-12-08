@@ -21,6 +21,25 @@
  */
 import http from "node:http";
 import assert from "node:assert/strict";
+import Module from "node:module";
+
+// orders.ts reaches `@/lib/auth` through the customer feature guards (since the
+// switches of 2026-11-04), and `@/lib/auth` imports next/navigation, whose client
+// half cannot load under the react-server condition outside Next. Nothing here
+// redirects; the stub only lets the chain load. Same technique as manager-gate.ts.
+{
+  const O = Module as unknown as { _load: (request: string, parent: unknown, isMain: boolean) => unknown };
+  const realLoad = O._load;
+  const navigation = {
+    redirect: (to: string) => { throw new Error(`unexpected redirect to ${to}`); },
+    permanentRedirect: (to: string) => { throw new Error(`unexpected redirect to ${to}`); },
+    notFound: () => { throw new Error("unexpected notFound"); },
+  };
+  O._load = function (request: string, parent: unknown, isMain: boolean) {
+    if (request === "next/navigation") return navigation;
+    return realLoad.call(this, request, parent, isMain);
+  };
+}
 
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 

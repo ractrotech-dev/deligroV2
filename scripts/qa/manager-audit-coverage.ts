@@ -304,8 +304,8 @@ const extra: [string, Record<string, string>, Record<string, string>][] = [
     escalate: "manager.orders.escalate", correct: "manager.orders.correct", note: "manager.orders.correct",
   }],
   ["vendor actions", VENDOR_ACTION_PERMISSION as Record<string, string>, {
-    approve: "manager.vendors.status", reject: "manager.vendors.status", suspend: "manager.vendors.status", reactivate: "manager.vendors.status",
-    verify_document: "manager.vendors.status", reject_document: "manager.vendors.status",
+    // Approval and document review went with 0197 (vendors need no approval): only these two remain.
+    suspend: "manager.vendors.status", reactivate: "manager.vendors.status",
   }],
   ["product actions", PRODUCT_ACTION_PERMISSION as Record<string, string>, {
     flag: "manager.products.view", hide: "manager.products.moderate", unhide: "manager.products.moderate", approve: "manager.products.moderate",

@@ -148,7 +148,7 @@ check("menuSheet true with view + bulk_menu",
 check("menuSheet false without view", allowedVendorActions({ status: "active" }, { "manager.products.bulk_menu": true }).menuSheet === false);
 const feat = (k: string) => (FEATURES as readonly { key: string; label: string; offMeans: string; defaultOn?: boolean }[]).find((f) => f.key === k);
 check("both new switches are in the catalog, defaultOn false",
-  feat("manager.products.bulk_menu")?.label === "Bulk menu upload" && feat("manager.products.bulk_menu")?.offMeans === "Menu sheets stay with the vendor and Admin."
+  feat("manager.products.bulk_menu")?.label === "Bulk menu upload" && feat("manager.products.bulk_menu")?.offMeans === "Can't change a menu from a sheet. Downloading and checking one still works."
   && feat("manager.products.bulk_menu")?.defaultOn === false
   && feat("manager.products.replace_photo")?.label === "Replace photos" && feat("manager.products.replace_photo")?.offMeans === "Wrong photos can only be flagged."
   && feat("manager.products.replace_photo")?.defaultOn === false);

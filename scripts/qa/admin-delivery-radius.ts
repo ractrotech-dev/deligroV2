@@ -8,7 +8,9 @@
  */
 import { readFileSync } from "node:fs";
 
-const read = (f: string) => readFileSync(f, "utf8");
+// Line endings normalised: on a Windows checkout (autocrlf) the "\n}\n" slice
+// below never matched and the check read on into the rest of the file.
+const read = (f: string) => readFileSync(f, "utf8").replace(/\r\n/g, "\n");
 let failed = 0;
 function ok(label: string, pass: boolean) {
   console.log(`  ${pass ? "ok  " : "FAIL"} ${label}`);

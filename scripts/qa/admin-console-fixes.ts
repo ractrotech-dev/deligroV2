@@ -40,7 +40,8 @@ function check(name: string, ok: boolean, detail?: unknown) {
   }
 }
 
-const src = (rel: string) => readFileSync(join(__dirname, "..", "..", rel), "utf8");
+// Line endings normalised so the "\n" anchors below hold on a Windows (autocrlf) checkout.
+const src = (rel: string) => readFileSync(join(__dirname, "..", "..", rel), "utf8").replace(/\r\n/g, "\n");
 
 console.log("\n1. deleting a shop keeps accounts that are not purely a vendor login");
 const facts = { role: "restaurant", otherShops: 0, customerOrders: 0, addresses: 0 };

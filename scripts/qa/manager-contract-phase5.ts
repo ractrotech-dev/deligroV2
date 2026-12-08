@@ -148,6 +148,9 @@ function matches(row: Row, url: URL): boolean {
     if (op === "in" && !list().includes(String(value))) return false;
     if (op === "gte" && (value == null || String(value) < arg)) return false;
     if (op === "ov" && !(Array.isArray(value) && value.some((v) => list().includes(String(v))))) return false;
+    if (op === "is" && arg === "null" && value != null) return false;
+    // `not.is.null`: the removed-staff read (0202). Ignoring it made every rider look removed.
+    if (op === "not" && arg === "is.null" && value == null) return false;
   }
   return true;
 }

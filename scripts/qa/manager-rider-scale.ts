@@ -64,7 +64,7 @@ tables.ops_delivery_exceptions_scoped = scopedView([
 
 const urls: string[] = [];
 
-/** `eq` / `neq` / `in` / `gte` / `lt` / `is` / `ov` on top-level columns; embedded filters are ignored. */
+/** `eq` / `neq` / `in` / `gte` / `lt` / `is` / `not.is` / `ov` on top-level columns; embedded filters are ignored. */
 function matches(row: Row, url: URL): boolean {
   for (const [key, raw] of url.searchParams) {
     if (["select", "order", "limit", "offset", "or", "and"].includes(key) || key.includes(".")) continue;
@@ -80,6 +80,8 @@ function matches(row: Row, url: URL): boolean {
     }
     if (op === "gte" && (value == null || String(value) < arg)) return false;
     if (op === "is" && arg === "null" && value != null) return false;
+    // `not.is.null`: the removed-staff read (0202) asks for rows with removed_at set.
+    if (op === "not" && arg === "is.null" && value == null) return false;
     if (op === "ov") {
       const set = arg.slice(1, -1).split(",").map((v) => v.replace(/^"|"$/g, ""));
       if (!Array.isArray(value) || !value.some((v) => set.includes(String(v)))) return false;

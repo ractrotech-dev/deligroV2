@@ -313,7 +313,11 @@ async function main(): Promise<void> {
     status: 500,
     event: "presence_failed",
   });
-  for (let i = 0; i < 40 && obsEvents.length < 4; i++) await sleep(25);
+  // Wait for the four rider-route rows themselves. Counting every row is not
+  // enough: the database-refusal telemetry from the steps above has already
+  // landed by now, so a plain `length < 4` stopped waiting before these flushed.
+  const routeRows = () => obsEvents.filter((e) => String(e.http_route ?? "").startsWith("/api/rider/")).length;
+  for (let i = 0; i < 80 && routeRows() < 4; i++) await sleep(25);
   const row = (route: string) => obsEvents.find((e) => e.http_route === route);
   const me = row("/api/rider/me");
   assert.ok(me, "a rider route 500 is recorded");
