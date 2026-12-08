@@ -27,7 +27,12 @@ function notPayableOnline(
   if (order.paymentMethod !== "online") {
     return { error: "not_an_online_order", status: 400 };
   }
-  if (order.paymentStatus !== "pending") {
+  // "failed" is payable again: a declined card or an abandoned UPI request
+  // marks the order failed (webhook payment.failed), and refusing it here left
+  // the customer no way to pay for an order that is still waiting. A failed
+  // attempt's Razorpay order is not reused (findReusablePayment takes pending
+  // ones only); a fresh one is opened. Paid, authorized and refunded stay final.
+  if (order.paymentStatus !== "pending" && order.paymentStatus !== "failed") {
     return { error: "already_settled", status: 409 };
   }
   if (order.status === "cancelled") {

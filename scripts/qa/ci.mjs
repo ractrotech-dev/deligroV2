@@ -26,6 +26,7 @@ const ALL = [
   "test:search-payload",
   "test:payments",
   "test:payment-rules",
+  "test:pay-again",
   "test:faq",
   "test:signup-source",
   "test:app-version",

@@ -29,6 +29,7 @@ import { ProofOfDelivery } from "@/components/orders/proof-of-delivery";
 import { RiderRatingCard } from "@/components/orders/rider-rating-card";
 import { useFeature } from "@/components/features/features-provider";
 import { WalletCodeCard } from "@/components/orders/wallet-code-card";
+import { PayAgain } from "@/components/orders/pay-again";
 import { cashDue } from "@/lib/wallet/money";
 import { useLiveTracking, type TrackingHealth } from "@/hooks/use-live-tracking";
 import { useCancelCountdown } from "@/hooks/use-cancel-countdown";
@@ -197,8 +198,11 @@ export function TrackingView({
   order,
   initialEta,
   walletOn = false,
+  onlinePayments = false,
 }: Readonly<{
   order: UiOrder;
+  /** onlinePaymentsEnabled(): the admin switch AND the gateway keys. Offers "Pay again". */
+  onlinePayments?: boolean;
   /** The wallet is on: offer the change code during a cash delivery. */
   walletOn?: boolean;
   /**
@@ -487,6 +491,19 @@ export function TrackingView({
             that is visibly broken. The courier pin stops advancing at the same
             moment (see use-live-tracking). */}
             <StaleNotice health={live.health} />
+
+            {onlinePayments &&
+            isUuid &&
+            !cancelled &&
+            order.paymentMethod === "online" &&
+            (order.paymentStatus === "pending" || order.paymentStatus === "failed") ? (
+              <PayAgain
+                orderId={order.id}
+                total={order.total}
+                payeeName={order.restaurantName}
+                failed={order.paymentStatus === "failed"}
+              />
+            ) : null}
 
             <EtaHeadline
               headlineCaption={headlineCaption}

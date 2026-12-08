@@ -39,10 +39,7 @@ import {
   outOfRangeMessage,
   type ServiceArea,
 } from "@/lib/geo/service-area";
-import {
-  openRazorpayCheckout,
-  RazorpayDismissedError,
-} from "@/lib/payments/razorpay-checkout";
+import { payForOrder } from "@/lib/payments/pay-for-order";
 import {
   codLimitHint,
   DEFAULT_PAYMENT_RULES,
@@ -565,81 +562,6 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
     router.back();
   }
 
-  /**
-   * Take payment for an order that already exists and is already priced.
-   *
-   * Returns true only once the server has verified the signature. Anything else
-   * — dismissal, gateway failure, a signature that doesn't check out — leaves
-   * the order in place and unpaid, which is the honest outcome: the customer
-   * can retry from the order screen, and the kitchen doesn't see it meanwhile.
-   */
-  async function payForOrder(orderId: string): Promise<boolean> {
-    const openRes = await fetch("/api/payments/razorpay/order", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ orderId }),
-    });
-    const handoff = (await openRes.json()) as {
-      keyId?: string;
-      providerOrderId?: string;
-      amountPaise?: number;
-      currency?: string;
-      error?: string;
-    };
-
-    if (!openRes.ok || !handoff.keyId || !handoff.providerOrderId) {
-      setError(
-        handoff.error === "payments_unavailable"
-          ? t(
-              "Online payment isn't available right now — your order is saved, pay cash on delivery or retry from your orders.",
-              "अभी ऑनलाइन भुगतान उपलब्ध नहीं है — आपका ऑर्डर सेव है, डिलीवरी पर नकद दें या ‘मेरे ऑर्डर’ से फिर कोशिश करें।",
-            )
-          : t(
-              "Couldn't start the payment. Your order is saved — you can retry from your orders.",
-              "भुगतान शुरू नहीं हो पाया। आपका ऑर्डर सेव है — ‘मेरे ऑर्डर’ से फिर कोशिश कर सकते हैं।",
-            ),
-      );
-      return false;
-    }
-
-    const result = await openRazorpayCheckout({
-      keyId: handoff.keyId,
-      providerOrderId: handoff.providerOrderId,
-      amountPaise: handoff.amountPaise ?? 0,
-      currency: handoff.currency ?? "INR",
-      name: restaurantName ?? "Deligro",
-      description: t(
-        `Order ${orderId.slice(0, 8)}`,
-        `ऑर्डर ${orderId.slice(0, 8)}`,
-      ),
-    });
-
-    const verifyRes = await fetch("/api/payments/razorpay/verify", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        orderId,
-        razorpayOrderId: result.razorpayOrderId,
-        razorpayPaymentId: result.razorpayPaymentId,
-        signature: result.signature,
-      }),
-    });
-
-    if (!verifyRes.ok) {
-      // The money may still have left their account — Razorpay's webhook is the
-      // authority and will settle it. Say so rather than claiming failure.
-      setError(
-        t(
-          "We couldn't confirm the payment yet. If you were charged, your order will update shortly.",
-          "भुगतान अभी पक्का नहीं हो पाया। अगर पैसे कट गए हैं, तो आपका ऑर्डर जल्द अपडेट हो जाएगा।",
-        ),
-      );
-      return false;
-    }
-
-    return true;
-  }
-
   const placeOrder = async () => {
     setError(null);
 
@@ -811,27 +733,24 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
         // unpaid online order stays off the kitchen board until it settles.
         if (payOnline) {
           setStatus("paying");
-          try {
-            const paid = await payForOrder(data.order.id);
-            if (!paid) {
-              // payForOrder has already explained what happened. The cart is
-              // kept so nothing is lost if they want to start over.
-              setStatus("ready");
-              return;
-            }
-          } catch (err) {
+          // Shared with the order screen's "Pay again" (lib/payments/pay-for-order.ts).
+          const paid = await payForOrder(data.order.id, {
+            t,
+            payeeName: restaurantName ?? "Deligro",
+          }).catch(() => null);
+          if (!paid?.ok) {
+            // The order exists, priced and unpaid, and stays off the kitchen
+            // board. Go to it, where "Pay again" finishes the payment: staying
+            // here with the cart invited placing the same order a second time.
             setError(
-              err instanceof RazorpayDismissedError
-                ? t(
-                    "Payment cancelled — your order is saved and unpaid. Retry from your orders.",
-                    "भुगतान रद्द हो गया — आपका ऑर्डर सेव है, पर भुगतान बाकी है। ‘मेरे ऑर्डर’ से फिर कोशिश करें।",
-                  )
-                : t(
-                    "The payment didn't go through. Your order is saved — you can retry from your orders.",
-                    "भुगतान नहीं हो पाया। आपका ऑर्डर सेव है — ‘मेरे ऑर्डर’ से फिर कोशिश कर सकते हैं।",
-                  ),
+              paid?.message ??
+                t(
+                  "The payment didn't go through. Your order is saved; tap Pay again on the order to retry.",
+                  "भुगतान नहीं हो पाया। आपका ऑर्डर सेव है; फिर कोशिश करने के लिए ऑर्डर पर ‘फिर से भुगतान करें’ दबाएं।",
+                ),
             );
-            setStatus("ready");
+            clear();
+            router.push(`/orders/${data.order.id}`);
             return;
           }
         }
