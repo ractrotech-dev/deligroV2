@@ -39,6 +39,7 @@ import {
   VENDOR_GAPS,
   VENDOR_OPEN_STATES,
   VENDOR_RATES,
+  VENDOR_STATUSES,
   pickFilter,
 } from "@/lib/vendor-status";
 
@@ -70,6 +71,7 @@ function one(v: string | string[] | undefined): string | undefined {
 const nf = new Intl.NumberFormat("en-IN");
 
 const dateFmt = new Intl.DateTimeFormat("en-IN", {
+  timeZone: "Asia/Kolkata",
   month: "short",
   year: "numeric",
 });
@@ -269,7 +271,10 @@ export default async function AdminVendorsPage({
 
   const sp = await searchParams;
   const q = one(sp.q) ?? "";
-  const status = (one(sp.status) as VendorStatus | undefined) ?? undefined;
+  // An allow-list like the other filters: an old or edited link (?status=pending)
+  // reached the query unchecked and turned the list into the error page.
+  const rawStatus = one(sp.status);
+  const status: VendorStatus | undefined = VENDOR_STATUSES.find((s) => s === rawStatus);
   const category = one(sp.category);
   const gap = pickFilter(VENDOR_GAPS, one(sp.gap));
   const rate = pickFilter(VENDOR_RATES, one(sp.rate));

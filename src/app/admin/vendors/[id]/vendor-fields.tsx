@@ -3,6 +3,7 @@ import { Fact, FactList, Section } from "@/components/admin/console";
 export function fmtDate(iso: string | null): string {
   return iso
     ? new Intl.DateTimeFormat("en-IN", {
+        timeZone: "Asia/Kolkata",
         day: "2-digit",
         month: "short",
         year: "numeric",

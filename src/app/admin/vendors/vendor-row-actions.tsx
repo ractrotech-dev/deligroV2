@@ -27,7 +27,7 @@ function useStatusToggle(id: string, name: string, status: VendorStatus) {
     if (reason === null) return;
     start(async () => {
       const res = await setVendorStatusAction(id, enabled ? "inactive" : "active", reason);
-      if (!res.ok && res.error) window.alert(res.error);
+      if (!res.ok) window.alert(res.error ?? "That didn't go through. Try again.");
       router.refresh();
     });
   };

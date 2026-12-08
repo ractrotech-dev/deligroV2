@@ -22,7 +22,7 @@ export interface OpenDraft {
   stale: boolean;
 }
 
-const dayFmt = new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+const dayFmt = new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 
 function signedINR(n: number): string {
   return `${n < 0 ? "−" : ""}${formatINR(Math.abs(n))}`;

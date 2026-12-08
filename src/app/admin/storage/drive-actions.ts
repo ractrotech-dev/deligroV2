@@ -10,9 +10,6 @@ export type DriveActionResult = { ok: true } | { ok: false; error: string };
 
 const TOO_MANY = "Too many requests at once. Wait a moment and try again.";
 
-const audit = (actorId: string, action: string, after: Record<string, unknown>) =>
-  logOpsAction({ actorId, action, entityType: "platform", entityId: null, after }).catch(() => undefined);
-
 /** Forgets the Google account. Photos already on dishes stay there. */
 export async function disconnectDriveAction(): Promise<DriveActionResult> {
   const admin = await requireRole("admin");
@@ -23,7 +20,8 @@ export async function disconnectDriveAction(): Promise<DriveActionResult> {
   } catch {
     return { ok: false, error: "Couldn't disconnect. Try again." };
   }
-  await audit(admin.id, "storage.drive_disconnected", {});
+  // Written out, not through a helper, so the audit coverage check can see the code.
+  await logOpsAction({ actorId: admin.id, action: "storage.drive_disconnected", entityType: "platform", entityId: null, after: {} }).catch(() => undefined);
   revalidatePath("/admin/storage");
   return { ok: true };
 }
@@ -35,7 +33,7 @@ export async function setDriveFolderAction(link: string): Promise<DriveActionRes
   try {
     const res = await setDriveFolder(String(link));
     if (!res.ok) return res;
-    await audit(admin.id, "storage.drive_folder", { name: res.name });
+    await logOpsAction({ actorId: admin.id, action: "storage.drive_folder", entityType: "platform", entityId: null, after: { name: res.name } }).catch(() => undefined);
   } catch (e) {
     return {
       ok: false,

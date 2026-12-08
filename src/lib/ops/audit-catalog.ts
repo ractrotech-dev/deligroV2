@@ -157,6 +157,10 @@ export const AUDIT_ACTIONS: readonly AuditActionDef[] = [
   { code: "password.change_failed", label: "Password change refused", group: "Access", sensitive: true },
   { code: "staff.password_reset", label: "Team member's password reset", group: "Access", sensitive: true },
   { code: "audit.change_failed", label: "A logged change did not go through", group: "Access", sensitive: false },
+  // Google Drive food photos (0204)
+  { code: "storage.drive_connected", label: "Google Drive connected", group: "Access", sensitive: true },
+  { code: "storage.drive_disconnected", label: "Google Drive disconnected", group: "Access", sensitive: true },
+  { code: "storage.drive_folder", label: "Google Drive photo folder chosen", group: "Access", sensitive: false },
 ];
 
 export function auditActionDef(code: string): AuditActionDef | null {

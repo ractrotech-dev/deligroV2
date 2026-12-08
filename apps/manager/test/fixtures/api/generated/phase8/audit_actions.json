@@ -351,6 +351,16 @@
       "group": "Finance"
     },
     {
+      "code": "cash.received",
+      "label": "Cash recorded as received by the owner",
+      "group": "Finance"
+    },
+    {
+      "code": "cash.handover.confirm",
+      "label": "Manager's cash handover confirmed by the owner",
+      "group": "Finance"
+    },
+    {
       "code": "settings.single_admin_payments",
       "label": "Sole-admin payments switch changed",
       "group": "Finance"
@@ -453,6 +463,11 @@
     {
       "code": "customer.suspend",
       "label": "Customer account suspended",
+      "group": "Customers"
+    },
+    {
+      "code": "wallet.correct",
+      "label": "Customer wallet balance corrected",
       "group": "Customers"
     },
     {
@@ -583,6 +598,21 @@
     {
       "code": "audit.change_failed",
       "label": "A logged change did not go through",
+      "group": "Access"
+    },
+    {
+      "code": "storage.drive_connected",
+      "label": "Google Drive connected",
+      "group": "Access"
+    },
+    {
+      "code": "storage.drive_disconnected",
+      "label": "Google Drive disconnected",
+      "group": "Access"
+    },
+    {
+      "code": "storage.drive_folder",
+      "label": "Google Drive photo folder chosen",
       "group": "Access"
     }
   ]

@@ -19,6 +19,7 @@ const STEP_LABELS = [
 ];
 
 const dateFmt = new Intl.DateTimeFormat("en-IN", {
+  timeZone: "Asia/Kolkata",
   day: "2-digit",
   month: "short",
   hour: "2-digit",

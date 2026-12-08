@@ -22,6 +22,7 @@ import {
   type EmployeeListItem,
 } from "@/lib/data-access/employees";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { captureError } from "@/lib/obs/emit";
 import { listCitiesWithZones, listStaffZonesFor } from "@/lib/data-access/zones";
 import { CreateEmployeeButton } from "./employees-manager";
 import Link from "next/link";
@@ -175,8 +176,14 @@ export default async function AdminEmployeesPage() {
   // segment, so the page that reads service-role data checks for itself.
   const me = await requireRole("admin");
 
+  // A failed read must not read as "No employees yet": say it, as Riders does.
+  let failed = false;
   const list = isSupabaseConfigured
-    ? await listEmployees().catch(() => [])
+    ? await listEmployees().catch((e: unknown) => {
+        failed = true;
+        captureError(e, { source: "admin-team/list", attrs: { event: "team_list_failed" } });
+        return [];
+      })
     : [];
 
   // Zones are 0141: before it is applied both reads fail and the column says
@@ -223,8 +230,11 @@ export default async function AdminEmployeesPage() {
         </PreviewNotice>
       ) : null}
 
-
-      {employees.length === 0 ? (
+      {failed ? (
+        <PreviewNotice>
+          <strong>The team list could not be read.</strong> Reload in a moment; the problem has been logged.
+        </PreviewNotice>
+      ) : employees.length === 0 ? (
         <EmptyState
           icon={Users}
           title="No employees yet"

@@ -25,6 +25,7 @@ const ERR: Record<string, string> = {
 };
 
 const dateFmt = new Intl.DateTimeFormat("en-IN", {
+  timeZone: "Asia/Kolkata",
   day: "2-digit",
   month: "short",
   year: "numeric",
