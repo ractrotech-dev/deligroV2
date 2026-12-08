@@ -6,7 +6,7 @@ import { notifyVendorOps } from "@/lib/notifications/vendor-ops";
 import { imageChangeProduct, scopedProductRow } from "@/lib/data-access/manager-products";
 import type { OpsResult } from "@/lib/ops/order-actions";
 import { mapProductRpcError, staleStockExtra, type ParsedProductAction, type PhotoReplaceBody } from "@/lib/ops/product-actions";
-import { uploadMenuPhoto } from "@/lib/data-access/menu-photo";
+import { discardMenuPhoto, uploadMenuPhoto } from "@/lib/data-access/menu-photo";
 import type { OpsActor } from "@/lib/data-access/manager-ops-actions";
 
 export { listRestrictedCategories } from "@/lib/data-access/manager-products";
@@ -202,7 +202,11 @@ export async function opsReplacePhoto(
     p_review_change: body.reviewChangeId,
     p_client_action_id: body.clientActionId,
   });
-  if (error) return mapProductRpcError(error as { code?: string; message?: string; details?: string | null });
+  if (error) {
+    // A refused change keeps nothing: the file just uploaded would be a public orphan.
+    if (!body.libraryImageId) await discardMenuPhoto(imageUrl);
+    return mapProductRpcError(error as { code?: string; message?: string; details?: string | null });
+  }
 
   const dish = row.name;
   deferNotify(() =>
