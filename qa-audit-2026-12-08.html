@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deligro QA audit · 8 December 2026</title>
+<style>
+  :root { --ink:#1b1d21; --muted:#5d636e; --line:#e3e5e9; --bg:#fbfbfa; --ok:#1f7a4a; --warn:#a15c00; --bad:#b3261e; --accent:#2f5bd3; }
+  @media (prefers-color-scheme: dark) { :root { --ink:#e8e9ec; --muted:#a2a8b3; --line:#2c2f36; --bg:#141518; --ok:#4cc38a; --warn:#f0a541; --bad:#ff7b72; --accent:#7ea2ff; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 48px 24px 80px; }
+  h1 { font-size: 28px; margin: 0 0 4px; letter-spacing: -0.02em; }
+  h2 { font-size: 19px; margin: 40px 0 10px; padding-top: 18px; border-top: 1px solid var(--line); }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 4px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
+  .ok { color: var(--ok); font-weight: 600; } .warn { color: var(--warn); font-weight: 600; } .bad { color: var(--bad); font-weight: 600; }
+  .verdict { border-left: 3px solid var(--ok); padding: 10px 16px; margin: 16px 0; background: color-mix(in srgb, var(--ok) 7%, transparent); }
+  ol li, ul li { margin: 6px 0; }
+  code { font: 13px ui-monospace, SFMono-Regular, Consolas, monospace; background: color-mix(in srgb, var(--ink) 7%, transparent); padding: 1px 5px; border-radius: 4px; }
+  .small { font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Deligro QA audit</h1>
+  <p class="sub">8 December 2026 · the live code (<code>origin/master</code> at <code>8e6d793d</code>) · fixes on branch <code>fix/qa-audit-2026-12</code>, not pushed</p>
+
+  <div class="verdict">
+    <strong>Verdict: healthy.</strong> No critical or high-risk bug was found in money, security or the screens.
+    Eleven automated tests were failing, and every one was out of date rather than the app being wrong. They now pass.
+    Ten real but small bugs were fixed. Six questions need the owner's decision (end of this page).
+  </div>
+
+  <h2>What was checked</h2>
+  <table>
+    <tr><th>Check</th><th>Result</th></tr>
+    <tr><td>Type check (whole web app)</td><td class="ok">Clean</td></tr>
+    <tr><td>Lint (app code and test scripts)</td><td class="ok">0 errors</td></tr>
+    <tr><td>Production build</td><td class="ok">Builds</td></tr>
+    <tr><td>Automated test files (128 of the project's QA scripts)</td><td><span class="warn">117 passed, 11 failed</span> at first → <span class="ok">all pass</span> after fixing the tests</td></tr>
+    <tr><td>Browser: all 107 pages, signed out, on desktop and on a phone (214 page loads)</td><td class="ok">0 crashes, 0 failed requests, 0 broken links, no sideways scrolling on phones; every private page sends a signed-out visitor to the right login; admin on a phone shows "Not made for mobile"</td></tr>
+    <tr><td>Code review of everything changed since the 28 October security pass (about 500 files): money rules, security, newest admin screens</td><td class="ok">No critical or high findings</td></tr>
+  </table>
+  <p class="small">Every money rule in <code>docs/RULE-BOOK.md</code> was checked against the code: no refunds anywhere, the 20-second cancel, cash only, all money reaching Deligro, wallet points returned once on every cancel, shop pay unchanged by points, rider cash confirmed by the owner. All hold.</p>
+
+  <h2>Fixed (7 commits)</h2>
+  <table>
+    <tr><th>What was wrong</th><th>Who it affected</th></tr>
+    <tr><td>Retrying an order could spend wallet points for a customer whose wallet an admin had switched off.</td><td>Customers (small: their own points only)</td></tr>
+    <tr><td>Team page said "No employees yet" when the list failed to load.</td><td>Admin</td></tr>
+    <tr><td>An old or edited shop-list link (<code>?status=pending</code>) showed the error page instead of the list.</td><td>Admin</td></tr>
+    <tr><td>A shop on/off switch that failed could fail silently.</td><td>Admin</td></tr>
+    <tr><td>Dates on shop, team, marketing and promotion screens showed the previous day for anything between midnight and 5:30 am IST.</td><td>Admin, shops</td></tr>
+    <tr><td>A manager's refused photo replacement left the photo at a public address.</td><td>Storage</td></tr>
+    <tr><td>Google Drive connect/disconnect/folder actions had no label in the audit log.</td><td>Admin, manager</td></tr>
+    <tr><td>Browser tab and Google titles read "… · Deligro · Deligro" on 25 pages.</td><td>Everyone, search results</td></tr>
+    <tr><td>The partner sign-in page (<code>/portals</code>) had no main heading (screen readers, search engines).</td><td>Partners</td></tr>
+    <tr><td>Manager app test data was out of date (wallet balance, new audit labels, alert wording).</td><td>Manager app tests</td></tr>
+  </table>
+
+  <h2>Why the 11 tests were failing</h2>
+  <ul>
+    <li><strong>4 followed old decisions:</strong> Customer wallets moved to the Money menu, honest switch wording, salary-only riders (no bonuses), vendors without approval.</li>
+    <li><strong>3 had a test database that didn't understand the new "removed staff" filter,</strong> so every rider looked removed.</li>
+    <li><strong>2 broke only on Windows</strong> because of line endings.</li>
+    <li><strong>1 stopped waiting too early</strong> for its log rows.</li>
+    <li><strong>1 security list</strong> was missing three new database functions. Each was read and found safe, and added with the reason.</li>
+  </ul>
+
+  <h2>Not tested in this pass</h2>
+  <ul>
+    <li><strong>Pages after signing in, and placing orders.</strong> The database in <code>.env.local</code> is the live one. Signing in, ordering or saving forms would have changed real data or sent real OTP texts, so the browser pass was signed out and read-only. The project's access-control suite (<code>test:idor</code>) creates test accounts, so it was not run either.</li>
+    <li><strong>The four phone apps</strong> (customer, rider, partner, manager). This pass covered the web app and its server only.</li>
+    <li><strong>Speed under load,</strong> and the security scanner (ZAP). Both need a staging copy.</li>
+  </ul>
+
+  <h2>Smaller findings, left as they are</h2>
+  <ul class="small">
+    <li>Some write actions in the shop portal and a few admin shop/settlement actions have no rate limit. All of them check the user's role correctly.</li>
+    <li>A manager recording "cash handed to the owner" can name any person as the recipient. There's no money effect: the owner still has to confirm it.</li>
+    <li>The menu sheet accepts any web address as a dish photo, not only Deligro's own storage.</li>
+    <li>The admin search box keeps old text after "Clear filters".</li>
+    <li>The Drive migration (0204) comment says only admins use it; shops use it too, safely.</li>
+  </ul>
+
+  <h2>Needs the owner</h2>
+  <ol>
+    <li><strong>Rider requests on admin home.</strong> On 5 Nov the admin home lost the riders' "Needs a decision" queue ("customer not answering", "complete without code"). Admins can still answer them on <code>/manager</code>, but if no manager is on shift a rider may wait. Put it back on admin home?</li>
+    <li><strong>Admins resetting other admins' passwords.</strong> One admin can reset another admin's password and sees the new one, so they could sign in as that person. Keep it, or send the new password to the person by email instead?</li>
+    <li><strong>Rider pay rates on the live database.</strong> Riders are salary-only, but an old database trigger still records per-delivery pay if these settings are above 0. Please check that <code>rider_base_fee</code>, <code>rider_per_km</code> and <code>rider_min_per_delivery</code> in platform settings are all 0.</li>
+    <li><strong>Welcome page shop tiles.</strong> A new visitor who taps a shop is sent to login, and the shop is forgotten. Should they land on that shop after login or "continue as guest"?</li>
+    <li><strong>Suspended shops.</strong> One click on a suspended shop's switch makes it active again. Should suspended shops need a separate "un-suspend" step?</li>
+    <li><strong>Wallet balance for managers.</strong> Managers can see a customer's wallet balance in their zones without a separate permission. Is that intended?</li>
+  </ol>
+</main>
+</body>
+</html>
