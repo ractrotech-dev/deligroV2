@@ -35,6 +35,7 @@ import { FeatureOffNotice } from "@/components/features/features-provider";
 export const dynamic = "force-dynamic";
 
 const dateFmt = new Intl.DateTimeFormat("en-IN", {
+  timeZone: "Asia/Kolkata",
   day: "numeric",
   month: "short",
   year: "numeric",

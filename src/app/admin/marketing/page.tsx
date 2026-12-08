@@ -33,7 +33,7 @@ const TONE: Record<MarketingStatus, Tone> = {
   cancelled: "neutral",
 };
 
-const day = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" });
+const day = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 
 export default async function AdminMarketingPage({ searchParams }: Readonly<{ searchParams: Promise<{ status?: string }> }>) {
   await requireRole("admin");

@@ -42,6 +42,7 @@ import { ManagerZonesCell, type ZoneOption } from "./manager-zones-cell";
 export const dynamic = "force-dynamic";
 
 const dateFmt = new Intl.DateTimeFormat("en-IN", {
+  timeZone: "Asia/Kolkata",
   day: "2-digit",
   month: "short",
   year: "numeric",
