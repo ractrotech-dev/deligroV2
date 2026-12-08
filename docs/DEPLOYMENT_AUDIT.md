@@ -48,6 +48,9 @@ loudly. Better here than silently in front of customers.
 
 ## 2. Database migrations
 
+- [ ] **Take a backup first, and prove it restores.** `bash scripts/ops/backup.sh`
+      then `bash scripts/ops/restore-test.sh backups/deligro-<date>.dump` must say
+      PASS before any migration is applied. Steps: `docs/BACKUP.md`.
 - [ ] Every file in `supabase/migrations/` has been applied, in order, to the
       target project. Compare against the live schema — do not assume.
 - [ ] **0022 specifically:** re-run its two verification queries (bottom of the
