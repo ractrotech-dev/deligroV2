@@ -14,7 +14,7 @@ import { auditDiff, parseAuditQuery, type AuditEntry, type AuditQuery } from "@/
 import { auditPager } from "@/lib/ops/audit-paging";
 import { formatRelativeTime } from "@/lib/utils/relative-time";
 
-export const metadata: Metadata = { title: "Audit log · Admin · Deligro" };
+export const metadata: Metadata = { title: "Audit log · Admin" };
 
 /**
  * Admin → Audit log (§16): every audited action by managers and admins —

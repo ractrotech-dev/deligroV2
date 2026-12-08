@@ -38,7 +38,7 @@ import { getPayoutAccountForAdmin } from "@/lib/data-access/rider-payout-account
 import { listTicketsOfRequester, type TicketSummary } from "@/lib/data-access/support";
 import { STATUS_TONE, staffStatusLabel } from "@/app/admin/support/support-view";
 
-export const metadata: Metadata = { title: "Rider · Admin · Deligro" };
+export const metadata: Metadata = { title: "Rider · Admin" };
 
 /**
  * Admin → Riders → one rider. Three tabs: Overview, Salary, and Details

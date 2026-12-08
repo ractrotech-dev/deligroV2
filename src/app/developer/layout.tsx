@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 
 // The panel holds stack traces and logs: never indexed, never cached.
 export const metadata: Metadata = {
-  title: "Developer panel · Deligro",
+  title: "Developer panel",
   robots: { index: false, follow: false },
 };
 

@@ -6,7 +6,7 @@ import { captureError } from "@/lib/obs/emit";
 import { listAnnouncements, type AdminAnnouncement } from "@/lib/data-access/announcements";
 import { AnnouncementsView } from "./announcements-view";
 
-export const metadata: Metadata = { title: "Announcements · Admin · Deligro" };
+export const metadata: Metadata = { title: "Announcements · Admin" };
 
 /**
  * Admin → Announcements: the composer (audience, message, IST schedule, push

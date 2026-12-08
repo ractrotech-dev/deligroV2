@@ -9,7 +9,7 @@ import { staffScopeFor } from "@/lib/auth/manager-api.server";
 import { isUuid, managerMaySeeTicket } from "@/lib/support/rules";
 import { ThreadView } from "@/app/admin/support/thread-view";
 
-export const metadata: Metadata = { title: "Ticket · Manager · Deligro" };
+export const metadata: Metadata = { title: "Ticket · Manager" };
 
 /**
  * Manager → one rider emergency or delivery ticket, read-only: the facts, the

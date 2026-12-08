@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { DesktopOnlyGate } from "@/components/admin/desktop-only-notice";
 import { PortalLoginScreen } from "@/components/auth/portal-login-screen";
 
-export const metadata: Metadata = { title: "Admin sign-in · Deligro" };
+export const metadata: Metadata = { title: "Admin sign-in" };
 
 /** Reads the auth cookie — never prerendered. */
 export const dynamic = "force-dynamic";

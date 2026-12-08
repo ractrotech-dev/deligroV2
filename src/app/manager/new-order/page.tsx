@@ -14,7 +14,7 @@ import {
 import { staffFeatureOn } from "@/lib/features/guards.server";
 import { FeatureOffNotice } from "@/components/features/features-provider";
 
-export const metadata: Metadata = { title: "Phone order · Deligro" };
+export const metadata: Metadata = { title: "Phone order" };
 
 /** Menus and shop opening hours change under the operator; never cache them. */
 export const dynamic = "force-dynamic";

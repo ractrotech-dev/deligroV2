@@ -9,7 +9,7 @@ import { ownsAnyRestaurant } from "@/lib/auth/vendor-access";
 import { hasChoice, surfacesForRole } from "@/lib/auth/surfaces";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
-export const metadata: Metadata = { title: "Where to? · Deligro" };
+export const metadata: Metadata = { title: "Where to?" };
 
 /** Reads the auth cookie and the account's role — never prerendered. */
 export const dynamic = "force-dynamic";

@@ -14,7 +14,7 @@ import { listCitiesWithZones } from "@/lib/data-access/zones";
 import type { AlertRule } from "@/lib/ops/alerts-contract";
 import { RuleEditor } from "./rule-editor";
 
-export const metadata: Metadata = { title: "Alert thresholds · Admin · Deligro" };
+export const metadata: Metadata = { title: "Alert thresholds · Admin" };
 
 /**
  * Settings → Alert thresholds (§14 "configurable thresholds"). With no zone

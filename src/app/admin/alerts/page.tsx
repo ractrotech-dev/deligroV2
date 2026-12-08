@@ -16,7 +16,7 @@ import { parseAlertQuery, type Alert, type AlertQuery } from "@/lib/ops/alerts-c
 import { formatRelativeTime } from "@/lib/utils/relative-time";
 import { AlertRowActions } from "./alert-row-actions";
 
-export const metadata: Metadata = { title: "Alerts · Admin · Deligro" };
+export const metadata: Metadata = { title: "Alerts · Admin" };
 
 /**
  * Admin → Alerts (§14): every operational alert across zones — critical first

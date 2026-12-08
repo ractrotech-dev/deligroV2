@@ -17,7 +17,7 @@ import { AccountActions } from "./account-actions";
 import { AccountAccess } from "@/components/admin/feature-access/account-access";
 import { WalletCorrection } from "./wallet-correction";
 
-export const metadata: Metadata = { title: "Customer · Admin · Deligro" };
+export const metadata: Metadata = { title: "Customer · Admin" };
 
 export default async function AdminCustomerDetailPage({
   params,

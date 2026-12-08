@@ -26,7 +26,7 @@ import { citiesInScope, listCitiesWithZones, type CityZones } from "@/lib/data-a
 import { staffFeatureOn } from "@/lib/features/guards.server";
 import { FeatureOffNotice } from "@/components/features/features-provider";
 
-export const metadata: Metadata = { title: "Cash & expenses · Deligro" };
+export const metadata: Metadata = { title: "Cash & expenses" };
 
 /** Today's figures; never served from a cache. */
 export const dynamic = "force-dynamic";

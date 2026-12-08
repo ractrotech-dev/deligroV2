@@ -20,7 +20,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { staffScopeFor } from "@/lib/auth/manager-api.server";
 import { staffFeatureOn } from "@/lib/features/guards.server";
 
-export const metadata: Metadata = { title: "Manager · Deligro" };
+export const metadata: Metadata = { title: "Manager" };
 
 /** Live board — never served from a cache. */
 export const dynamic = "force-dynamic";

@@ -6,7 +6,7 @@ import { getPlatformLock, lockBlocksConsole } from "@/lib/platform-lock";
 import { pausedText } from "@/lib/platform-lock-rules";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Paused · Deligro", robots: { index: false, follow: false } };
+export const metadata = { title: "Paused", robots: { index: false, follow: false } };
 
 /**
  * Where the Admin console and Manager pages send their staff while the

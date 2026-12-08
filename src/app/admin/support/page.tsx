@@ -9,7 +9,7 @@ import type { EmergencyItem } from "@/components/ops/emergency-types";
 import { parseTicketFilter } from "@/lib/support/rules";
 import { SupportView } from "./support-view";
 
-export const metadata: Metadata = { title: "Support · Admin · Deligro" };
+export const metadata: Metadata = { title: "Support · Admin" };
 
 /**
  * Admin → Support: every ticket and incident from riders and shops (the

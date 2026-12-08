@@ -12,7 +12,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { formatDateTime } from "@/lib/utils/relative-time";
 import { PaymentDecision } from "./payment-decision";
 
-export const metadata: Metadata = { title: "Rider salaries · Admin · Deligro" };
+export const metadata: Metadata = { title: "Rider salaries · Admin" };
 
 /**
  * Admin → Riders → Rider salaries. WEB. Riders are on a fixed salary. Every salary

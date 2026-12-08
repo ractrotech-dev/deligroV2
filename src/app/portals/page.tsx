@@ -11,7 +11,7 @@ import {
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { PORTALS } from "@/lib/auth/portals";
 
-export const metadata: Metadata = { title: "Sign in · Deligro" };
+export const metadata: Metadata = { title: "Sign in" };
 
 /**
  * The directory of front doors. Each portal has its own sign-in page and its own
@@ -61,7 +61,7 @@ export default function PortalsPage() {
       <main className="dashboard-main max-w-[720px]">
         <div className="flex items-center justify-between py-4">
           <div>
-            <p className="text-display">Deligro</p>
+            <h1 className="text-display">Deligro</h1>
             <p className="text-sm text-muted">
               One app · five surfaces, each with its own sign-in.
             </p>

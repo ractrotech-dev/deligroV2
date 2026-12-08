@@ -7,7 +7,7 @@ import { isUuid } from "@/lib/support/rules";
 import { TicketReplyForm } from "../reply-form";
 import { ThreadView } from "../thread-view";
 
-export const metadata: Metadata = { title: "Ticket · Support · Admin · Deligro" };
+export const metadata: Metadata = { title: "Ticket · Support · Admin" };
 
 /**
  * Admin → Support → one ticket: the facts (who, order, location, assignee),

@@ -8,7 +8,7 @@ import { formatINR, formatLateness } from "@/lib/utils/format";
 import { getAdminOrderDetail } from "@/lib/data-access/admin-orders";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
-export const metadata: Metadata = { title: "Order · Admin · Deligro" };
+export const metadata: Metadata = { title: "Order · Admin" };
 
 /**
  * Admin → one order, on its own page: for deep links out of alerts, the

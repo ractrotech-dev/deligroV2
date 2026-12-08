@@ -7,7 +7,7 @@ import { listReviewFlags, type ReviewFlags } from "@/lib/data-access/admin-rider
 import { listEmployees, listStaffLoginEmails } from "@/lib/data-access/employees";
 import { RidersView, type RidersSearch } from "./riders-view";
 
-export const metadata: Metadata = { title: "Riders · Admin · Deligro" };
+export const metadata: Metadata = { title: "Riders · Admin" };
 
 /**
  * Admin → Riders. Everyone with a driver login, with where they stand right

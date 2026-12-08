@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { DesktopOnlyNotice } from "@/components/admin/desktop-only-notice";
 
 export const metadata: Metadata = {
-  title: "Not made for mobile · Deligro",
+  title: "Not made for mobile",
   robots: { index: false, follow: false },
 };
 
