@@ -28,6 +28,7 @@ const ALL = [
   "test:payment-rules",
   "test:pay-again",
   "test:push-ask",
+  "test:payout-sheet",
   "test:faq",
   "test:signup-source",
   "test:app-version",

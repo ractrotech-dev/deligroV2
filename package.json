@@ -43,6 +43,7 @@
     "test:signup-source": "tsx scripts/qa/signup-source.ts",
     "test:pay-again": "tsx scripts/qa/pay-again.ts",
     "test:push-ask": "tsx scripts/qa/push-ask.ts",
+    "test:payout-sheet": "tsx scripts/qa/payout-sheet.ts",
     "test:app-version": "tsx scripts/qa/app-version.ts",
     "test:sw": "tsx scripts/qa/sw-cache-rules.ts",
     "test:obs": "tsx scripts/qa/obs-telemetry.ts",

@@ -2570,3 +2570,73 @@ async function correctedOrdersFor(correctionIds: string[]): Promise<string[]> {
   if (error) throw error;
   return [...new Set((data ?? []).map((r) => r.order_id as string))];
 }
+
+/* ------------------------------------------------------------------
+ * The payout sheet: what to type into the bank.
+ * ------------------------------------------------------------------ */
+
+export interface PayoutSheetRow {
+  restaurantName: string;
+  accountName: string | null;
+  accountNumber: string | null;
+  ifsc: string | null;
+  bankName: string | null;
+  upiId: string | null;
+  /** Whole rupees owed now: delivered orders in no live settlement. */
+  amount: number;
+  orderCount: number;
+  from: string | null;
+  to: string | null;
+  waitingDays: number;
+}
+
+/**
+ * Every shop owed money right now, with the bank or UPI details on file, for
+ * the owner to enter at the bank (payouts are made outside the app and the
+ * reference typed back in). Same figures as the "Shops to pay" table: built
+ * from listVendorSettlementQueue, so the sheet and the screen agree.
+ *
+ * Admin only: callers must have passed requireRole("admin") (it carries bank
+ * account numbers, read with the service role).
+ */
+export async function listPayoutSheet(): Promise<{ rows: PayoutSheetRow[]; truncated: boolean }> {
+  const queue = await listVendorSettlementQueue();
+  const owed = queue.rows.filter((r) => r.netPayable > 0);
+  if (owed.length === 0) return { rows: [], truncated: queue.truncated };
+
+  const { data, error } = await createAdminClient()
+    .from("restaurants")
+    .select("id, upi_id, bank_account_name, bank_account_number, bank_ifsc, bank_name")
+    .in("id", owed.map((r) => r.restaurantId));
+  if (error) throw error;
+  const bank = new Map(
+    ((data ?? []) as {
+      id: string;
+      upi_id: string | null;
+      bank_account_name: string | null;
+      bank_account_number: string | null;
+      bank_ifsc: string | null;
+      bank_name: string | null;
+    }[]).map((r) => [r.id, r]),
+  );
+
+  const rows = owed
+    .sort((a, b) => b.waitingDays - a.waitingDays)
+    .map((r) => {
+      const b = bank.get(r.restaurantId);
+      return {
+        restaurantName: r.restaurantName,
+        accountName: b?.bank_account_name?.trim() || null,
+        accountNumber: b?.bank_account_number?.trim() || null,
+        ifsc: b?.bank_ifsc?.trim().toUpperCase() || null,
+        bankName: b?.bank_name?.trim() || null,
+        upiId: b?.upi_id?.trim() || null,
+        amount: Math.round(r.netPayable),
+        orderCount: r.orderCount,
+        from: r.suggestedFrom,
+        to: r.suggestedTo,
+        waitingDays: r.waitingDays,
+      };
+    });
+  return { rows, truncated: queue.truncated };
+}

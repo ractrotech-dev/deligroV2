@@ -26,6 +26,7 @@ import { formatINR } from "@/lib/utils/format";
 import { pageCountOf, toPage } from "@/lib/utils/paging";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { ShopsToPayTable } from "./shops-table";
+import { PayoutSheetButton } from "./payout-sheet-button";
 import { PaymentRowActions } from "./payment-row-actions";
 import { PAYMENT_STATUS_LABEL, PAYMENT_STATUS_TONE } from "./payment-status";
 
@@ -248,7 +249,7 @@ export default async function AdminSettlementsPage({
 
   return (
     <>
-      <PageHeader title="Settlements" />
+      <PageHeader title="Settlements" actions={<PayoutSheetButton />} />
 
       {loadError ? (
         <p className="text-[13px] font-medium text-deal">{loadError}</p>

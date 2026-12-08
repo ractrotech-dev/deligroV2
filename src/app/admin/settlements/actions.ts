@@ -6,8 +6,10 @@ import { rateLimit } from "@/lib/rate-limit";
 import { formString } from "@/lib/utils/form-data";
 import {
   createSettlementDraft,
+  listPayoutSheet,
   markOrderUnpaid,
   voidSettlement,
+  type PayoutSheetRow,
 } from "@/lib/data-access/admin-settlements";
 import {
   adminMarkOrderPaid,
@@ -257,4 +259,22 @@ export async function voidSettlementAction(
   revalidatePath("/admin/settlements");
   revalidatePath(`/admin/settlements/${id}`);
   return { ok: true, id };
+}
+
+/**
+ * The payout sheet (Excel) for the bank: every shop owed money now, with its
+ * bank or UPI details. Read-only, admin only, rate limited — it carries bank
+ * account numbers.
+ */
+export async function payoutSheetAction(): Promise<
+  { ok: true; rows: PayoutSheetRow[]; truncated: boolean } | { ok: false; error: string }
+> {
+  const admin = await requireRole("admin");
+  const limit = await rateLimit(`payout-sheet:${admin.id}`, 10, 60_000);
+  if (!limit.ok) return { ok: false, error: "Too many downloads. Wait a minute and try again." };
+  try {
+    return { ok: true, ...(await listPayoutSheet()) };
+  } catch {
+    return { ok: false, error: "Couldn't read what is owed. Try again." };
+  }
 }
