@@ -5,6 +5,23 @@ import { verifyOtp } from "@/lib/data-access/otp";
 import { customerLoginRefusal } from "@/lib/auth/account-status.server";
 import { clientIp, rateLimit, tooManyRequests } from "@/lib/rate-limit";
 import { recordSignIn } from "@/lib/obs/sign-ins";
+import { SOURCE_COOKIE, normaliseSource } from "@/lib/marketing/signup-source";
+import { recordSignupSource } from "@/lib/data-access/signup-source";
+
+function readCookie(request: Request, name: string): string | null {
+  const header = request.headers.get("cookie") ?? "";
+  for (const part of header.split(";")) {
+    const eq = part.indexOf("=");
+    if (eq > 0 && part.slice(0, eq).trim() === name) {
+      try {
+        return decodeURIComponent(part.slice(eq + 1).trim());
+      } catch {
+        return null;
+      }
+    }
+  }
+  return null;
+}
 
 /**
  * POST /api/auth/otp/verify  { phone, code }
@@ -65,6 +82,13 @@ export async function POST(request: Request) {
     }
 
     recordSignIn(request, { method: "otp", outcome: "success", reason: result.isNewUser ? "new_account" : null, phone });
+    // A new account remembers the promotion tag that brought it (proxy cookie,
+    // lib/marketing/signup-source.ts). Only now, after the code is proven, and
+    // only for the account that code belongs to. Never blocks the sign-in.
+    if (result.isNewUser && result.userId) {
+      const source = normaliseSource(readCookie(request, SOURCE_COOKIE));
+      if (source) await recordSignupSource(result.userId, source);
+    }
     return NextResponse.json({
       ok: true,
       tokenHash: result.tokenHash,

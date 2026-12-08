@@ -11,6 +11,11 @@ import { adminBlockedOnThisDevice } from "@/lib/shell-mode";
 import { newRequestId, newTraceId, parseCorrelationId } from "@/lib/obs/ids";
 import { serverTimingHeader } from "@/lib/obs/server-timing";
 import {
+  SOURCE_COOKIE,
+  SOURCE_COOKIE_MAX_AGE,
+  sourceFromSearch,
+} from "@/lib/marketing/signup-source";
+import {
   OBS_REQUEST_ID_HEADER,
   OBS_TRACE_ID_HEADER,
 } from "@/lib/obs/types";
@@ -90,7 +95,23 @@ export async function proxy(request: NextRequest) {
   request.headers.set(OBS_REQUEST_ID_HEADER, requestId);
   request.headers.set(OBS_TRACE_ID_HEADER, traceId);
 
+  // The promotion tag on the link that brought this visitor (?src= or
+  // utm_source), kept first-touch for 30 days and stored on the profile at
+  // sign-up (lib/marketing/signup-source.ts). Set on whatever answer goes back,
+  // the /login redirect included, so a tagged shop link still counts.
+  const landingSource =
+    request.cookies.has(SOURCE_COOKIE) ? null : sourceFromSearch(request.nextUrl.searchParams);
+
   const stamp = <T extends NextResponse>(res: T): T => {
+    if (landingSource) {
+      res.cookies.set(SOURCE_COOKIE, landingSource, {
+        maxAge: SOURCE_COOKIE_MAX_AGE,
+        httpOnly: true,
+        sameSite: "lax",
+        secure: request.nextUrl.protocol === "https:",
+        path: "/",
+      });
+    }
     res.headers.set(OBS_REQUEST_ID_HEADER, requestId);
     res.headers.set(OBS_TRACE_ID_HEADER, traceId);
     // How long this proxy held the request, and how much of that was the

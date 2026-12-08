@@ -131,6 +131,8 @@ export interface VerifyResult {
   tokenHash?: string; // magic-link token the client exchanges for a session
   email?: string;
   isNewUser?: boolean;
+  /** The account the code resolved to (set when ok). */
+  userId?: string;
 }
 
 /** Check the code, resolve/create the auth user, and mint a session token. */
@@ -165,7 +167,7 @@ export async function verifyOtp(phone: string, code: string): Promise<VerifyResu
   // number — see lib/auth/customer-account.ts.
   const account = await resolveAccountByPhone(phone);
   if (!account) return { ok: false, error: "user_error" };
-  const { email, isNewUser } = account;
+  const { email, isNewUser, id: userId } = account;
 
   // Mint a magic-link token the browser exchanges to establish the session.
   const { data: link, error: linkErr } = await supabase.auth.admin.generateLink({
@@ -176,7 +178,7 @@ export async function verifyOtp(phone: string, code: string): Promise<VerifyResu
     return { ok: false, error: "session_error" };
   }
 
-  return { ok: true, tokenHash: link.properties.hashed_token, email, isNewUser };
+  return { ok: true, tokenHash: link.properties.hashed_token, email, isNewUser, userId };
 }
 
 export interface CheckResult {

@@ -9,6 +9,7 @@ import {
   LayoutDashboard,
   LifeBuoy,
   Inbox,
+  Link2,
   ListOrdered,
   MapPinned,
   Megaphone,
@@ -166,6 +167,14 @@ export const ADMIN_NAV: AdminNavItem[] = [
     icon: Inbox,
     group: "Marketing",
     match: (p) => p.startsWith("/admin/marketing"),
+  },
+  {
+    // Which promotion link brought each new customer (0205).
+    href: "/admin/sources",
+    label: "Sign-up sources",
+    icon: Link2,
+    group: "Marketing",
+    match: (p) => p.startsWith("/admin/sources"),
   },
   {
     href: "/admin/announcements",
