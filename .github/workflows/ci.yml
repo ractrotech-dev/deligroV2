@@ -1,0 +1,56 @@
+# Checks every push and pull request: types, lint, and the QA scripts that need
+# no database, server or secret (scripts/qa/ci.mjs). Nothing here can reach the
+# live Supabase project: no secrets are given to this workflow, and the SQL
+# tests run on PGlite, an in-memory Postgres.
+#
+# The production build is not run here: it needs the NEXT_PUBLIC_ settings and
+# is checked by the host (Vercel) on deploy.
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      # The SQL tests' in-memory Postgres. Kept out of package.json on purpose
+      # (see scripts/qa/sql/*.mjs), so it is added beside the install here.
+      - name: PGlite for the SQL tests
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pglite" --no-save --no-package-lock @electric-sql/pglite@0.2.17
+          mkdir -p node_modules/@electric-sql
+          cp -r "$RUNNER_TEMP/pglite/node_modules/@electric-sql/pglite" node_modules/@electric-sql/
+
+      - name: Type check
+        run: pnpm exec tsc --noEmit -p .
+
+      - name: Lint
+        run: pnpm run lint
+
+      - name: QA scripts (no database)
+        run: node scripts/qa/ci.mjs
