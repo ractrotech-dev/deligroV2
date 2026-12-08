@@ -118,11 +118,14 @@ select p.id, u.email, p.role
       `rider_apk_version_code` / `min_version_code` and the download URL —
       are in the rider handover doc (`docs/rider-app-handover.md`, Phase 8
       Task 4), after the website and migrations above.
-- [ ] Schedule the two cron routes with the `CRON_SECRET` header:
-      `/api/cron/rider-documents` once a day; `/api/cron/dispatch-sweep`
-      every minute if the plan allows (Vercel Pro, `pg_cron` + `pg_net`, or an
-      external pinger) — otherwise it runs only when a vendor or rider board
-      is open. No `vercel.json` entry ships with either.
+- [ ] Schedule the three cron routes with the `CRON_SECRET` header:
+      `/api/cron/dispatch-sweep` every minute, `/api/cron/weather` every 15
+      minutes, `/api/cron/rider-documents` once a day — otherwise they run only
+      when a vendor or rider board is open. The ready-made way is
+      `scripts/ops/schedule-jobs.sql` (Supabase `pg_cron` + `pg_net`, secret in
+      the Vault; it also schedules the 0046 observability and 0057
+      housekeeping jobs). No `vercel.json` entry ships: Vercel Hobby refuses a
+      per-minute schedule and fails the deployment.
 
 ---
 
