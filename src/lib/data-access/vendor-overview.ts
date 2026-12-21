@@ -219,7 +219,9 @@ function addToWeekday(
   created: Date,
   total: number
 ): void {
-  const idx = created.getDay();
+  // The weekday in India, not the server's (UTC) clock: an order at 01:00 IST
+  // on Tuesday is still Monday in UTC. Same shift as vendor-earnings.ts.
+  const idx = new Date(created.getTime() + 5.5 * 60 * 60 * 1000).getUTCDay();
   orderBuckets.set(idx, (orderBuckets.get(idx) ?? 0) + 1);
   if (isRevenue(status)) {
     amountBuckets.set(idx, (amountBuckets.get(idx) ?? 0) + total);

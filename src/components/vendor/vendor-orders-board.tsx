@@ -815,12 +815,15 @@ export function VendorOrdersBoard({
       if (!res.ok) {
         const body = (await res.json().catch(() => null)) as {
           error?: string;
+          message?: string;
         } | null;
         restore();
         setActionError(
           body?.error === "invalid_transition"
             ? "That status change is no longer valid. Refreshing…"
-            : "Could not update order. Try again."
+            : body?.error === "cash_rule_blocked" && body.message
+              ? body.message
+              : "Could not update order. Try again."
         );
         return;
       }

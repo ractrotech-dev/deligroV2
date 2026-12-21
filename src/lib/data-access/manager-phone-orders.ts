@@ -299,6 +299,9 @@ export type PhoneOrderError =
   | "restaurant_closed"
   | "empty_cart"
   | "invalid_items"
+  | "item_not_now"
+  | "out_of_stock"
+  | "needs_options"
   | "too_many_items"
   | "account_failed"
   | "cod_not_accepted"
@@ -369,6 +372,36 @@ interface PricedMenuItem {
   price: number;
   discount_price: number | null;
   available: boolean;
+  stock_qty?: number | null;
+  available_days?: number[] | null;
+  available_from?: string | null;
+  available_to?: string | null;
+}
+
+/**
+ * The same dish rules guard_order_item_insert (0062/0146) applies to an app
+ * order, which a phone order skips because it is written with the service role:
+ * the dish's days and hours in India time, and its stock. `now` is injectable
+ * for the regression check.
+ */
+export function phoneDishRefusal(
+  item: PricedMenuItem,
+  qty: number,
+  now: Date = new Date()
+): "item_not_now" | "out_of_stock" | null {
+  const ist = new Date(now.getTime() + 5.5 * 60 * 60 * 1000);
+  const dow = ist.getUTCDay();
+  const hhmm = `${String(ist.getUTCHours()).padStart(2, "0")}:${String(ist.getUTCMinutes()).padStart(2, "0")}`;
+  const days = item.available_days ?? null;
+  if (days && days.length > 0 && !days.includes(dow)) return "item_not_now";
+  const from = item.available_from?.slice(0, 5) ?? null;
+  const to = item.available_to?.slice(0, 5) ?? null;
+  if (from && to && from !== to) {
+    const closed = from < to ? hhmm < from || hhmm >= to : hhmm < from && hhmm >= to;
+    if (closed) return "item_not_now";
+  }
+  if (item.stock_qty !== null && item.stock_qty !== undefined && item.stock_qty < qty) return "out_of_stock";
+  return null;
 }
 
 /**
@@ -399,6 +432,8 @@ function priceLines(
     if (!item?.available || qty > MAX_QTY_PER_LINE) {
       throw new PhoneOrderFailure("invalid_items");
     }
+    const refusal = phoneDishRefusal(item, qty);
+    if (refusal) throw new PhoneOrderFailure(refusal);
     // Same price the storefront charges (discount honoured). Using the list
     // price here billed a phone customer more than an app customer for the
     // same dish.
@@ -465,6 +500,16 @@ export async function placePhoneOrder(
   if (shopError) throw shopError;
   if (!restaurant?.id) throw new PhoneOrderFailure("restaurant_not_found");
   if (!restaurant.is_open) throw new PhoneOrderFailure("restaurant_closed");
+  // 0062: hours, weekly off, holidays and "closed for a while", the same
+  // status createOrder checks. The order-line guard that enforces it for an app
+  // order lets the service role through, so it is checked here. A database
+  // without the function (error) leaves is_open as the only gate, as createOrder.
+  const { data: shopStatus, error: statusError } = await admin.rpc("restaurant_status_now", {
+    p_restaurant: restaurant.id,
+  });
+  if (!statusError && typeof shopStatus === "string" && shopStatus !== "open") {
+    throw new PhoneOrderFailure("restaurant_closed");
+  }
 
   // ---- the items, priced by the database ------------------------------
   // The composer sends dish ids and quantities and never an amount, so what an
@@ -473,12 +518,30 @@ export async function placePhoneOrder(
     live(
       admin
         .from("menu_items")
-        .select("id, external_id, name, price, discount_price, available")
+        .select("id, external_id, name, price, discount_price, available, stock_qty, available_days, available_from, available_to")
         .eq("restaurant_id", restaurant.id)
     )
   );
 
   if (menuError) throw menuError;
+
+  // A dish with a size to choose, or an add-on group with a minimum, can't be
+  // billed right from this composer (it sends no options): the app would
+  // refuse it without a choice, and here it would bill the base price with no
+  // size for the kitchen. Refuse it so the operator places it in the app.
+  const ordered = new Set(mergeLines(input.lines).keys());
+  const orderedIds = (menuItems ?? [])
+    .filter((m) => ordered.has(m.external_id ?? m.id))
+    .map((m) => m.id);
+  if (orderedIds.length) {
+    const [{ data: sizes, error: sizeError }, { data: groups, error: groupError }] = await Promise.all([
+      admin.from("menu_item_variants").select("menu_item_id").in("menu_item_id", orderedIds).eq("available", true).limit(1),
+      admin.from("menu_item_addon_groups").select("menu_item_id").in("menu_item_id", orderedIds).gt("min_select", 0).limit(1),
+    ]);
+    if (sizeError) throw sizeError;
+    if (groupError) throw groupError;
+    if ((sizes ?? []).length || (groups ?? []).length) throw new PhoneOrderFailure("needs_options");
+  }
 
   const { itemSubtotal, orderItems } = priceLines(
     mergeLines(input.lines),

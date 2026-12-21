@@ -459,7 +459,13 @@ export async function getOrderTrackingSnapshot(
         // what a customer would read out to support — a UUID is not something
         // anybody says down a phone.
         id: shortOrderId(delivery.driver_id),
-        phone: driver.phone?.trim() || "",
+        // The rider's personal number only while the order is still moving:
+        // once it is delivered or cancelled the customer has no reason to ring
+        // them, and the number would otherwise stay on every past order.
+        phone:
+          order.status === "delivered" || order.status === "cancelled"
+            ? ""
+            : driver.phone?.trim() || "",
       };
     }
   }

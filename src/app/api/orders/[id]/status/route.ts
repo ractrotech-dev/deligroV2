@@ -129,5 +129,28 @@ function transitionErrorResponse(e: unknown) {
       { status: 409 }
     );
   }
+  // guard_order_cod_ceiling (0181/0194/0198) refuses to let a cash order leave
+  // 'placed' once cash is switched off or the order is over the cash limit, e.g.
+  // after an admin changed the rule while the order was waiting. That is a rule,
+  // not a crash: say so, so the shop asks Deligro to cancel it instead of
+  // retrying a "server error". The Partner app shows `message` as written.
+  // The error arrives as a PostgrestError object, not an Error instance.
+  const dbMessage =
+    typeof e === "object" && e !== null && typeof (e as { message?: unknown }).message === "string"
+      ? (e as { message: string }).message
+      : message;
+  if (
+    dbMessage.includes("cash on delivery is switched off") ||
+    dbMessage.includes("over the cash limit for this order")
+  ) {
+    return NextResponse.json(
+      {
+        error: "cash_rule_blocked",
+        message:
+          "This cash order is over Deligro's current cash rules, so it can't be accepted. Ask Deligro support to cancel it.",
+      },
+      { status: 409 }
+    );
+  }
   return NextResponse.json({ error: "server_error" }, { status: 500 });
 }

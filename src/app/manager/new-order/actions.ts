@@ -107,6 +107,12 @@ const MESSAGES: Record<PhoneOrderError, string> = {
   empty_cart: "Add at least one dish.",
   invalid_items:
     "A dish is no longer on the menu or has sold out. Reload the menu and check with the caller.",
+  item_not_now:
+    "A dish isn't served at this time or on this day. Remove it and check with the caller.",
+  out_of_stock:
+    "A dish doesn't have enough stock left for that quantity. Lower it or pick another dish.",
+  needs_options:
+    "A dish needs a size or add-on chosen, which phone orders can't do yet. Remove it, or ask the caller to order it in the app.",
   too_many_items: "That's too many separate dishes for one order.",
   account_failed: "Could not set up an account for that number. Try again.",
   cod_not_accepted:
