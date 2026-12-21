@@ -2141,14 +2141,16 @@ async function scanDeliveredOrders(): Promise<{
 }> {
   const supabase = createAdminClient();
 
-  const deliveredPage = (pay: boolean, index: number) => {
+  // `cols` is orderSelect()'s list, discount and funder included: without them
+  // lineFor() priced every order as undiscounted, so a Deligro-funded coupon was
+  // never added back and "Shops to pay" and the payout sheet paid the shop less
+  // than its own statement (QA 2026-12-21).
+  const deliveredPage = (cols: string, index: number) => {
     const [from, to] = pageRange(index);
     return (
       supabase
         .from("orders")
-        .select(
-          `${ORDER_BASE_SELECT}, restaurant_id${pay ? ", payment_method, payment_status" : ""}`
-        )
+        .select(cols)
         .eq("status", "delivered")
         // `id` breaks ties: two orders on the same timestamp can otherwise swap
         // between pages, which duplicates one and drops the other.
@@ -2159,13 +2161,16 @@ async function scanDeliveredOrders(): Promise<{
   };
 
   // The count and the first page go out together; the first page also probes
-  // whether this database has the 0025 payment columns.
+  // whether this database has the 0025 payment and 0041 discount columns.
   const [countResult, first] = await Promise.all([
     supabase
       .from("orders")
       .select("id", { count: "exact", head: true })
       .eq("status", "delivered"),
-    selectOptional(ORDER_PAY_COLUMNS, (pay) => deliveredPage(pay, 0)),
+    selectOrders(
+      (cols) => deliveredPage(cols, 0) as unknown as PromiseLike<PgResult>,
+      "restaurant_id"
+    ),
   ]);
   if (countResult.error) throw countResult.error;
 
@@ -2174,9 +2179,12 @@ async function scanDeliveredOrders(): Promise<{
   const pages = pageCount(total);
   if (pages <= 1) return { rows, truncated: total > QUEUE_MAX_ORDERS };
 
-  const pay = !columnKnownMissing(ORDER_PAY_COLUMNS);
+  const cols = `${orderSelect(
+    !columnKnownMissing(ORDER_PAY_COLUMNS),
+    !columnKnownMissing(ORDER_DISCOUNT_COLUMNS)
+  )}, restaurant_id`;
   const rest = await Promise.all(
-    Array.from({ length: pages - 1 }, (_, i) => deliveredPage(pay, i + 1))
+    Array.from({ length: pages - 1 }, (_, i) => deliveredPage(cols, i + 1))
   );
   for (const { data, error } of rest) {
     if (error) throw error;
@@ -2584,6 +2592,13 @@ export interface PayoutSheetRow {
   upiId: string | null;
   /** Whole rupees owed now: delivered orders in no live settlement. */
   amount: number;
+  /**
+   * Whole rupees in payments already built for this shop and not yet finished
+   * (drafts). Still owed, so the shop stays on the sheet; kept apart from
+   * `amount` because those orders are no longer in "Shops to pay".
+   */
+  unfinishedAmount: number;
+  unfinishedCount: number;
   orderCount: number;
   from: string | null;
   to: string | null;
@@ -2601,7 +2616,9 @@ export interface PayoutSheetRow {
  */
 export async function listPayoutSheet(): Promise<{ rows: PayoutSheetRow[]; truncated: boolean }> {
   const queue = await listVendorSettlementQueue();
-  const owed = queue.rows.filter((r) => r.netPayable > 0);
+  // A shop whose orders are all in an unfinished payment has netPayable 0 here,
+  // and dropping it hid money still owed from the bank sheet (QA 2026-12-21).
+  const owed = queue.rows.filter((r) => r.netPayable > 0 || r.openDraftAmount > 0);
   if (owed.length === 0) return { rows: [], truncated: queue.truncated };
 
   const { data, error } = await createAdminClient()
@@ -2631,7 +2648,9 @@ export async function listPayoutSheet(): Promise<{ rows: PayoutSheetRow[]; trunc
         ifsc: b?.bank_ifsc?.trim().toUpperCase() || null,
         bankName: b?.bank_name?.trim() || null,
         upiId: b?.upi_id?.trim() || null,
-        amount: Math.round(r.netPayable),
+        amount: Math.max(0, Math.round(r.netPayable)),
+        unfinishedAmount: Math.max(0, Math.round(r.openDraftAmount)),
+        unfinishedCount: r.openDrafts,
         orderCount: r.orderCount,
         from: r.suggestedFrom,
         to: r.suggestedTo,

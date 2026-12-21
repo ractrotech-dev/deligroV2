@@ -742,11 +742,29 @@ export async function createOrder(
   const wantsCoupon = input.couponCode?.trim();
   let previewDiscount = 0;
   if (wantsCoupon) {
-    const preview = await evaluateCoupon(
+    let preview = await evaluateCoupon(
       wantsCoupon,
       itemSubtotal,
       restaurant.id,
     );
+    // A code limited to some dishes can't be priced from a subtotal alone: the
+    // subtotal form passes no eligible lines, so it answered `no_eligible_items`
+    // for every basket and such a code was refused at checkout even with its
+    // dishes in the cart (finance QA 2026-12-21). Ask again with the lines; the
+    // redemption below re-derives the amount from the order's own rows either way.
+    if (!preview.ok && preview.error === "no_eligible_items") {
+      preview = await evaluateCoupon(
+        wantsCoupon,
+        itemSubtotal,
+        restaurant.id,
+        input.lines.map((line) => ({
+          menuItemId: itemFor(line.itemId)!.id,
+          qty: line.qty,
+          variantId: line.variantId ?? null,
+          addonIds: line.addonIds ?? [],
+        })),
+      );
+    }
     if (!preview.ok) throw new CouponRejected(preview.error as CouponFailure);
     previewDiscount = Math.max(0, Math.round(preview.discount ?? 0));
   }

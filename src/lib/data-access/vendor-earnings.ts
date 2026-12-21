@@ -98,6 +98,8 @@ interface OrderRow {
   total: number;
   delivery_fee: number | null;
   tax_amount: number | null;
+  /** 0013. The rider's, never the shop's sale. */
+  tip?: number | null;
   status: string;
   created_at: string;
   /** 0031. Rupees the customer didn't pay. Absent before that migration. */
@@ -148,9 +150,13 @@ async function couponColumnsAvailable(
  * this is `total` — exactly what it was.
  */
 function shopValue(row: OrderRow): number {
+  // Only a discount recorded as Deligro's is added back. A null funder (orders
+  // before 0041) is the shop's, as on the settlement (platformFundedDiscount in
+  // lib/settlements/math.ts): reading null as Deligro's showed those orders
+  // worth more here than the shop is paid for them (finance QA 2026-12-21).
   const discount = Number(row.discount ?? 0) || 0;
-  const vendorFunded = row.discount_funded_by === "vendor" ? discount : 0;
-  return (Number(row.total) || 0) + discount - vendorFunded;
+  const platformFunded = row.discount_funded_by === "platform" ? discount : 0;
+  return (Number(row.total) || 0) + platformFunded;
 }
 
 /**
@@ -287,11 +293,13 @@ function sumRevenue(rows: OrderRow[]): {
     const value = shopValue(row);
     const fee = Number(row.delivery_fee) || 0;
     const taxAmt = Number(row.tax_amount) || 0;
+    // The tip is the rider's: it is not food the shop sold (finance QA 2026-12-21).
+    const tipAmt = Number(row.tip) || 0;
     revenue += value;
     orders += 1;
     delivery += fee;
     tax += taxAmt;
-    items += Math.max(0, value - fee - taxAmt);
+    items += Math.max(0, value - fee - taxAmt - tipAmt);
   }
   return { revenue, orders, items, delivery, tax };
 }
@@ -466,7 +474,7 @@ export async function getVendorEarningsSummary(
     readAllRows((from, to) =>
       supabase
         .from("orders")
-        .select(`id, ${money}, delivery_fee, tax_amount, status, created_at`)
+        .select(`id, ${money}, delivery_fee, tax_amount, tip, status, created_at`)
         .eq("restaurant_id", restaurantId)
         .gte("created_at", fetchFrom)
         .lt("created_at", fetchTo)

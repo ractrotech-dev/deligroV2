@@ -30,6 +30,9 @@ export function PayoutSheetButton() {
         return;
       }
       const total = res.rows.reduce((n, r) => n + r.amount, 0);
+      // Payments already built and not yet finished: still owed, listed apart so
+      // nothing is counted twice and no shop silently drops off the sheet.
+      const unfinished = res.rows.reduce((n, r) => n + r.unfinishedAmount, 0);
       const missing = res.rows.filter((r) => !r.accountNumber && !r.upiId).length;
       await downloadBrandedWorkbook({
         filename: "payout-sheet",
@@ -39,6 +42,7 @@ export function PayoutSheetButton() {
         meta: [
           ["Shops", res.rows.length],
           ["Total to pay (₹)", total],
+          ...(unfinished ? ([["Also owed in unfinished payments (₹)", unfinished]] as [string, number][]) : []),
           ...(missing ? ([["No bank or UPI on file", `${missing} shop${missing === 1 ? "" : "s"}`]] as [string, string][]) : []),
           ...(res.truncated ? ([["Note", "Very large ledger: the figures are a floor."]] as [string, string][]) : []),
         ],
@@ -50,6 +54,7 @@ export function PayoutSheetButton() {
           { key: "bank", label: "Bank" },
           { key: "upi", label: "UPI" },
           { key: "amount", label: "Amount (₹)" },
+          { key: "unfinished", label: "In unfinished payment (₹)" },
           { key: "orders", label: "Orders" },
           { key: "period", label: "Orders from – to" },
           { key: "waiting", label: "Days waiting" },
@@ -63,11 +68,12 @@ export function PayoutSheetButton() {
           bank: r.bankName ?? "",
           upi: r.upiId ?? "",
           amount: r.amount,
+          unfinished: r.unfinishedAmount,
           orders: r.orderCount,
           period: r.from && r.to ? `${r.from} – ${r.to}` : "",
           waiting: r.waitingDays,
         })),
-        totals: { shop: "Total", amount: total },
+        totals: { shop: "Total", amount: total, unfinished },
       });
     } catch {
       setError("Couldn't make the sheet. Try again.");

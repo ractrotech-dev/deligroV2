@@ -53,7 +53,8 @@ export async function evaluateCoupon(
   code: string,
   subtotal: number,
   restaurantId: string,
-  items?: { menuItemId: string; qty: number }[]
+  // variantId / addonIds: priced as the bill prices them once 0206 is applied.
+  items?: { menuItemId: string; qty: number; variantId?: string | null; addonIds?: string[] }[]
 ): Promise<CouponResult> {
   const normalized = code.trim().toUpperCase();
   if (!normalized) return { ok: false, error: "empty" };
