@@ -406,6 +406,8 @@ class _ActiveDeliveryScreenState extends ConsumerState<ActiveDeliveryScreen> {
         ref.read(customerCallsProvider.notifier).called(a.orderId, _now());
       }
     } catch (_) {}
+    // The board can replace this screen during the wait above; `ref` is gone then.
+    if (!mounted) return;
     final opened = await ref.read(urlOpenerProvider)(uri);
     if (!opened) _say("Couldn't open the phone app. Call ${stop.phone}.", _Tone.bad);
   }

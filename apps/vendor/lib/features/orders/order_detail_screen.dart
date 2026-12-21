@@ -12,6 +12,7 @@ import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/stage.dart';
 import '../../widgets/states.dart';
+import 'accept_wait.dart';
 import 'order_actions.dart';
 
 /// Everything about one order (requirements §3) and the next step for it.
@@ -25,6 +26,8 @@ class OrderDetailScreen extends ConsumerStatefulWidget {
 
 class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
   bool _busy = false;
+  // From a 409 accept_too_early: Accept stays shut until then.
+  DateTime? _holdUntil;
 
   Future<void> _act(Future<void> Function() action, String done) async {
     setState(() => _busy = true);
@@ -33,6 +36,8 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
       await action();
       messenger.showSnackBar(SnackBar(content: Text(done)));
     } on ApiException catch (e) {
+      final hold = acceptHoldFrom(e, ref.read(acceptClockProvider)());
+      if (hold != null && mounted) setState(() => _holdUntil = hold);
       messenger.showSnackBar(SnackBar(content: Text(e.friendly())));
     } catch (_) {
       messenger.showSnackBar(SnackBar(content: Text('Something went wrong. Try again.')));
@@ -112,7 +117,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
       ),
       bottomNavigationBar: o == null
           ? null
-          : _ActionBar(order: o, busy: _busy, onAccept: _accept, onReject: _reject),
+          : _ActionBar(order: o, busy: _busy, holdUntil: _holdUntil, onAccept: _accept, onReject: _reject),
     );
   }
 }
@@ -500,11 +505,13 @@ class _ActionBar extends ConsumerWidget {
   const _ActionBar({
     required this.order,
     required this.busy,
+    this.holdUntil,
     required this.onAccept,
     required this.onReject,
   });
   final VendorOrder order;
   final bool busy;
+  final DateTime? holdUntil;
   final Future<void> Function(VendorOrder) onAccept;
   final Future<void> Function(VendorOrder) onReject;
 
@@ -530,10 +537,15 @@ class _ActionBar extends ConsumerWidget {
         if (canReject) const SizedBox(width: 10),
         Expanded(
           flex: 2,
-          child: FilledButton.icon(
-            onPressed: busy ? null : () => onAccept(o),
-            icon: const Icon(Icons.check_rounded),
-            label: Text('Accept'),
+          // Shut while the customer can still cancel; Reject stays open.
+          child: AcceptCountdown(
+            createdAt: o.createdAt,
+            holdUntil: holdUntil,
+            builder: (context, wait) => FilledButton.icon(
+              onPressed: busy || wait > 0 ? null : () => onAccept(o),
+              icon: Icon(wait > 0 ? Icons.hourglass_top_rounded : Icons.check_rounded),
+              label: Text(acceptLabel(wait)),
+            ),
           ),
         ),
       ],

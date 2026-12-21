@@ -12,6 +12,13 @@ const _fallbackEmail = 'support@deligro.app';
 
 String _digits(String s) => s.replaceAll(RegExp(r'\D'), '');
 
+/// wa.me wants the full international number; a bare 10-digit Indian
+/// number opens WhatsApp's "invalid number" page.
+String _waDigits(String s) {
+  final d = _digits(s);
+  return d.length == 10 ? '91$d' : d;
+}
+
 /// `shortOrderId` in order-map.ts.
 String _shortId(String id) => id.length <= 12 ? id : id.substring(0, 8).toUpperCase();
 
@@ -62,7 +69,7 @@ class HelpScreen extends ConsumerWidget {
           tone: c.green,
           label: 'WhatsApp',
           value: s.supportWhatsapp,
-          uri: Uri.https('wa.me', '/${_digits(s.supportWhatsapp)}', prefill == null ? null : {'text': prefill}),
+          uri: Uri.https('wa.me', '/${_waDigits(s.supportWhatsapp)}', prefill == null ? null : {'text': prefill}),
         ),
       (
         icon: Icons.mail_outline_rounded,

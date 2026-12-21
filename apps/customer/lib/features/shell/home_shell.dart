@@ -11,7 +11,13 @@ class HomeShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    // System back on another tab returns to Home instead of closing the app.
+    return PopScope(
+      canPop: shell.currentIndex == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) shell.goBranch(0);
+      },
+      child: Scaffold(
       body: shell,
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
@@ -50,6 +56,7 @@ class HomeShell extends StatelessWidget {
           ),
         ],
       ),
+    ),
     );
   }
 }

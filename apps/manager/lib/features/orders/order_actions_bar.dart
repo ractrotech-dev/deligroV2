@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api.dart';
 import '../../models/orders.dart';
+import '../../state/providers.dart';
 import 'order_labels.dart';
 import 'reason_dialog.dart';
 import 'rider_picker_sheet.dart';
@@ -307,7 +309,15 @@ class OrderActionFlows {
       }
       return out;
     } on ApiException catch (e) {
-      if (e.unauthorized) rethrow;
+      if (e.unauthorized) {
+        // The session ended (signed out everywhere, or removed). Rethrowing
+        // here reached no handler, so the button just did nothing.
+        say('Your session has ended. Please sign in again.');
+        if (context.mounted) {
+          await ProviderScope.containerOf(context, listen: false).read(authRepoProvider).signOut();
+        }
+        return null;
+      }
       say(
         e.code == 'network' ? "Couldn't reach Deligro — try again." : '${e.friendly} Try again.',
         action: SnackBarAction(label: 'Retry', onPressed: () => _send(action, doneText)),

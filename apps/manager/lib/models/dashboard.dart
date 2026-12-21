@@ -2,7 +2,7 @@
 /// [key] is the server's name for it; [target] is the list a tap opens.
 enum FigureKey {
   todaysTotalSales('todaysTotalSales', "Today's Total Sales", money: true, target: '/orders?status=today'),
-  totalSales('totalSales', 'Total Sales', money: true, target: '/more/reports?kind=sales'),
+  totalSales('totalSales', 'Total Sales', money: true, target: '/more/reports/sales'),
   todaysOrders('todaysOrders', "Today's Orders", target: '/orders?status=today'),
   totalOrders('totalOrders', 'Total Orders', target: '/orders'),
   pendingOrders('pendingOrders', 'Pending Orders', target: '/orders?status=pending'),
@@ -16,9 +16,9 @@ enum FigureKey {
   totalDeliveryFees('totalDeliveryFees', 'Total Delivery Fees', money: true, target: '/finance'),
   totalPlatformCommission('totalPlatformCommission', 'Total Platform Commission',
       money: true, target: '/finance'),
-  vendorPaymentsDue('vendorPaymentsDue', 'Vendor Payments Due', money: true, target: '/finance?tab=vendors'),
+  vendorPaymentsDue('vendorPaymentsDue', 'Vendor Payments Due', money: true, target: '/finance/vendor-dues'),
   riderPaymentsDue('riderPaymentsDue', 'Rider Payments Due', money: true,
-      target: '/finance?tab=riders', pendingEn: 'Arrives with rider pay records'),
+      target: '/finance/rider-dues', pendingEn: 'Arrives with rider pay records'),
   pendingMarketingRequests('pendingMarketingRequests', 'Pending Marketing Requests',
       target: '/more/marketing?status=pending', pendingEn: 'Not available right now'),
   pendingSupportTickets('pendingSupportTickets', 'Pending Support Tickets',

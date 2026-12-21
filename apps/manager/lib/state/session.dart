@@ -31,7 +31,14 @@ class ManagerMeNotifier extends AsyncNotifier<ManagerMe?> {
   }
 }
 
-final managerMeProvider = AsyncNotifierProvider<ManagerMeNotifier, ManagerMe?>(ManagerMeNotifier.new);
+// No automatic retry: Riverpod's default retries a failed load ten times with
+// back-off (about 40 s, minutes on a slow network) while the boot screen shows
+// a bare spinner. The boot screen has its own Retry, and a 403 must reach the
+// "not a manager" screen at once.
+final managerMeProvider = AsyncNotifierProvider<ManagerMeNotifier, ManagerMe?>(
+  ManagerMeNotifier.new,
+  retry: (_, _) => null,
+);
 
 /// True when the error means "this account is not a manager", not a fault.
 bool isNotManagerError(Object? error) =>

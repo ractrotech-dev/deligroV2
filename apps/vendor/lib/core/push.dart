@@ -17,8 +17,14 @@ class PushService {
   final GoRouter _router;
   String? _registeredFor;
 
+  /// The shell is rebuilt after every sign-in and boot-screen trip; each
+  /// start would add another click listener and auth listener for the life of
+  /// the process (one push tap opening the order N times). Start once.
+  static bool _started = false;
+
   Future<void> start() async {
-    if (Env.oneSignalAppId.isEmpty) return;
+    if (Env.oneSignalAppId.isEmpty || _started) return;
+    _started = true;
     try {
       OneSignal.initialize(Env.oneSignalAppId);
       OneSignal.Notifications.addClickListener((event) {

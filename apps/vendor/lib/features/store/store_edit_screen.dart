@@ -139,7 +139,7 @@ class _StoreEditFormState extends ConsumerState<_StoreEditForm> {
     if (!mounted) return;
     setState(() => _saving = false);
     if (ok) {
-      if (changes.containsKey('name')) ref.read(vendorMeProvider.notifier).reload();
+      if (changes.containsKey('name')) ref.read(vendorMeProvider.notifier).refresh(force: true);
       Navigator.of(context).pop();
     }
   }

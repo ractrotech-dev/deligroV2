@@ -39,10 +39,14 @@ class InboxNotifier extends AsyncNotifier<Inbox> {
   @override
   Future<Inbox> build() {
     _timer?.cancel();
-    _timer = Timer.periodic(interval, (_) {
-      final life = WidgetsBinding.instance.lifecycleState;
-      if (life == null || life == AppLifecycleState.resumed) refresh();
-    });
+    _timer = null;
+    // Rebuilt per account; signed out, there is nothing to poll.
+    if (ref.watch(userIdProvider) != null) {
+      _timer = Timer.periodic(interval, (_) {
+        final life = WidgetsBinding.instance.lifecycleState;
+        if (life == null || life == AppLifecycleState.resumed) refresh();
+      });
+    }
     ref.onDispose(() => _timer?.cancel());
     return ref.read(growthRepoProvider).inbox();
   }

@@ -67,7 +67,7 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 24),
           Center(
-            child: Text('Deligro Partner 2.0.0 (${Env.versionCode})', style: TextStyle(color: c.muted, fontSize: 12.5)),
+            child: Text('Deligro Partner ${Env.versionName} (${Env.versionCode})', style: TextStyle(color: c.muted, fontSize: 12.5)),
           ),
           const SizedBox(height: 24),
         ],

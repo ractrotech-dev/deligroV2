@@ -149,7 +149,7 @@ class _StatusCard extends ConsumerWidget {
       ref.read(storeProvider.notifier).adopt(s);
     });
     // The home header and shop switcher read the open flag from /me.
-    if (ok) ref.read(vendorMeProvider.notifier).reload();
+    if (ok) ref.read(vendorMeProvider.notifier).refresh(force: true);
   }
 
   Future<void> _close(BuildContext context, WidgetRef ref) async {
@@ -247,7 +247,9 @@ class _StatusCard extends ConsumerWidget {
               icon: const Icon(Icons.storefront_outlined),
               label: Text('Close shop'),
             )
-          else
+          // Switched off by Deligro: opening would show "Open" here while
+          // customers still can't see the shop, so only Deligro can turn it on.
+          else if (s.approved)
             FilledButton.icon(
               onPressed: () => _set(context, ref, true),
               icon: const Icon(Icons.store_rounded),

@@ -12,6 +12,7 @@ class Env {
 
   /// Must match pubspec `version: x.y.z+<code>`; sent to /api/app-version.
   static const versionCode = 4;
+  static const versionName = '2.2.0';
 
   static bool get configured =>
       supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty;

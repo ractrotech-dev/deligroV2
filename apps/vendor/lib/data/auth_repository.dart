@@ -31,6 +31,9 @@ class AuthRepository {
     if (id.contains('@')) {
       try {
         await _auth.signInWithPassword(email: id, password: password);
+      } on AuthRetryableFetchException {
+        // No connection is not a wrong password.
+        throw ApiException(0, 'network');
       } on AuthException {
         throw ApiException(401, 'bad_credentials');
       }

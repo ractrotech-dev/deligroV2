@@ -9,6 +9,7 @@ class Env {
 
   /// Must match pubspec `version: x.y.z+<code>`; sent to /api/app-version.
   static const versionCode = 5;
+  static const versionName = '2.2.0';
 
   /// This app's release track on /api/app-version.
   static const releaseApp = 'vendor';

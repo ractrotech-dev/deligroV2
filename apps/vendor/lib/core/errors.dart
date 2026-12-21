@@ -20,6 +20,7 @@ String friendlyError(String code) {
     'file_too_large' => 'That file is larger than 2 MB. Split it into smaller sheets.',
     'feature_disabled' => 'Deligro has switched this off for your shop.',
     'invalid_transition' => 'This order has already moved on. Pull down to refresh.',
+    'accept_too_early' => 'The customer can still cancel this order for a few seconds. Accept after that.',
     'needs_migration' => 'This needs a Deligro update that isn\'t live yet. Try again later.',
     'name_required' => 'Enter a name.',
     'name_too_long' => 'That name is too long.',

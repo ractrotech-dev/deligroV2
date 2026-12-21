@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../config/env.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 
@@ -10,7 +11,7 @@ import '../../widgets/common.dart';
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
 
-  static const _version = '2.0.0 (2)';
+  static const _version = '${Env.versionName} (${Env.versionCode})';
 
   static const _held = [
     (

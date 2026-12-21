@@ -116,7 +116,11 @@ String? _fromUrl(
   if (path == '/home') return '/home';
   if (path == notificationsPath) return notificationsPath;
   if (path == safetyPath) return safetyPath;
-  if (path == '/help' || path.startsWith('/help/')) return '$_help${path.substring('/help'.length)}';
+  if (path == '/help' || path.startsWith('/help/')) {
+    // Only screens the app has: anything else would open the router's error page.
+    final p = '$_help${path.substring('/help'.length)}';
+    return has(p) ? p : _help;
+  }
   if (path == earningsPath || path.startsWith('$earningsPath/')) {
     return has(path) ? path : earningsPath;
   }

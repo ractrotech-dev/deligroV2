@@ -196,7 +196,7 @@ class RingService : Service() {
             ringId, MISSED_ID,
             NotificationCompat.Builder(this, MISSED_CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat_ring)
-                .setContentTitle("ऑर्डर इंतज़ार में · Order still waiting")
+                .setContentTitle("Order still waiting")
                 .setContentText(detail)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setSound(siren)

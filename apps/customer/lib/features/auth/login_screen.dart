@@ -183,7 +183,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final next = widget.next;
-    final showGuest = next == null || next == '/';
+    // A guest sent here from a signed-in-only tab (Orders, Profile) or from
+    // checkout must still have a way back to browsing: the redirect replaced
+    // the stack, so there is no back arrow and system back closes the app.
+    final browseLabel = next == null || next == '/' ? 'Browse as guest' : 'Continue browsing';
 
     return Scaffold(
       body: SafeArea(
@@ -201,7 +204,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     duration: const Duration(milliseconds: 220),
                     child: _codeStep ? _buildCodeStep(context) : _buildPhoneStep(context),
                   ),
-                  if (showGuest && !_codeStep) ...[
+                  if (!_codeStep) ...[
                     const SizedBox(height: 12),
                     TextButton(
                       onPressed: _busy
@@ -214,7 +217,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         foregroundColor: c.muted,
                         minimumSize: const Size.fromHeight(48),
                       ),
-                      child: const Text('Browse as guest'),
+                      child: Text(browseLabel),
                     ),
                   ],
                   const SizedBox(height: 20),

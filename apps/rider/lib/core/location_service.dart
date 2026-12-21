@@ -472,6 +472,9 @@ final locationServiceProvider = Provider<LocationService>((ref) {
     // when the Jobs tab next asks the board.
     onPosted: () {
       try {
+        ref.read(availabilityProvider.notifier).sawFix(DateTime.now());
+      } catch (_) {}
+      try {
         final queue = ref.read(actionQueueProvider);
         if (queue.current.isNotEmpty) unawaited(queue.flush());
       } catch (_) {}

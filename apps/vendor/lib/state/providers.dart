@@ -17,7 +17,14 @@ class ActiveShopSlugNotifier extends Notifier<String?> {
   static const key = 'partner-shop';
 
   @override
-  String? build() => ref.read(prefsProvider).getString(key);
+  String? build() {
+    // A different account (or none) on this phone: the last account's shop
+    // pick must not carry over, or the next one is served its menu and inbox.
+    ref.listen<String?>(userIdProvider, (prev, next) {
+      if (prev != null && prev != next) set(null);
+    });
+    return ref.read(prefsProvider).getString(key);
+  }
 
   void set(String? slug) {
     state = slug;

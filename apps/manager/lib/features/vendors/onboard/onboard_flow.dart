@@ -496,7 +496,7 @@ class _OnboardFlowState extends ConsumerState<OnboardFlow> {
       _input('shopName', 'Shop name', error: d.shopName.isNotEmpty && d.shopName.trim().length < 2 ? 'Enter the shop name' : null),
       _input('category', 'Category', hint: 'Restaurant, Cafe, Sweets…'),
       _input('description', 'Description', lines: 3),
-      _input('fssaiNumber', 'FSSAI licence number', type: TextInputType.number, helper: 'Optional now; needed before approval'),
+      _input('fssaiNumber', 'FSSAI licence number', type: TextInputType.number, helper: 'Optional; kept on file'),
       Row(
         children: [
           Expanded(
@@ -534,7 +534,7 @@ class _OnboardFlowState extends ConsumerState<OnboardFlow> {
       ];
 
   List<Widget> _location(OnboardDraft d) => [
-        StepTitle('Where the shop is', 'Riders are sent to this pin. Approval needs it.'),
+        StepTitle('Where the shop is', 'Riders are sent to this pin. A shop needs a pin to go live.'),
         OutlinedButton.icon(
           key: const Key('onboard-find-google'),
           onPressed: _findOnGoogle,
@@ -635,7 +635,7 @@ class _OnboardFlowState extends ConsumerState<OnboardFlow> {
   List<Widget> _documents() {
     final c = context.colors;
     return [
-      StepTitle('Documents', 'Optional now. FSSAI licence and bank proof are needed before approval.'),
+      StepTitle('Documents', 'Optional. FSSAI licence and bank proof are kept on file.'),
       for (final t in DocType.uploadable)
         Container(
           margin: const EdgeInsets.only(bottom: 8),

@@ -14,6 +14,7 @@ class MenuNotifier extends AsyncNotifier<Menu> {
   @override
   Future<Menu> build() {
     ref.watch(activeShopSlugProvider);
+    ref.watch(userIdProvider);
     return ref.read(menuRepoProvider).load();
   }
 

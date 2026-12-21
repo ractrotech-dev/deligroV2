@@ -242,7 +242,9 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
     final v = double.tryParse(_amount.text.trim());
     if (v == null || v == 0) return null;
     // Two decimal places at most (the ledger is numeric(10,2)).
-    if ((v * 100).roundToDouble() != v * 100) return null;
+    // Compared with a tolerance: 1.1 * 100 is 110.00000000000001 in floating
+    // point, so an exact check refused about one amount in eleven with paise.
+    if (((v * 100) - (v * 100).roundToDouble()).abs() > 1e-6) return null;
     return v;
   }
 

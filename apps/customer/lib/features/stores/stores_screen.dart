@@ -320,7 +320,9 @@ class _GroceryListHeroState extends ConsumerState<_GroceryListHero> {
     final where = loc.isFallback
         ? ''
         : '\n\nDeliver to: ${loc.label}${loc.sublabel != null && loc.sublabel!.isNotEmpty ? ', ${loc.sublabel}' : ''}';
-    final digits = widget.whatsapp.replaceAll(RegExp(r'\D'), '');
+    final raw = widget.whatsapp.replaceAll(RegExp(r'\D'), '');
+    // wa.me needs the country code; a bare 10-digit number is "invalid".
+    final digits = raw.length == 10 ? '91$raw' : raw;
     final text = 'Deligro grocery order 🛒\n\n$list$where';
     final ok = await launchUrl(
       Uri.parse('https://wa.me/$digits?text=${Uri.encodeComponent(text)}'),

@@ -19,6 +19,7 @@ Map<String, dynamic> storeJson({
   bool schedule = true,
   List<String> weeklyOff = const ['Tuesday'],
   int busy = 0,
+  bool approved = true,
 }) => {
   'id': 's1',
   'slug': 'spice-hub',
@@ -38,7 +39,7 @@ Map<String, dynamic> storeJson({
   'deliveryAvailable': true,
   'selfPickup': false,
   'prepMinutes': null,
-  'approved': true,
+  'approved': approved,
   'isOpen': isOpen,
   'shopPhone': schedule ? '+91 98765 43210' : null,
   'closedUntil': closedUntil,
@@ -121,6 +122,13 @@ void main() {
     await t.pumpAndSettle();
     verify(() => repo.setOpen(false, closeForMinutes: 60)).called(1);
     expect(find.text('Open shop now'), findsOneWidget);
+  });
+
+  testPartner('a shop Deligro switched off has no open button', (t) async {
+    await open(t, storeState(store: storeJson(status: 'closed', isOpen: false, approved: false)));
+    expect(find.textContaining('Deligro has switched your shop off'), findsOneWidget);
+    expect(find.text('Open shop now'), findsNothing);
+    verifyNever(() => repo.setOpen(any()));
   });
 
   testPartner('without 0062 there is no timed close and no holidays', (t) async {

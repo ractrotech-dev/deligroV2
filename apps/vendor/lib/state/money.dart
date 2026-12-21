@@ -24,5 +24,6 @@ final reportProvider = FutureProvider.autoDispose.family<SalesReport, ReportQuer
 /// The shop's details for invoices and receipts; kept for the session.
 final invoiceProfileProvider = FutureProvider<InvoiceProfile>((ref) {
   ref.watch(activeShopSlugProvider);
+  ref.watch(userIdProvider);
   return ref.watch(moneyRepoProvider).invoiceProfile();
 });

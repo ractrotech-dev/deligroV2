@@ -49,7 +49,7 @@ class GrowthRepository {
       Uri.parse(slot['url'] as String),
       headers: {'content-type': 'image/jpeg', 'x-upsert': 'false'},
       body: jpeg,
-    );
+    ).timeout(const Duration(seconds: 60), onTimeout: () => throw ApiException(0, 'network'));
     if (res.statusCode >= 300) throw ApiException(res.statusCode, 'upload_failed');
     return slot['path'] as String;
   }

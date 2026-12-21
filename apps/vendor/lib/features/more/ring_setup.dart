@@ -71,7 +71,7 @@ class RingSetupSection extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
           child: OutlinedButton.icon(
             onPressed: () async {
-              await ch.start('vendor:test', title: 'Test ring', body: 'This is how a new order sounds.', timeoutSec: 6);
+              await ch.start('vendor:test', title: 'Test ring', body: 'This is how a new order sounds.', timeoutSec: 10);
               unawaited(Future.delayed(const Duration(seconds: 6), () => ch.stop('vendor:test')));
             },
             icon: const Icon(Icons.notifications_active_outlined),

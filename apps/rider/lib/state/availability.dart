@@ -51,6 +51,20 @@ class AvailabilityNotifier extends Notifier<RiderAvailabilityDto> {
   Future<void> takeBreak(int? minutes) => _set('break', minutes: minutes);
 
   Future<void> resume() => _set('resume');
+
+  /// A location post went through. Going online clears `lastFixAt` on the
+  /// server and only a re-read of /me brought it back, so the Home card said
+  /// "Waiting for location" while locations were in fact being sent.
+  void sawFix(DateTime at) {
+    final a = state;
+    if (!a.isOnline) return;
+    state = RiderAvailabilityDto(
+      isOnline: true,
+      breakUntil: a.breakUntil,
+      onlineSince: a.onlineSince,
+      lastFixAt: at,
+    );
+  }
 }
 
 final availabilityProvider =

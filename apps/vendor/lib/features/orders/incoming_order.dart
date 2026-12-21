@@ -11,6 +11,7 @@ import '../../models/order.dart';
 import '../../state/orders.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
+import 'accept_wait.dart';
 import 'order_actions.dart';
 
 /// Whether the shell offers new orders in a popup. Always on in the app;
@@ -57,8 +58,13 @@ class _IncomingOrderDialogState extends ConsumerState<IncomingOrderDialog> {
   late final Timer _tick;
   bool _busy = false;
   bool _closed = false;
+  // The prep-time or reason sheet is open above the popup. The board must not
+  // auto-close the popup then: that would pop the sheet instead.
+  bool _sheetOpen = false;
   String? _error;
   VendorOrder? _last;
+  // From a 409 accept_too_early: Accept stays shut until then.
+  DateTime? _holdUntil;
 
   @override
   void initState() {
@@ -74,9 +80,34 @@ class _IncomingOrderDialogState extends ConsumerState<IncomingOrderDialog> {
 
   void _close(IncomingOutcome outcome) {
     if (_closed || !mounted) return;
+    final route = ModalRoute.of(context);
+    if (route == null) return;
     _closed = true;
-    Navigator.of(context).pop(outcome);
+    // pop() removes whatever is on top. When something else covers the popup
+    // (an order page opened from a push, the update dialog), remove the popup
+    // itself and leave that screen alone.
+    final nav = Navigator.of(context);
+    if (route.isCurrent) {
+      nav.pop(outcome);
+    } else {
+      nav.removeRoute(route, outcome);
+    }
   }
+
+  /// Opens one of the action sheets with the auto-close held off, then closes
+  /// the popup if the order left New while the sheet was up.
+  Future<T?> _withSheet<T>(Future<T?> Function() open) async {
+    setState(() => _sheetOpen = true);
+    try {
+      return await open();
+    } finally {
+      if (mounted) setState(() => _sheetOpen = false);
+    }
+  }
+
+  bool get _stillNew =>
+      ref.read(boardProvider).value?.orders.any((o) => o.id == widget.orderId && o.stage == OrderStage.newOrder) ??
+      true;
 
   Future<void> _run(Future<void> Function() action) async {
     setState(() {
@@ -88,9 +119,17 @@ class _IncomingOrderDialogState extends ConsumerState<IncomingOrderDialog> {
       await ref.read(boardProvider.notifier).refresh();
       _close(IncomingOutcome.handled);
     } on ApiException catch (e) {
-      // A 409 means it moved meanwhile; the refreshed board closes the popup.
+      // A 409 means it moved meanwhile (the refreshed board closes the popup),
+      // or the customer's cancel window is still open: the card stays, with
+      // the server's sentence, and Accept opens again after secondsLeft.
+      final hold = acceptHoldFrom(e, ref.read(acceptClockProvider)());
       await ref.read(boardProvider.notifier).refresh();
-      if (mounted) setState(() => _error = e.friendly());
+      if (mounted) {
+        setState(() {
+          _error = e.friendly();
+          if (hold != null) _holdUntil = hold;
+        });
+      }
     } catch (_) {
       if (mounted) setState(() => _error = 'Something went wrong. Try again.');
     } finally {
@@ -100,14 +139,14 @@ class _IncomingOrderDialogState extends ConsumerState<IncomingOrderDialog> {
 
   Future<void> _accept(VendorOrder o) async {
     final shopPrep = ref.read(vendorMeProvider).value?.activeShop.prepMinutes ?? 20;
-    final minutes = await showAcceptSheet(context, defaultMinutes: o.prepMinutes ?? shopPrep);
-    if (minutes == null || !mounted) return;
+    final minutes = await _withSheet(() => showAcceptSheet(context, defaultMinutes: o.prepMinutes ?? shopPrep));
+    if (minutes == null || !mounted || !_stillNew) return;
     await _run(() => ref.read(ordersRepoProvider).accept(o.id, prepMinutes: minutes));
   }
 
   Future<void> _reject(VendorOrder o) async {
-    final reason = await showRejectSheet(context);
-    if (reason == null || !mounted) return;
+    final reason = await _withSheet(() => showRejectSheet(context));
+    if (reason == null || !mounted || !_stillNew) return;
     await _run(() => ref.read(ordersRepoProvider).reject(o.id, reason));
   }
 
@@ -115,7 +154,7 @@ class _IncomingOrderDialogState extends ConsumerState<IncomingOrderDialog> {
   Widget build(BuildContext context) {
     final board = ref.watch(boardProvider).value;
     final live = board?.orders.where((o) => o.id == widget.orderId).firstOrNull;
-    if (board != null && (live == null || live.stage != OrderStage.newOrder) && !_busy) {
+    if (board != null && (live == null || live.stage != OrderStage.newOrder) && !_busy && !_sheetOpen) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _close(IncomingOutcome.handled));
     }
     final o = live ?? _last;
@@ -264,21 +303,26 @@ class _IncomingOrderDialogState extends ConsumerState<IncomingOrderDialog> {
                 child: Row(
                   children: [
                     Expanded(
-                      child: FilledButton.icon(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: c.green,
-                          foregroundColor: c.onGreen,
-                          minimumSize: const Size.fromHeight(52),
-                        ),
-                        onPressed: _busy ? null : () => _accept(o),
-                        icon: _busy
-                            ? SizedBox.square(
-                                dimension: 18,
-                                child: CircularProgressIndicator(strokeWidth: 2, color: c.muted),
-                              )
-                            : const Icon(Icons.check_rounded),
-                        label: const FittedBox(
-                          child: Text('Accept', style: TextStyle(fontWeight: FontWeight.w800)),
+                      // Shut while the customer can still cancel; Reject stays open.
+                      child: AcceptCountdown(
+                        createdAt: o.createdAt,
+                        holdUntil: _holdUntil,
+                        builder: (context, wait) => FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: c.green,
+                            foregroundColor: c.onGreen,
+                            minimumSize: const Size.fromHeight(52),
+                          ),
+                          onPressed: _busy || wait > 0 ? null : () => _accept(o),
+                          icon: _busy
+                              ? SizedBox.square(
+                                  dimension: 18,
+                                  child: CircularProgressIndicator(strokeWidth: 2, color: c.muted),
+                                )
+                              : Icon(wait > 0 ? Icons.hourglass_top_rounded : Icons.check_rounded),
+                          label: FittedBox(
+                            child: Text(acceptLabel(wait), style: const TextStyle(fontWeight: FontWeight.w800)),
+                          ),
                         ),
                       ),
                     ),
