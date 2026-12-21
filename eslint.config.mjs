@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Flutter build output (generated web/JS inside the role apps).
+    "apps/**/build/**",
+    "apps/**/.dart_tool/**",
   ]),
 ]);
 

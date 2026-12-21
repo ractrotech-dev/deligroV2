@@ -55,6 +55,8 @@
     "test:migration-0205": "node scripts/qa/sql/migration-0205.mjs",
     "test:migration-0207": "node scripts/qa/sql/migration-0207.mjs",
     "test:accept-wait": "tsx scripts/qa/accept-wait.ts",
+    "test:phone-links": "tsx scripts/qa/phone-links.ts",
+    "test:staff-zones-embed": "tsx scripts/qa/staff-zones-embed.ts",
     "test:migration-0206": "node scripts/qa/sql/migration-0206.mjs",
     "test:finance-qa": "tsx scripts/qa/finance-qa-2026-12.ts",
     "test:admin-fixes": "tsx scripts/qa/admin-console-fixes.ts",

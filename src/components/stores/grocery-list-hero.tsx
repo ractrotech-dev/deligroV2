@@ -8,6 +8,7 @@ import {
 } from "@/stores/grocery-history-store";
 import { useLang } from "@/components/providers/lang-provider";
 import type { Lang } from "@/lib/i18n/lang";
+import { waMeNumber } from "@/lib/utils/phone";
 
 /**
  * "Order groceries" — three separate ways to reach the shop, all over WhatsApp,
@@ -30,10 +31,13 @@ import type { Lang } from "@/lib/i18n/lang";
  */
 const FALLBACK_WHATSAPP_NUMBER = "918234888856";
 
-/** wa.me wants digits only. A stored "+91 82348 88856" has to be stripped. */
+/**
+ * wa.me wants the international number, digits only. A stored "+91 82348 88856"
+ * has to be stripped, and a stored bare 10-digit number needs the 91 added, or
+ * WhatsApp opens a chat with a number that does not exist.
+ */
 function toWaNumber(configured: string | undefined): string {
-  const digits = (configured ?? "").replace(/\D/g, "");
-  return digits.length >= 10 ? digits : FALLBACK_WHATSAPP_NUMBER;
+  return waMeNumber(configured) ?? FALLBACK_WHATSAPP_NUMBER;
 }
 
 const MAX_BYTES = 5 * 1024 * 1024; // 5 MB, matching the avatar upload limit

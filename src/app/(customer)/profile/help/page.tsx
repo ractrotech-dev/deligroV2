@@ -7,6 +7,7 @@ import { onlinePaymentsEnabled } from "@/lib/payments/availability";
 import { getLang } from "@/lib/i18n/server";
 import { pick, translator } from "@/lib/i18n/lang";
 import { customerFaq, pickFaq } from "@/lib/help/customer-faq";
+import { waMeNumber } from "@/lib/utils/phone";
 
 const PROFILE_FAQ_IDS = ["track", "cancel", "pay", "refund", "cant-make", "change", "points", "code", "updates"] as const;
 
@@ -49,7 +50,7 @@ export default async function HelpPage() {
       icon: MessageCircle,
       label: "WhatsApp",
       value: s.supportWhatsapp,
-      href: `https://wa.me/${digits(s.supportWhatsapp)}`,
+      href: `https://wa.me/${waMeNumber(s.supportWhatsapp) ?? digits(s.supportWhatsapp)}`,
       tone: "bg-green/12 text-green",
     },
     s.supportEmail && {

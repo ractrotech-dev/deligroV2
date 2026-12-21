@@ -16,8 +16,23 @@ export function callablePhone(
   const digits = phone.replace(/\D/g, "");
   if (digits.length < 10) return null;
   // India-only platform (see lib/location/pinned): a bare 10-digit number is
-  // local, anything already carrying 91 is kept as dialled.
-  return digits.startsWith("91") ? `+${digits}` : `+91${digits.slice(-10)}`;
+  // local, and only a 12-digit "91…" already carries the country code. Testing
+  // `startsWith("91")` on any length was a bug: a real 10-digit mobile that
+  // begins with 91 (the support line does) came out as
+  // "+9109175556", a number that does not exist.
+  if (digits.length === 12 && digits.startsWith("91")) return `+${digits}`;
+  return `+91${digits.slice(-10)}`;
+}
+
+/**
+ * The number part of a `https://wa.me/<number>` link. WhatsApp needs the full
+ * international number with no "+", so a stored 10-digit "9109175556" must be
+ * sent as "919109175556"; sent bare, WhatsApp reads it as country code 91 plus
+ * an 8-digit number and opens a chat with nobody.
+ */
+export function waMeNumber(phone: string | null | undefined): string | null {
+  const e164 = callablePhone(phone);
+  return e164 ? e164.slice(1) : null;
 }
 
 /** The `destination` parameter: the written address, or "lat,lng" for a pin. */

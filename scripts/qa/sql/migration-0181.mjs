@@ -25,6 +25,9 @@ if (err) {
   console.log(`FAIL the migration chain does not apply: ${err}`);
   process.exit(1);
 }
+// 0207 holds a shop's Accept for the customer's cancel window; this file tests the
+// cash rules, so the window is 0 here (migration-0207.mjs tests the wait itself).
+await db.exec(`update public.platform_settings set customer_cancel_seconds = 0`);
 
 const CUST = "00000000-0000-4000-8000-0000000000c2";
 const VEND = "00000000-0000-4000-8000-0000000000e2";

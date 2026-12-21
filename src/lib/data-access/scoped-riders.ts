@@ -19,10 +19,16 @@ export async function scopedRiderIds(scope: ManagerScope): Promise<Set<string> |
   const supabase = createAdminClient();
   // Paged: a bare select stops at PostgREST's 1,000 rows without saying so,
   // and a town with more riders than that would silently lose the rest.
+  //
+  // The embed names its foreign key: staff_zones has two to profiles (user_id
+  // and assigned_by), and a bare `profiles!inner` is refused by PostgREST
+  // (PGRST201, "more than one relationship"). That error made every manager's
+  // rider list, rider directory and rider-scoped order reads answer 500, while
+  // an admin, whose scope skips this query, never saw it.
   const { data, error } = await readAllRows<{ user_id: string }>((from, to) =>
     supabase
       .from("staff_zones")
-      .select("user_id, profiles!inner(role)")
+      .select("user_id, profiles!staff_zones_user_id_fkey!inner(role)")
       .in("zone_id", [...zoneIds])
       .eq("profiles.role", "driver")
       .order("user_id")

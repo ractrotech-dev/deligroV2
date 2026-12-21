@@ -349,6 +349,8 @@ const position = async (rider) => (await one(db, `select public.ops_rider_cash_p
   const withPts = await placed(CUST, 4); // ₹200, over the ₹120 limit
   const noPts = await placed(CUST, 4);
   await spend(CUST, withPts, 100); // ₹100 cash due
+  // 0207: the shop waits out the customer's cancel window before accepting.
+  await db.exec(`update public.orders set created_at = now() - interval '30 seconds' where id in ('${withPts}', '${noPts}')`);
   let acc = await as("authenticated", VEND, `update public.orders set status = 'kitchen' where id = '${withPts}'`);
   ok(acc.ok, "₹200 bill with ₹100 points: ₹100 cash is under the ₹120 limit", acc.msg);
   acc = await as("authenticated", VEND, `update public.orders set status = 'kitchen' where id = '${noPts}'`);
@@ -356,6 +358,7 @@ const position = async (rider) => (await one(db, `select public.ops_rider_cash_p
   await db.exec(`update public.platform_settings set cash_limit_per_order = 0, feature_online_payment = true, feature_cash_payment = false`);
   const fullOff = await placed(CUST2, 1);
   await spend(CUST2, fullOff, 50);
+  await db.exec(`update public.orders set created_at = now() - interval '30 seconds' where id = '${fullOff}'`);
   acc = await as("authenticated", VEND, `update public.orders set status = 'kitchen' where id = '${fullOff}'`);
   ok(acc.ok, "cash switched off: a fully covered order still goes through, there's no cash", acc.msg);
   await db.exec(`update public.platform_settings set feature_cash_payment = true, feature_online_payment = false`);

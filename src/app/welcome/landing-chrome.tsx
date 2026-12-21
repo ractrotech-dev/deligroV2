@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { PlatformSettings } from "@/types";
 import { CUSTOMER_LOGIN } from "@/lib/auth/portals";
 import { httpsOnly } from "@/lib/legal-links";
+import { waMeNumber } from "@/lib/utils/phone";
 
 /**
  * Header and footer of Deligro's public pages (/welcome, /help). Both are
@@ -70,7 +71,7 @@ export function LandingFooter({
     s.supportPhone && { label: `Call ${s.supportPhone}`, href: `tel:${digits(s.supportPhone)}` },
     s.supportWhatsapp && {
       label: `WhatsApp ${s.supportWhatsapp}`,
-      href: `https://wa.me/${digits(s.supportWhatsapp)}`,
+      href: `https://wa.me/${waMeNumber(s.supportWhatsapp) ?? digits(s.supportWhatsapp)}`,
     },
     s.supportEmail && { label: s.supportEmail, href: `mailto:${s.supportEmail}` },
   ].filter(Boolean) as { label: string; href: string }[];
@@ -107,7 +108,9 @@ export function LandingFooter({
               {s.businessAddress ? (
                 <>
                   <br />
-                  {s.businessAddress}
+                  {/* Typed in Admin → Settings across several lines; without
+                      pre-line the line breaks collapse into one run of text. */}
+                  <span style={{ whiteSpace: "pre-line" }}>{s.businessAddress}</span>
                 </>
               ) : null}
               {contacts.map((c) => (

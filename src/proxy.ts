@@ -175,10 +175,15 @@ export async function proxy(request: NextRequest) {
   const portal = PORTAL_LIST.find(
     (p) => path === p.home || path.startsWith(`${p.home}/`)
   );
+  // `next` carries the whole address, query included, and the login URL carries
+  // nothing else. Cloning the URL and only setting `next` used to leave the
+  // original query on the sign-in page (/admin/login?sort=joined&next=…) and
+  // drop it from where the visitor lands after signing in.
   if (portal && !user) {
     const url = request.nextUrl.clone();
     url.pathname = portal.login;
-    url.searchParams.set("next", path);
+    url.search = "";
+    url.searchParams.set("next", path + request.nextUrl.search);
     return stamp(NextResponse.redirect(url));
   }
 
@@ -187,7 +192,8 @@ export async function proxy(request: NextRequest) {
   if (matches(path, GATED_CUSTOMER) && !user) {
     const url = request.nextUrl.clone();
     url.pathname = CUSTOMER_LOGIN;
-    url.searchParams.set("next", path);
+    url.search = "";
+    url.searchParams.set("next", path + request.nextUrl.search);
     return stamp(NextResponse.redirect(url));
   }
 

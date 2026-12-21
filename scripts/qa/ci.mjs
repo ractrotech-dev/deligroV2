@@ -43,6 +43,8 @@ const ALL = [
   "test:migration-0205",
   "test:migration-0207",
   "test:accept-wait",
+  "test:phone-links",
+  "test:staff-zones-embed",
   "test:admin-fixes",
   "test:theme-color",
   "test:switch",

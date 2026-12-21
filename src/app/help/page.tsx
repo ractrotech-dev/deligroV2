@@ -5,6 +5,7 @@ import { onlinePaymentsEnabled } from "@/lib/payments/availability";
 import { customerFaq, FAQ_TOPICS } from "@/lib/help/customer-faq";
 import { CUSTOMER_LOGIN } from "@/lib/auth/portals";
 import { digits, LandingFooter, LandingNav } from "../welcome/landing-chrome";
+import { waMeNumber } from "@/lib/utils/phone";
 import "../welcome/landing.css";
 
 /**
@@ -36,7 +37,7 @@ export default async function PublicHelpPage() {
     s.supportWhatsapp && {
       label: "WhatsApp",
       value: s.supportWhatsapp,
-      href: `https://wa.me/${digits(s.supportWhatsapp)}`,
+      href: `https://wa.me/${waMeNumber(s.supportWhatsapp) ?? digits(s.supportWhatsapp)}`,
     },
     s.supportEmail && { label: "Email", value: s.supportEmail, href: `mailto:${s.supportEmail}` },
   ].filter(Boolean) as { label: string; value: string; href: string }[];

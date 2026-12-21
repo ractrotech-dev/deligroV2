@@ -26,8 +26,15 @@ export async function GET(
 ) {
   const { slug } = await params;
   const url = new URL(request.url);
-  const lat = Number(url.searchParams.get("lat"));
-  const lng = Number(url.searchParams.get("lng"));
+  // A missing or blank parameter is "no pin", not 0. `Number(null)` and
+  // `Number("")` are both 0, which is finite, so an unpinned call used to be
+  // measured from 0°N 0°E and answered "out_of_range, 9133 km".
+  const coord = (key: string) => {
+    const raw = url.searchParams.get(key)?.trim();
+    return raw ? Number(raw) : Number.NaN;
+  };
+  const lat = coord("lat");
+  const lng = coord("lng");
 
   // The old single `unknown` fallback covered both branches below. They are not
   // the same thing, and now that `unverifiable` greys out the checkout button
