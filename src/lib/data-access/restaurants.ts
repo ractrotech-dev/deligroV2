@@ -372,6 +372,27 @@ function mapRestaurant(
  */
 export async function listRestaurantsFromDb(withMenu = true): Promise<Restaurant[]> {
   const supabase = await createClient();
+  const now = new Date();
+  // Speed only (2026-12-21): the pin order, the featured campaigns, the sponsored
+  // dishes and the shops' zones do not depend on the shop list, so they start now
+  // and run beside it instead of queuing behind it; status and weather need the
+  // shop ids, so they start together once the list lands. Same reads, same
+  // inputs, same result: this used to be 4 database round trips one after the
+  // other (5 when a zone has weather), now 2 (3). `zonesRead.catch(() => {})` only
+  // marks the promise as watched, so a failure while the list is still loading is
+  // not reported as unhandled; it is still awaited below and fails as before.
+  const sponsoredRead = withMenu ? sponsoredDishes() : Promise.resolve(undefined);
+  const positionsRead = getVendorPositions();
+  const featuredRead = activeFeaturedCampaigns(now).catch(() => []);
+  // Slots belong to a zone's feed: pinned and featured shops are laid out one zone at a
+  // time (a zone-B campaign on slot 2 neither displaces nor loses to a zone-A shop on 2),
+  // decided from the window at read time, so a missed scheduler run never leaves a
+  // campaign showing or hidden. Resilient: an un-migrated database keeps the default order.
+  const zonesRead = Promise.all([positionsRead, featuredRead]).then(([positions, featured]) =>
+    zonesOfShops([...positions.byId.keys(), ...featured.map((f) => f.restaurantId)])
+  );
+  zonesRead.catch(() => {});
+
   const rows = await selectRestaurants<DbRestaurantRow[]>(
     (select) =>
       supabase
@@ -384,22 +405,18 @@ export async function listRestaurantsFromDb(withMenu = true): Promise<Restaurant
     withMenu
   );
 
-  const now = new Date();
-  const [statuses, sponsored, positions, featured] = await Promise.all([
-    liveShopStatuses((rows ?? []).map((r) => r.id)),
-    withMenu ? sponsoredDishes() : Promise.resolve(undefined),
-    getVendorPositions(),
-    activeFeaturedCampaigns(now).catch(() => []),
+  const ids = (rows ?? []).map((r) => r.id);
+  const [statuses, sponsored, positions, featured, zoneOf, weather] = await Promise.all([
+    liveShopStatuses(ids),
+    sponsoredRead,
+    positionsRead,
+    featuredRead,
+    zonesRead,
+    weatherMinutesForShops(ids),
   ]);
-  // Slots belong to a zone's feed: pinned and featured shops are laid out one zone at a
-  // time (a zone-B campaign on slot 2 neither displaces nor loses to a zone-A shop on 2),
-  // decided from the window at read time, so a missed scheduler run never leaves a
-  // campaign showing or hidden. Resilient: an un-migrated database keeps the default order.
-  const zoneOf = await zonesOfShops([...positions.byId.keys(), ...featured.map((f) => f.restaurantId)]);
   const byId = effectiveVendorPositionsByZone(positions.byId, (id) => zoneOf.get(id) ?? null, featured);
   // "Featured" is a claim about placement: only a shop that took its campaign's slot wears it.
   const featuredById = placedFeatured(featured, byId);
-  const weather = await weatherMinutesForShops((rows ?? []).map((r) => r.id));
   const list = (rows ?? []).map((row) => {
     const r = mapRestaurant(row, undefined, statuses.get(row.id), sponsored, weather.get(row.id) ?? 0);
     const campaignId = featuredById.get(row.id);
@@ -498,12 +515,15 @@ export async function getRestaurantFromDb(
 
   if (!row) return null;
 
-  const [popularity, statuses, sponsored] = await Promise.all([
+  // The weather read joins the batch (2026-12-21, speed only): it needs only the
+  // shop id, and waiting for the other three first cost a round trip (two when
+  // the zone has weather) on every shop page and on the cart's price check.
+  const [popularity, statuses, sponsored, weather] = await Promise.all([
     getMenuPopularity(row.id),
     liveShopStatuses([row.id]),
     sponsoredDishes(),
+    weatherMinutesForShops([row.id]),
   ]);
-  const weather = await weatherMinutesForShops([row.id]);
   return mapRestaurant(row, popularity, statuses.get(row.id), sponsored, weather.get(row.id) ?? 0);
 }
 

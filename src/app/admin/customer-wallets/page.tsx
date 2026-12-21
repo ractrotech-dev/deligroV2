@@ -185,16 +185,37 @@ export default async function CustomerWalletsPage({
   const from = sp.from && isDayKey(sp.from) ? sp.from : "";
   const to = sp.to && isDayKey(sp.to) ? sp.to : "";
 
-  const summary = isSupabaseConfigured ? await getWalletSummary() : null;
+  // The list is read beside the headline figures instead of after them (2026-12-21,
+  // speed only: one database round trip fewer). It is still shown only when the
+  // summary says the wallet exists (0198), and a failed list read still fails the
+  // page, exactly as before: `settle` holds its error until it would be used.
+  const settle = <T,>(read: Promise<T>) =>
+    read.then(
+      (value) => ({ ok: true as const, value }),
+      (error: unknown) => ({ ok: false as const, error })
+    );
+  const unwrap = <T,>(read: { ok: true; value: T } | { ok: false; error: unknown }): T => {
+    if (!read.ok) throw read.error;
+    return read.value;
+  };
+  const [summary, customersRead, movementsRead] = await Promise.all([
+    isSupabaseConfigured ? getWalletSummary() : Promise.resolve(null),
+    isSupabaseConfigured && view === "customers"
+      ? settle(listWalletCustomers({ q, sort, withPoints, page, pageSize: PAGE_SIZE }))
+      : null,
+    isSupabaseConfigured && view === "movements"
+      ? settle(listWalletMovements({ kind, customerId, person, from, to, page, pageSize: PAGE_SIZE }))
+      : null,
+  ]);
   const migrated = summary !== null;
 
   const customers =
-    migrated && view === "customers"
-      ? await listWalletCustomers({ q, sort, withPoints, page, pageSize: PAGE_SIZE })
+    migrated && customersRead
+      ? unwrap(customersRead)
       : { rows: [], total: 0, page: 1, pageSize: PAGE_SIZE };
   const movements =
-    migrated && view === "movements"
-      ? await listWalletMovements({ kind, customerId, person, from, to, page, pageSize: PAGE_SIZE })
+    migrated && movementsRead
+      ? unwrap(movementsRead)
       : { rows: [], total: 0, page: 1, pageSize: PAGE_SIZE };
 
   const money = (n: number | undefined) => (n === undefined ? "—" : formatINR(n));

@@ -37,7 +37,10 @@ const OPEN_SHOWN = 8;
 
 export default async function WelcomePage() {
   const [{ restaurants, ok }, settings, onlinePayments] = await Promise.all([
-    listRestaurantsResult(),
+    // No menus (2026-12-21, speed only): this page reads each kitchen's name,
+    // photo, cuisines, times, rating and open state, never a dish, and joining
+    // every menu made the shop read about twice as slow on the page's first byte.
+    listRestaurantsResult({ withMenu: false }),
     getSettings(),
     onlinePaymentsEnabled(),
   ]);

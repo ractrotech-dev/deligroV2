@@ -69,9 +69,14 @@ export default async function CustomerLayout({
   // and `createOrder` bill from. Read here, once, rather than per surface:
   // `getSettings()` is request-cached, and this is the one node that is an
   // ancestor of both the page tree and the cart sheet.
-  const [settings, lang] = await Promise.all([getSettings(), getLang()]);
+  //
   // Admin → App features, for everyone. No profile read: a guest is the same answer.
-  const everyone = pickRole("customer", await getFeatures("customer", null));
+  // Read beside the settings rather than after them (2026-12-21, speed only): it
+  // needs neither, never throws, and waiting cost the shell a round trip whenever
+  // its 15-second hold had lapsed.
+  const flagsRead = getFeatures("customer", null);
+  const [settings, lang] = await Promise.all([getSettings(), getLang()]);
+  const everyone = pickRole("customer", await flagsRead);
 
   return (
     <LangProvider initial={lang}>

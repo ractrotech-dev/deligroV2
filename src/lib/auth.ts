@@ -91,6 +91,13 @@ export async function requireRole(role: Role | Role[]): Promise<Profile> {
     return DEMO_PROFILE(allowed[0]);
   }
 
+  // The pause switch is read beside the session instead of after it (2026-12-21,
+  // speed only): it does not depend on who is asking, so waiting for the profile
+  // first added a round trip to every Admin and Manager page and action. Only
+  // started when an admin or manager could be let in, since only they are paused;
+  // it never throws (it falls back to "off" itself), and the checks below run in
+  // the same order on the same answers.
+  const lockRead = allowed.includes("admin") || allowed.includes("manager") ? getPlatformLock() : null;
   const profile = await requireUser();
   if (!allowed.includes(profile.role)) {
     redirect(`${loginPathForRole(allowed[0])}?denied=1`);
@@ -102,7 +109,7 @@ export async function requireRole(role: Role | Role[]): Promise<Profile> {
   }
   // The developer's full pause (0177) closes the Admin console and Manager
   // pages and their actions; the paused screen says why.
-  if ((profile.role === "admin" || profile.role === "manager") && lockBlocksConsole(await getPlatformLock(), profile.role)) {
+  if ((profile.role === "admin" || profile.role === "manager") && lockBlocksConsole(await (lockRead ?? getPlatformLock()), profile.role)) {
     redirect("/paused");
   }
   return profile;

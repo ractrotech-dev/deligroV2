@@ -481,6 +481,23 @@ export default async function AdminCashLedgerPage({
       : "";
   const category = (sp.category ?? "") as ExpenseCategory | "";
 
+  // Rider deposits and disputes (0085) read on their own: a database without
+  // that migration shows a note here instead of failing the whole ledger.
+  // The wallet summary is read on its own too: null is a database without 0198,
+  // and a failed read says so.
+  // All three start now, beside the ledger reads below, instead of one batch
+  // after another (2026-12-21, speed only: two database round trips fewer). Each
+  // still fails on its own exactly as before: `load` and the wallet's `.then`
+  // turn a failure into the same note, and never reject.
+  const depositsRead = Promise.all([
+    load(() => listRecentDeposits(30)),
+    load(() => listCashDisputes(30)),
+  ]);
+  const walletRead = getWalletSummary().then(
+    (summary) => ({ summary, failed: false }),
+    () => ({ summary: null, failed: true })
+  );
+
   const [summary, outstanding, handovers, expenses, monthTotals, people] =
     await Promise.all([
       // The admin ledger is every zone's.
@@ -492,21 +509,9 @@ export default async function AdminCashLedgerPage({
       listCashPeople(),
     ]);
 
-  // Rider deposits and disputes (0085) read on their own: a database without
-  // that migration shows a note here instead of failing the whole ledger.
-  const [deposits, disputes] = await Promise.all([
-    load(() => listRecentDeposits(30)),
-    load(() => listCashDisputes(30)),
-  ]);
-
-  // Read on its own too: null is a database without 0198, and a failed read says so.
-  let walletSummary: Awaited<ReturnType<typeof getWalletSummary>> = null;
-  let walletFailed = false;
-  try {
-    walletSummary = await getWalletSummary();
-  } catch {
-    walletFailed = true;
-  }
+  const [[deposits, disputes], wallet] = await Promise.all([depositsRead, walletRead]);
+  const walletSummary: Awaited<ReturnType<typeof getWalletSummary>> = wallet.summary;
+  const walletFailed = wallet.failed;
 
   const monthTotal = Object.values(monthTotals).reduce((sum, v) => sum + v, 0);
   const ridersWithOutstanding = outstanding.byRider.filter(

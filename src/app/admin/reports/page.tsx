@@ -115,35 +115,38 @@ export default async function ReportsPage({
     );
   }
 
-  const [vendors, riders, zones] = await Promise.all([
+  // The filter lists and the report are read together (2026-12-21, speed only:
+  // one database round trip fewer). The report reads only the query above, never
+  // these lists, and every read here has its own fallback, so nothing else changes.
+  const [vendors, riders, zones, result] = await Promise.all([
     listReportVendors().catch(() => []),
     listReportRiders().catch(() => []),
     listCitiesWithZones()
       .then((cs) => cs.flatMap((c) => c.zones.map((z) => ({ id: z.id, name: cs.length > 1 ? `${c.name} · ${z.name}` : z.name }))))
       .catch(() => [] as { id: string; name: string }[]),
+    buildReport(
+      {
+        kind,
+        from,
+        to,
+        vendorId: vendorId || undefined,
+        riderId: riderId || undefined,
+        zoneId: zoneId || undefined,
+        status: status || undefined,
+        payment,
+      },
+      { id: admin.id, name: admin.full_name?.trim() || "Admin" }
+    ).catch((e: unknown) => {
+      // Only a query that ran out of time is helped by fewer days.
+      const timedOut = (e as { code?: string } | null)?.code === "57014";
+      if (!timedOut) captureError(e, { source: "admin-reports/build", attrs: { event: "report_failed", kind } });
+      return {
+        error: timedOut
+          ? "This report took too long. Try a shorter date range."
+          : "Could not build that report. Refresh to try again.",
+      };
+    }),
   ]);
-  const result = await buildReport(
-    {
-      kind,
-      from,
-      to,
-      vendorId: vendorId || undefined,
-      riderId: riderId || undefined,
-      zoneId: zoneId || undefined,
-      status: status || undefined,
-      payment,
-    },
-    { id: admin.id, name: admin.full_name?.trim() || "Admin" }
-  ).catch((e: unknown) => {
-    // Only a query that ran out of time is helped by fewer days.
-    const timedOut = (e as { code?: string } | null)?.code === "57014";
-    if (!timedOut) captureError(e, { source: "admin-reports/build", attrs: { event: "report_failed", kind } });
-    return {
-      error: timedOut
-        ? "This report took too long. Try a shorter date range."
-        : "Could not build that report. Refresh to try again.",
-    };
-  });
 
   const error = "error" in result ? result.error : null;
   const report = "error" in result ? null : result;
