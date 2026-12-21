@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { shopAcceptWaitSeconds } from "@/lib/orders/accept-wait";
 import { useFeature } from "@/components/features/features-provider";
 import {
   Banknote,
@@ -359,13 +360,29 @@ function IncomingList({
   orders,
   busy,
   onPatch,
+  acceptWaitSeconds,
 }: {
   orders: KitchenOrder[];
   busy: string | null;
   onPatch: (o: KitchenOrder, s: "kitchen" | "ready" | "cancelled") => void;
+  /** platform_settings.customer_cancel_seconds: the shop waits this long before Accept. */
+  acceptWaitSeconds?: number;
 }) {
   // Admin → Feature access; PATCH /api/orders/[id]/status refuses it too.
   const canReject = useFeature("vendor.reject_orders");
+  // The customer's cancel window (owner's rule, 2026-12-21): Accept counts down
+  // and opens when it ends. The server refuses an early Accept either way.
+  const [now, setNow] = useState(() => new Date());
+  const waitFor = (o: KitchenOrder) =>
+    o.createdAt
+      ? shopAcceptWaitSeconds({ createdAt: o.createdAt, windowSeconds: acceptWaitSeconds, customerCanCancel: true, now })
+      : 0;
+  const anyWaiting = orders.some((o) => waitFor(o) > 0);
+  useEffect(() => {
+    if (!anyWaiting) return;
+    const t = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(t);
+  }, [anyWaiting]);
   if (orders.length === 0) {
     return (
       <VendorEmptyState
@@ -392,10 +409,11 @@ function IncomingList({
           <Button
             size="sm"
             className="w-full"
-            disabled={busy === o.id}
+            disabled={busy === o.id || waitFor(o) > 0}
             onClick={() => onPatch(o, "kitchen")}
+            title={waitFor(o) > 0 ? "The customer can still cancel. Accept opens when the time is up." : undefined}
           >
-            <Check className="size-4" /> Accept
+            <Check className="size-4" /> {waitFor(o) > 0 ? `Accept in ${waitFor(o)}s` : "Accept"}
           </Button>
         </OrderCard>
       ))}
@@ -690,6 +708,7 @@ export function VendorOrdersBoard({
   pace,
   alertSoundPreset = "chime",
   alertSoundUrl = null,
+  acceptWaitSeconds,
 }: {
   initialIncoming: KitchenOrder[];
   initialPreparing: KitchenOrder[];
@@ -703,6 +722,8 @@ export function VendorOrdersBoard({
   /** From platform_settings (0044) — same sound for every vendor. */
   alertSoundPreset?: string;
   alertSoundUrl?: string | null;
+  /** platform_settings.customer_cancel_seconds (default 20). */
+  acceptWaitSeconds?: number;
 }) {
   const [incoming, setIncoming] = useState(initialIncoming);
   const [preparing, setPreparing] = useState(initialPreparing);
@@ -821,7 +842,7 @@ export function VendorOrdersBoard({
         setActionError(
           body?.error === "invalid_transition"
             ? "That status change is no longer valid. Refreshing…"
-            : body?.error === "cash_rule_blocked" && body.message
+            : (body?.error === "cash_rule_blocked" || body?.error === "accept_too_early") && body.message
               ? body.message
               : "Could not update order. Try again."
         );
@@ -985,7 +1006,7 @@ export function VendorOrdersBoard({
           onChange={setMobileTab}
         />
         {mobileTab === "new" ? (
-          <IncomingList orders={incoming} busy={busy} onPatch={patchStatus} />
+          <IncomingList orders={incoming} busy={busy} onPatch={patchStatus} acceptWaitSeconds={acceptWaitSeconds} />
         ) : null}
         {mobileTab === "prep" ? (
           <PreparingList orders={preparing} />
@@ -1021,7 +1042,7 @@ export function VendorOrdersBoard({
           count={incoming.length}
           tone="accent"
         >
-          <IncomingList orders={incoming} busy={busy} onPatch={patchStatus} />
+          <IncomingList orders={incoming} busy={busy} onPatch={patchStatus} acceptWaitSeconds={acceptWaitSeconds} />
         </VendorKanbanColumn>
         <VendorKanbanColumn
           title="Preparing"

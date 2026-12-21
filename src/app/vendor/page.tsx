@@ -116,6 +116,7 @@ export default async function VendorOrdersPage() {
       pace={pace}
       alertSoundPreset={settings.vendorAlertSoundPreset}
       alertSoundUrl={settings.vendorAlertSoundUrl}
+      acceptWaitSeconds={settings.customerCancelSeconds}
     />
   );
 }

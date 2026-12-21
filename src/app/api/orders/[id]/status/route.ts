@@ -6,7 +6,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { getProfile } from "@/lib/auth";
 import { hasVendorAccess } from "@/lib/auth/vendor-access";
 import { rateLimit, tooManyRequests } from "@/lib/rate-limit";
-import { updateKitchenOrderStatus } from "@/lib/data-access/vendor-orders";
+import { AcceptTooEarlyError, updateKitchenOrderStatus } from "@/lib/data-access/vendor-orders";
 import { normalizeCancellationReason } from "@/lib/data-access/order-cancellation";
 import { parsePrepMinutes } from "@/lib/orders/kitchen-stage";
 
@@ -119,6 +119,19 @@ export async function PATCH(
 
 /** What a failed `updateKitchenOrderStatus` tells the client. */
 function transitionErrorResponse(e: unknown) {
+  // The customer's cancel window is still open (owner's rule, 2026-12-21).
+  // `message` is shown as written by the Partner app; `secondsLeft` lets a
+  // screen count down instead of guessing.
+  if (e instanceof AcceptTooEarlyError) {
+    return NextResponse.json(
+      {
+        error: "accept_too_early",
+        secondsLeft: e.secondsLeft,
+        message: `The customer can still cancel for ${e.secondsLeft} more second${e.secondsLeft === 1 ? "" : "s"}. Accept after that.`,
+      },
+      { status: 409, headers: { "Retry-After": String(e.secondsLeft) } }
+    );
+  }
   const message = e instanceof Error ? e.message : "server_error";
   if (message === "forbidden") {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
@@ -139,6 +152,18 @@ function transitionErrorResponse(e: unknown) {
     typeof e === "object" && e !== null && typeof (e as { message?: unknown }).message === "string"
       ? (e as { message: string }).message
       : message;
+  // The database's copy of the cancel-window rule (0207), if the clock check
+  // above passed a moment before the database's did.
+  if (dbMessage.includes("accept_too_early")) {
+    return NextResponse.json(
+      {
+        error: "accept_too_early",
+        secondsLeft: 1,
+        message: "The customer can still cancel for a moment. Accept again in a few seconds.",
+      },
+      { status: 409, headers: { "Retry-After": "2" } }
+    );
+  }
   if (
     dbMessage.includes("cash on delivery is switched off") ||
     dbMessage.includes("over the cash limit for this order")

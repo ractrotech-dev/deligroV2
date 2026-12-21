@@ -69,7 +69,10 @@ for everyone or for one person or shop.
 
 - **Customer:** can cancel only within 20 seconds of placing the order. After that the
   order will be delivered.
-- **Shop:** cannot cancel.
+- **Shop:** cannot cancel. It also cannot accept an order until the customer's 20 seconds
+  are over, so accepting fast never takes away the customer's chance to cancel. Its Accept
+  button counts down. If the customer can't cancel (switched off), there is no wait.
+  (Owner, 2026-12-21.)
 - **Admin and managers:** can cancel at any time, with a written reason. The app records
   who did it.
 

@@ -26,6 +26,9 @@ import {
 } from "@/lib/data-access/schema-probe";
 import { deferNotify } from "@/lib/notifications/defer";
 import { kitchenStage } from "@/lib/orders/kitchen-stage";
+import { shopAcceptWaitSeconds } from "@/lib/orders/accept-wait";
+import { getSettings } from "@/lib/settings";
+import { isFeatureOn } from "@/lib/features/flags.server";
 
 export type {
   VendorHistoryKind,
@@ -661,6 +664,14 @@ async function announceKitchenTransition(
   deferNotify(() => alertOrderRejected(orderId));
 }
 
+/** Thrown when a shop accepts inside the customer's cancel window (see accept-wait.ts). */
+export class AcceptTooEarlyError extends Error {
+  constructor(public readonly secondsLeft: number) {
+    super("accept_too_early");
+    this.name = "AcceptTooEarlyError";
+  }
+}
+
 /**
  * Vendor kitchen status update — requires restaurant ownership and a valid
  * transition from the order's current status.
@@ -702,7 +713,7 @@ export async function updateKitchenOrderStatus(
 
   const { data: order, error: loadError } = await supabase
     .from("orders")
-    .select("id, status, restaurant_id, restaurants!inner(owner_id, name)")
+    .select("id, status, restaurant_id, customer_id, created_at, restaurants!inner(owner_id, name)")
     .eq("id", orderId)
     .maybeSingle();
 
@@ -719,6 +730,21 @@ export async function updateKitchenOrderStatus(
   const allowed = KITCHEN_TRANSITIONS[order.status] ?? [];
   if (!allowed.includes(status)) {
     throw new Error("invalid_transition");
+  }
+
+  // The customer's cancel window comes first (owner's rule, 2026-12-21): the
+  // shop can't accept until it is over. Rejecting is not held back.
+  if (status === "kitchen" && order.status === "placed") {
+    const [settings, customerCanCancel] = await Promise.all([
+      getSettings(),
+      isFeatureOn("customer.cancel", order.customer_id as string),
+    ]);
+    const wait = shopAcceptWaitSeconds({
+      createdAt: order.created_at as string,
+      windowSeconds: settings.customerCancelSeconds,
+      customerCanCancel,
+    });
+    if (wait > 0) throw new AcceptTooEarlyError(wait);
   }
 
   const { data, error } =
