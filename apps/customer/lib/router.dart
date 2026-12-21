@@ -49,6 +49,28 @@ class _RouterRefresh extends ChangeNotifier {
   }
 }
 
+/// The router's sign-in rule, kept apart so tests can drive it with their own
+/// pages. A signed-in customer on /login goes on to `next`.
+String? appRedirect(
+  GoRouterState state, {
+  required bool signedIn,
+  required bool guest,
+  required CustomerFeatures features,
+}) {
+  final path = state.matchedLocation;
+
+  if (path == '/login') {
+    if (!signedIn) return null;
+    final next = state.uri.queryParameters['next'];
+    return next != null && next.startsWith('/') && !next.startsWith('/login') ? next : '/';
+  }
+  if (signedIn) return featureRedirect(path, features);
+  if (_needsSession(path)) {
+    return '/login?next=${Uri.encodeComponent(state.uri.toString())}';
+  }
+  return guest ? null : '/login';
+}
+
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = _RouterRefresh(ref);
   ref.onDispose(refresh.dispose);
@@ -57,22 +79,12 @@ final routerProvider = Provider<GoRouter>((ref) {
     navigatorKey: rootNavigatorKey,
     initialLocation: '/',
     refreshListenable: refresh,
-    redirect: (context, state) {
-      final signedIn = ref.read(supabaseProvider).auth.currentSession != null;
-      final guest = ref.read(guestProvider);
-      final path = state.matchedLocation;
-
-      if (path == '/login') {
-        if (!signedIn) return null;
-        final next = state.uri.queryParameters['next'];
-        return next != null && next.startsWith('/') && !next.startsWith('/login') ? next : '/';
-      }
-      if (signedIn) return featureRedirect(path, ref.read(customerFeaturesProvider));
-      if (_needsSession(path)) {
-        return '/login?next=${Uri.encodeComponent(state.uri.toString())}';
-      }
-      return guest ? null : '/login';
-    },
+    redirect: (context, state) => appRedirect(
+      state,
+      signedIn: ref.read(supabaseProvider).auth.currentSession != null,
+      guest: ref.read(guestProvider),
+      features: ref.read(customerFeaturesProvider),
+    ),
     // An old link, or one from a newer server: a sentence and a way home.
     errorBuilder: (_, _) => const NotFoundScreen(),
     routes: [

@@ -22,6 +22,7 @@ import 'package:deligro_rider/state/prefs.dart';
 import 'package:deligro_rider/state/providers.dart';
 import 'package:deligro_rider/theme/app_theme.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
@@ -335,6 +336,54 @@ void main() {
       await pumpEventQueue();
       expect(r.gates, isEmpty);
       expect(r.service.running, isTrue);
+    });
+
+    // geolocator_android stops the phone's updates after
+    // ERROR_WHILE_ACQUIRING_POSITION (a plain PlatformException) but leaves the
+    // stream open: no more readings, while the card still says online. The
+    // service opens a fresh stream instead.
+    test('a stream the phone gave up on is opened again, and sharing goes on', () async {
+      final r = await _Rig.make();
+      await r.service.start(activeDelivery: false);
+      expect(r.geo.streamsOpened, 1);
+
+      r.geo.emitError(PlatformException(code: 'ERROR_WHILE_ACQUIRING_POSITION'));
+      await pumpEventQueue();
+
+      expect(r.geo.streamsCancelled, 1);
+      expect(r.geo.streamsOpened, 2);
+      expect(r.geo.streaming, isTrue);
+      expect(r.service.running, isTrue);
+      expect(r.gates, isEmpty);
+      await r.reading(21.71, 81.53);
+      expect(r.posts, [(21.71, 81.53)]);
+    });
+
+    test('a stream that ends while online is opened again', () async {
+      final r = await _Rig.make();
+      await r.service.start(activeDelivery: false);
+      await r.geo.endStream();
+      await pumpEventQueue();
+
+      expect(r.geo.streamsOpened, 2);
+      expect(r.geo.streaming, isTrue);
+      await r.reading(21.71, 81.53);
+      expect(r.posts, hasLength(1));
+    });
+
+    test('a stream that keeps failing is reopened at most once per 30 s', () async {
+      final r = await _Rig.make();
+      await r.service.start(activeDelivery: false);
+      r.geo.emitError(const PositionUpdateException('x'));
+      await pumpEventQueue();
+      r.geo.emitError(const PositionUpdateException('x'));
+      await pumpEventQueue();
+      expect(r.geo.streamsOpened, 2, reason: 'the second failure waits');
+
+      r.clock.advance(const Duration(seconds: 31));
+      await r.service.heartbeat();
+      expect(r.geo.streamsOpened, 3, reason: 'the heartbeat retries it');
+      expect(r.geo.streaming, isTrue);
     });
 
     test('stopping clears what was reported', () async {

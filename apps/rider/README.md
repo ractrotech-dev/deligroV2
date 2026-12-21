@@ -41,10 +41,32 @@ $env:TEMP='F:\dev\tmp'; $env:TMP='F:\dev\tmp'; $env:JAVA_TOOL_OPTIONS='-Djava.io
 
 flutter pub get
 flutter run --dart-define-from-file=env/prod.json                       # debug, on a phone or emulator
-flutter build apk --release --dart-define-from-file=env/prod.json      # release, R8 on
 ```
 
-The APK lands in `build/app/outputs/flutter-apk/app-release.apk`.
+### Release build (2.2.1 onwards)
+
+Use the script, from `apps/` (needs `env/prod.json` and `android/key.properties`):
+
+```powershell
+.\build-release.ps1 -App rider            # add -Bundle for a Play Store .aab
+```
+
+It builds with `--obfuscate --split-debug-info` and writes to
+`apps/rider/build/release-out/`:
+
+- `deligro-rider-<version>.apk`: arm + arm64 in one file, works on every phone. **Use
+  this one** for the Admin → Settings download link and the GitHub release.
+- `…-arm64-v8a.apk` / `…-armeabi-v7a.apk`: smaller files for 64-bit / old 32-bit
+  phones, if you want to offer them as well.
+- `…-x86_64-emulator-only.apk`: PC emulator only; never publish it.
+- `symbols/`: keep it with the release (it is gitignored, under `build/`). Without
+  it an obfuscated crash trace cannot be read
+  (`flutter symbolize -i trace.txt -d symbols/phones/app.android-arm64.symbols`).
+- `SHA256SUMS.txt`.
+
+Every APK of one release carries the pubspec build number as its versionCode
+(`force-version-code-ignoring-abi`), so a later build always updates it.
+Smoke-test the release APK on a phone or the emulator before publishing.
 
 ### Signing
 
@@ -67,7 +89,9 @@ keyPassword=...
 
 ### Versions
 
-- `version: 2.0.0+3` in `pubspec.yaml` must match `Env.versionCode` (`lib/config/env.dart`).
+- `version: 2.2.1+6` in `pubspec.yaml` (codes used so far 3, 4, 5, 6) must match
+  `Env.versionCode` and `Env.versionName` (`lib/config/env.dart`; `test/boot_test.dart`
+  and `test/shell_test.dart` check).
   The app sends it as `x-client: deligro-rider-flutter/<code>` and asks
   `/api/app-version?app=rider` about it.
 - Also bump the rider entry in `mobile/roles.json`. It is marked `"build": "flutter"`,
@@ -112,7 +136,7 @@ flutter run -t tool/jobs_preview.dart --dart-define=FIXTURES=true
 Every ABI should report 0 for a fixture string and at least 1 for a control string:
 
 ```bash
-unzip -o build/app/outputs/flutter-apk/app-release.apk 'lib/*/libapp.so' -d /tmp/rider-apk
+unzip -o build/release-out/deligro-rider-<version>.apk 'lib/*/libapp.so' -d /tmp/rider-apk
 for so in /tmp/rider-apk/lib/*/libapp.so; do
   echo "$so fixture=$(grep -c -a 'Sharma Sweets' "$so") control=$(grep -c -a 'Request manual check' "$so")"
 done

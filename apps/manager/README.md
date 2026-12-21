@@ -15,8 +15,10 @@ cd apps/manager
 copy env\example.json env\prod.json        # then fill in the Supabase values
 flutter pub get
 flutter run --dart-define-from-file=env/prod.json
-flutter build apk --release --dart-define-from-file=env/prod.json
 ```
+
+Release APKs: see *Release build* below (`apps/build-release.ps1`), not a plain
+`flutter build apk`.
 
 On this PC (C: is nearly full) set `GRADLE_USER_HOME=F:\dev\gradle-home`,
 `TEMP`/`TMP=F:\dev\tmp` and `JAVA_TOOL_OPTIONS=-Djava.io.tmpdir=F:\dev\tmp`
@@ -24,14 +26,41 @@ first.
 
 `env/prod.json` is gitignored and holds **public** values only.
 
+## Release build (2.2.1 onwards)
+
+Use the script, from `apps/` (needs `env/prod.json` and `android/key.properties`):
+
+```powershell
+.\build-release.ps1 -App manager            # add -Bundle for a Play Store .aab
+```
+
+It builds with `--obfuscate --split-debug-info` and writes to
+`apps/manager/build/release-out/`:
+
+- `deligro-manager-<version>.apk`: arm + arm64 in one file, works on every phone. **Use
+  this one** for the Admin → Settings download link and the GitHub release.
+- `…-arm64-v8a.apk` / `…-armeabi-v7a.apk`: smaller files for 64-bit / old 32-bit
+  phones, if you want to offer them as well.
+- `…-x86_64-emulator-only.apk`: PC emulator only; never publish it.
+- `symbols/`: keep it with the release (it is gitignored, under `build/`). Without
+  it an obfuscated crash trace cannot be read
+  (`flutter symbolize -i trace.txt -d symbols/phones/app.android-arm64.symbols`).
+- `SHA256SUMS.txt`.
+
+Every APK of one release carries the pubspec build number as its versionCode
+(`force-version-code-ignoring-abi`), so a later build always updates it.
+Smoke-test the release APK on a phone or the emulator before publishing.
+
 ## Rules that matter
 
 - `applicationId` is `com.ractrotech.deligro.manager`, the Capacitor Manager
   app's, and release builds must be signed with the `manager` alias of
   `deligro-release.jks` (`android/key.properties`, gitignored) or Android
   refuses the update. Without it the release falls back to debug keys.
-- `pubspec.yaml` `version` and `lib/config/env.dart` `versionCode` move
-  together; publish a new build on the `manager` track in Admin → Settings.
+- `pubspec.yaml` `version` (now `2.2.1+5`; codes used so far 2, 3, 4, 5) and
+  `lib/config/env.dart` `versionCode`/`versionName` move together
+  (`test/env_version_test.dart` checks); publish a new build on the `manager`
+  track in Admin → Settings.
 - Release R8 keep rules (`android/app/proguard-rules.pro`) are required:
   without them `shared_preferences` is stripped and the app hangs on the splash.
 - Brand art is PNG/JPEG only — WebP did not render in release builds.

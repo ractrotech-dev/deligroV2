@@ -41,6 +41,9 @@ class FakeGeolocator extends GeolocatorPlatform
 
   void emitError(Object e) => _controller!.addError(e);
 
+  /// The phone ends the stream (the plugin's time limit, or a dead channel).
+  Future<void> endStream() => _controller!.close();
+
   @override
   Future<LocationPermission> checkPermission() async => permission;
 
@@ -70,10 +73,11 @@ class FakeGeolocator extends GeolocatorPlatform
   Stream<Position> getPositionStream({LocationSettings? locationSettings}) {
     streamsOpened++;
     lastSettings = locationSettings;
-    final c = StreamController<Position>(
+    late final StreamController<Position> c;
+    c = StreamController<Position>(
       onCancel: () {
         streamsCancelled++;
-        _controller = null;
+        if (identical(_controller, c)) _controller = null;
       },
     );
     _controller = c;

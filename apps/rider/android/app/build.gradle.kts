@@ -73,6 +73,16 @@ android {
         }
     }
 
+    // `flutter build apk --target-platform android-arm,android-arm64` (the one
+    // APK for every phone) still packs two small plugin libraries for x86_64.
+    // A device that prefers x86_64 (a Chromebook, the PC emulator) then picks
+    // that folder, finds no Flutter engine and crashes at launch. Leave the
+    // folder out whenever x86_64 was not asked for.
+    val targetPlatforms = (findProperty("target-platform") as String?).orEmpty()
+    if (targetPlatforms.isNotEmpty() && !targetPlatforms.contains("android-x64")) {
+        packaging { jniLibs { excludes += "**/x86_64/*.so" } }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true

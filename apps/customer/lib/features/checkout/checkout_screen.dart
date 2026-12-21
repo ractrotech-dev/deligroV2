@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show GoTrueClient;
 
 import '../../core/api.dart';
 import '../../core/customer_features.dart';
@@ -597,7 +598,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       if (!mounted) return;
       setState(() => _phase = _Phase.ready);
       if (e.unauthorized) {
-        context.push('/login?next=/checkout');
+        signInAgainFromCheckout(context, ref.read(supabaseProvider).auth);
         return;
       }
       if (e.code == 'total_changed' && e.body['bill'] is Map) {
@@ -1837,4 +1838,17 @@ class _DetailsSheet extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The website refused this sign-in at checkout (401; the API layer has
+/// already tried to refresh it, so it is dead). Drop it on the phone too and
+/// replace the stack with sign-in. Pushing /login instead opened a second
+/// checkout on top of this one: while the phone still held the session, the
+/// router sent /login straight on to `next=/checkout`, and after signing in
+/// the old checkout was still underneath. The basket is kept.
+void signInAgainFromCheckout(BuildContext context, GoTrueClient auth) {
+  // signOut() drops the local session before its first await; the server call
+  // after that may fail (it already refused the session) and does not matter.
+  unawaited(auth.signOut().catchError((Object _) {}));
+  context.go('/login?next=/checkout');
 }

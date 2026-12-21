@@ -135,6 +135,7 @@ phone that does not already have the old app (or uninstall that first).
 | Partner (vendor) | 2.0.0+3 | `deligro-partner-2.0.0+3.apk` | `feat/vendor-app` |
 | Customer | 2.0.0+2 | `deligro-customer-2.0.0+2.apk` | customer app |
 
-Rebuild any of them: `cd apps/<app> && flutter build apk --release --dart-define-from-file=env/prod.json`
+Release builds (2.2.1 onwards): `cd apps; .\build-release.ps1 -App <customer|vendor|manager|rider>` — split
+and arm+arm64 APKs, obfuscated, symbols kept; see the script header or any app README → *Release build*
 (copy `env/example.json` to `env/prod.json` first; it is git-ignored). Signed-in screens need the database
 migrations applied — see the owner steps in the resume doc.

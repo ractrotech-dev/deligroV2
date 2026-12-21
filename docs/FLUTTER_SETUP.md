@@ -125,6 +125,10 @@ flutter build apk --release --split-per-abi   # smaller, one per CPU type
 
 Output: `build\app\outputs\flutter-apk\`.
 
+For a Deligro release use `apps\build-release.ps1 -App <customer|vendor|manager|rider>`
+instead: it adds `--obfuscate --split-debug-info`, keeps one versionCode across
+the split APKs, and also builds the arm + arm64 APK used as the download link.
+
 The first build downloads Gradle and the Android build libraries (a few GB, 10+
 minutes). Later builds are fast. Keep the internet on for that first one.
 

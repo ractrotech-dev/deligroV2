@@ -126,6 +126,11 @@ class LocationService {
   DateTime _startedAt = DateTime.fromMillisecondsSinceEpoch(0);
   DateTime? _lastPostAt;
   DateTime? _backoffUntil;
+
+  /// When the stream was last opened again after the phone gave up on it, and
+  /// whether another try is owed (the heartbeat makes it once allowed).
+  DateTime? _reopenedAt;
+  bool _reopenOwed = false;
   LocationGate? _published;
 
   /// Started (or starting) and not stopped since.
@@ -186,6 +191,8 @@ class LocationService {
     _active = activeDelivery;
     _lastPostAt = null;
     _backoffUntil = null;
+    _reopenedAt = null;
+    _reopenOwed = false;
     _startedAt = now();
     final generation = ++_generation;
 
@@ -217,9 +224,32 @@ class LocationService {
           (p) => unawaited(_onFix(p, generation)),
           onError: (Object e) {
             debugPrint('location stream: $e');
-            unawaited(_onStreamProblem(e, generation));
+            unawaited(_onStreamProblem(e, generation, fromStream: true));
           },
+          onDone: () => unawaited(_reopenStream(generation)),
         );
+  }
+
+  /// The phone gave up on the stream: geolocator_android stops its updates
+  /// after ERROR_WHILE_ACQUIRING_POSITION (a plain PlatformException) yet
+  /// leaves the stream open, or the stream ends. Either way no readings come and the
+  /// foreground sharing is gone while the rider still shows online, so open a
+  /// fresh one. At most once per cadence; a try owed meanwhile is made by the
+  /// heartbeat, which also keeps reading the phone until then.
+  Future<void> _reopenStream(int generation) async {
+    if (!_running || generation != _generation) return;
+    final last = _reopenedAt;
+    if (last != null && now().difference(last) < _cadence) {
+      _reopenOwed = true;
+      return;
+    }
+    _reopenOwed = false;
+    _reopenedAt = now();
+    final old = _sub;
+    _sub = null;
+    await old?.cancel();
+    if (!_running || generation != _generation || _sub != null) return;
+    _openStream(generation);
   }
 
   /// Starts again after the app reopens on a rider who is still online, or
@@ -249,7 +279,8 @@ class LocationService {
     final generation = _generation;
     _sub = null;
     await old.cancel();
-    if (!_running || generation != _generation) return;
+    // A stream reopened meanwhile already has the new cadence.
+    if (!_running || generation != _generation || _sub != null) return;
     _openStream(generation);
   }
 
@@ -281,9 +312,15 @@ class LocationService {
 
   /// A permission or switched-off-location error from the phone. If a fresh
   /// look says it really is not ok, the rider is told; otherwise it was a blip.
-  Future<void> _onStreamProblem(Object e, int generation) async {
+  /// Any other error on the stream means the phone stopped sending: reopen it.
+  Future<void> _onStreamProblem(
+    Object e,
+    int generation, {
+    bool fromStream = false,
+  }) async {
     if (e is! PermissionDeniedException &&
         e is! LocationServiceDisabledException) {
+      if (fromStream) await _reopenStream(generation);
       return;
     }
     if (!_running || generation != _generation) return;
@@ -301,6 +338,7 @@ class LocationService {
 
   Future<void> _heartbeat(int generation) async {
     if (!_running || generation != _generation) return;
+    if (_reopenOwed) await _reopenStream(generation);
     if (_postingGen == generation || _heartbeatGen == generation) return;
     final since = _lastPostAt ?? _startedAt;
     if (now().difference(since) < _cadence || _backingOff) return;

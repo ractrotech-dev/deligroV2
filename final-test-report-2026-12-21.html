@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deligro final test and fixes · 21 December 2026</title>
+<style>
+  :root { --ink:#1b1d21; --muted:#5d636e; --line:#e3e5e9; --bg:#fbfbfa; --ok:#1f7a4a; --warn:#a15c00; --bad:#b3261e; --accent:#2f5bd3; }
+  @media (prefers-color-scheme: dark) { :root { --ink:#e8e9ec; --muted:#a2a8b3; --line:#2c2f36; --bg:#141518; --ok:#4cc38a; --warn:#f0a541; --bad:#ff7b72; --accent:#7ea2ff; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 900px; margin: 0 auto; padding: 48px 24px 80px; }
+  h1 { font-size: 28px; margin: 0 0 4px; letter-spacing: -0.02em; }
+  h2 { font-size: 19px; margin: 40px 0 10px; padding-top: 18px; border-top: 1px solid var(--line); }
+  h3 { font-size: 16px; margin: 24px 0 6px; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 4px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .ok { color: var(--ok); font-weight: 600; } .warn { color: var(--warn); font-weight: 600; } .bad { color: var(--bad); font-weight: 600; }
+  .verdict { border-left: 3px solid var(--ok); padding: 10px 16px; margin: 16px 0; background: color-mix(in srgb, var(--ok) 7%, transparent); }
+  .note { border-left: 3px solid var(--warn); padding: 10px 16px; margin: 16px 0; background: color-mix(in srgb, var(--warn) 7%, transparent); }
+  ol li, ul li { margin: 6px 0; }
+  code { font: 13px ui-monospace, SFMono-Regular, Consolas, monospace; background: color-mix(in srgb, var(--ink) 7%, transparent); padding: 1px 5px; border-radius: 4px; }
+  .small { font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Deligro final test and fixes</h1>
+  <p class="sub">21 December 2026 · website and the four Android apps (Customer, Partner, Manager, Rider) · code from <code>master</code> at <code>7b462c1b</code> · fixes on branch <code>qa/final-test-2026-12-21</code>, not pushed, not deployed</p>
+
+  <div class="verdict">
+    <strong>Verdict: ready once the owner steps at the end are done.</strong>
+    The money is right: every one of the 11 live orders adds up exactly.
+    Testing found 2 serious bugs that real users would have hit: every manager's rider screens failed, and the WhatsApp links opened a number that doesn't exist.
+    Both are fixed, along with about 40 smaller bugs across the website and apps.
+    Nothing was found that lets one person see or change another person's data.
+  </div>
+
+  <h2>What was tested, and how</h2>
+  <table>
+    <tr><th>Area</th><th>How</th><th>Result</th></tr>
+    <tr><td>Website, signed out</td><td>Playwright (an automated browser) on a production build, at desktop and phone sizes: every public page, 93 private addresses, 232 API routes</td><td class="ok">Every private page asks for login · no route leaks data or crashes</td></tr>
+    <tr><td>Website, signed in</td><td>4 temporary test logins (customer, admin, manager, shop) on the live database, opening every screen <em>read-only</em>. Deleted afterwards.</td><td class="ok">Each role sees only its own screens</td></tr>
+    <tr><td>Android apps</td><td>Code checks, 2,178 automated tests, release builds installed on a test phone (emulator), every screen opened signed out and signed in; rotation, background, airplane mode</td><td class="ok">All 4 build and run · no crashes</td></tr>
+    <tr><td>Money</td><td>Every money figure traced through the code, then all live orders re-added by hand (read-only)</td><td class="ok">11 of 11 orders correct</td></tr>
+    <tr><td>Server code, role by role</td><td>Line-by-line review of customer, admin, shop, manager and rider code</td><td class="ok">8 findings, fixed or listed below</td></tr>
+    <tr><td>Speed</td><td>Measured before and after on a production build, 3 runs each</td><td class="ok">Faster pages; video no longer downloads on phones</td></tr>
+  </table>
+  <p class="small">Method came from the skills library at <code>F:\skills-library</code>: gstack QA (test → fix → re-test), ECC browser QA and click-path check, ECC security review, ECC Flutter review, Addy Osmani's performance guide, plus the project's own page-speed skill.</p>
+
+  <h2>Money (the owner's top priority)</h2>
+  <div class="verdict"><strong>Every stored money figure is correct.</strong> Checked on all 11 live orders: food + delivery fee + 5% tax = what the customer paid; what each shop is owed = food × 90% (10% commission). Customer wallet balance = its ledger, exactly.</div>
+  <table>
+    <tr><th>Check on live data</th><th>Result</th></tr>
+    <tr><td>Order total = items + delivery + tax + tip − discount</td><td class="ok">11 of 11</td></tr>
+    <tr><td>Shops owed today</td><td>Saffron Kitchen ₹2,034 (4 orders) · Chatkara ₹672 (2 orders) · from ₹3,313 collected</td></tr>
+    <tr><td>Manager app totals (Total Sales ₹3,313 · Vendor dues ₹2,706)</td><td class="ok">Match the orders</td></tr>
+    <tr><td>Any order paid twice to a shop</td><td class="ok">Impossible (blocked in the database)</td></tr>
+    <tr><td>Rider per-order pay</td><td class="ok">Off: all settings ₹0, all earnings rows ₹0 (riders are salaried)</td></tr>
+    <tr><td>Rider cash records</td><td class="warn">3 of 6 delivered cash orders (₹302, ₹543, ₹566) have no "rider collected" record. Owner question 2.</td></tr>
+  </table>
+  <h3>Money bugs fixed</h3>
+  <ul>
+    <li><strong>Shop payouts would have been short on Deligro coupons.</strong> "Shops to pay" and the bank payout sheet forgot to add back a coupon Deligro pays for. Example: ₹449 order, ₹100 Deligro coupon → sheet said ₹360, correct is ₹450. <span class="ok">No real shop was affected</span>: no coupons exist yet.</li>
+    <li><strong>A shop vanished from the bank payout sheet</strong> while its payment was a draft. It now stays, with the draft amount in its own column.</li>
+    <li><strong>Coupons limited to certain dishes could never be used,</strong> and the coupon preview priced dishes differently from the bill. Fixed in code; database part is migration 0206 (owner step).</li>
+    <li><strong>Shop earnings screen</strong> counted the rider's tip as food sold, and treated a coupon with no recorded payer differently from the settlement. Both now match the settlement.</li>
+  </ul>
+
+  <h2>New rule: the shop waits 20 seconds before Accept</h2>
+  <p>Decided by the owner today. A customer can cancel within 20 seconds, but only until the shop accepts, so a shop that accepted in 3 seconds took that chance away. Now:</p>
+  <ul>
+    <li>The Accept button on the website and in the Partner app counts down ("Accept in 14s"). Reject still works the whole time.</li>
+    <li>The server refuses an early Accept with a clear message. The database refuses it too, once migration 0207 is applied.</li>
+    <li>It follows the same setting as the customer's cancel time (default 20 s). If cancelling is switched off, there is no wait.</li>
+    <li>Written into <code>docs/RULE-BOOK.md</code>.</li>
+  </ul>
+
+  <h2>Bugs found and fixed</h2>
+  <h3>Website and server</h3>
+  <table>
+    <tr><th>Severity</th><th>Who it hit</th><th>What was wrong</th></tr>
+    <tr><td class="bad">High</td><td>Managers</td><td>Every rider screen (list, directory, rider details, history, cash ledger, ratings, documents) failed with an error, on the website and in the Manager app. Admins never saw it.</td></tr>
+    <tr><td class="bad">High</td><td>Customers</td><td>WhatsApp links (help page, footer, grocery "order on WhatsApp") opened a chat with a number that doesn't exist: the 91 country code was missing.</td></tr>
+    <tr><td class="warn">Medium</td><td>Managers</td><td>A phone order skipped shop hours and holidays, dish times, stock, and required sizes. It could ring a kitchen on its day off or oversell. It now follows the same rules as the app.</td></tr>
+    <tr><td class="warn">Medium</td><td>Shops</td><td>If the admin changed the cash rules while a cash order was waiting, Accept showed only "server error". It now explains and asks the shop to contact support.</td></tr>
+    <tr><td>Low</td><td>Customers</td><td>The rider's personal phone number stayed visible on every past order. Now shown only while the order is on its way.</td></tr>
+    <tr><td>Low</td><td>Shops</td><td>The weekday chart put late-night orders on the previous day (it used UTC, not India time).</td></tr>
+    <tr><td>Low</td><td>Everyone</td><td>The login page dropped part of the page address; the delivery-area check gave a wrong answer when no location was sent; the footer address lost its line breaks.</td></tr>
+  </table>
+  <h3>Android apps</h3>
+  <table>
+    <tr><th>App</th><th>Fixed</th></tr>
+    <tr><td>Partner (shop)</td><td>20-second Accept countdown · "Open shop now" offered to a shop Deligro had switched off · the previous shop's data stayed after switching account · the new-order popup could close the wrong screen · ring title was in Hindi · technical error shown when offline · photo upload could hang forever · push could start twice · store header didn't refresh after saving · test ring too short · version label said 2.0.0</td></tr>
+    <tr><td>Customer</td><td>Guests hit a dead end on Orders/Profile · phone back button now goes Home · WhatsApp links get 91 · version label</td></tr>
+    <tr><td>Manager</td><td>Valid amounts like ₹1.13 rejected by a rounding error · an expired login left the manager stuck · wrong Home tile links · "needs approval" wording · a retry loop</td></tr>
+    <tr><td>Rider</td><td>"Last location sent" time didn't update · a crash on Call · a wrong link in help-ticket notifications</td></tr>
+  </table>
+    <p>Also fixed while making the apps smaller: in the <strong>Customer</strong> app, an expired login at checkout could open a second checkout on top of the first (it now goes cleanly to sign-in and keeps the basket); in the <strong>Rider</strong> app, after the phone's location service failed, the rider still showed "online" while no location was being sent (it now reopens location tracking).</p>
+
+  <h2>Speed</h2>
+  <h3>Website</h3>
+  <table>
+    <tr><th>Page</th><th>Before</th><th>After</th></tr>
+    <tr><td>/welcome on a phone, download size</td><td class="num">2.70 MB</td><td class="num">1.24 MB</td></tr>
+    <tr><td>/welcome on a computer, first byte</td><td class="num">2.1 s</td><td class="num">1.1 s</td></tr>
+    <tr><td>Database waits in a row on home, stores, search, welcome</td><td class="num">4</td><td class="num">2</td></tr>
+    <tr><td>Admin cash ledger / customer wallets / reports (server time)</td><td class="num">1.9–2.4 s</td><td class="num">0.9–1.8 s</td></tr>
+  </table>
+  <p class="small">The welcome video now shows its picture on phones and plays when tapped. On computers it starts after the page has loaded. Timings are approximate because this PC was busy building apps during the test. The page contents were compared before and after on 13 pages and are identical.</p>
+    <h3>Android apps: download size</h3>
+  <table>
+    <tr><th>App</th><th class="num">Before (one APK)</th><th class="num">After: APK for every phone</th><th class="num">After: 64-bit phones only</th></tr>
+    <tr><td>Customer</td><td class="num">61.7 MB</td><td class="num">37.3 MB</td><td class="num">21.3 MB</td></tr>
+    <tr><td>Partner</td><td class="num">70.8 MB</td><td class="num">42.7 MB</td><td class="num">23.8 MB</td></tr>
+    <tr><td>Manager</td><td class="num">75.5 MB</td><td class="num">45.4 MB</td><td class="num">24.7 MB</td></tr>
+    <tr><td>Rider</td><td class="num">69.9 MB</td><td class="num">42.2 MB</td><td class="num">23.5 MB</td></tr>
+  </table>
+  <p class="small">The old APKs carried code for PC emulators that no phone uses. The new builds leave it out, hide the code's internal names (obfuscation), and use smaller logo images. The Play Store bundle (<code>.aab</code>) makes downloads smaller still: Play sends each phone only its own part. Opening time on the test phone (3 cold starts): Customer 2.4–2.9 s, Rider 2.9–5.1 s. The 25–45 s seen earlier was the overloaded PC, not the app. All four are version <strong>2.2.1</strong> and signed with the same keys as before, so phones update without uninstalling.</p>
+
+  <h2>Not tested (needs a real phone and a real order)</h2>
+  <ul>
+    <li>Placing, accepting, cancelling and delivering a real order, and seeing the 20-second countdown on a live order.</li>
+    <li>The order ring, push notifications, OTP login, online payment, and calls/WhatsApp from the apps.</li>
+    <li>The Rider app signed in (no test login was made for riders, so no real rider could be offered a job by mistake).</li>
+    <li>Speed on a real phone over a real mobile network.</li>
+  </ul>
+
+  <h2>What the owner needs to do</h2>
+  <ol>
+    <li><strong>Apply 3 database updates</strong> in Supabase, in order: <code>0205</code> (sign-up sources, from 8 Dec), <code>0206</code> (coupon preview matches the bill), <code>0207</code> (shop waits 20 s, in the database). Until 0207 is applied, the website still enforces the wait.</li>
+    <li><strong>Review and merge</strong> branch <code>qa/final-test-2026-12-21</code> into master, then deploy the website. Tell me which GitHub account to push with.</li>
+    <li><strong>Publish the new apps (2.2.1).</strong> They are ready in <code>qa-final\apk-opt\&lt;app&gt;\</code> with checksums. For the website download link and GitHub, use <code>deligro-&lt;app&gt;-2.2.1.apk</code> (works on every phone). For the Play Store, use the <code>.aab</code>. Never publish the <code>x86_64-emulator-only</code> file. To rebuild later: <code>apps\build-release.ps1 -App customer -Bundle</code> (see <code>docs/FLUTTER_SETUP.md</code>).</li>
+    <li><strong>Fix live data:</strong> pause the "Burger Republic 30% OFF" banner (its shop page doesn't exist) · hide "Test Cafe" (it shows first in "Popular right now") · rename Saffron Kitchen's "test" menu section · remove the duplicate "Paneer Butter Masala" at Chatkara.</li>
+    <li><strong>Add Terms and Privacy links</strong> in Admin → Settings. They are blank, and you need them for launch and the Play Store. Check the support email spelling: "deligrowdelivery@gmail.com".</li>
+    <li><strong>Do one real test</strong> on a real phone with a real order: the 20-second countdown, ring, rider flow and cash collection.</li>
+    <li><strong>Reset the database password</strong> if it hasn't been reset since it was shared in a chat on 5 Nov.</li>
+  </ol>
+
+  <h2>Questions for the owner</h2>
+  <ol>
+    <li>An admin account holds ₹10,000 in wallet points from before the wallet existed, and that account also places orders. Are they real? If not, set them to 0 in Admin → Customer wallets.</li>
+    <li>Three delivered cash orders (₹302, ₹543, ₹566) have no record of the rider collecting the cash. Who has this money? Should staff record it now?</li>
+    <li>Should a payment period count orders by the day they were <strong>delivered</strong> or <strong>placed</strong>? Today it is placed.</li>
+    <li>GST on Deligro's commission is set to 0%. The settings page itself says 18% in India. Is 0% intended?</li>
+    <li>Can a manager place a phone order for a shop outside their own zone? And should phone orders check the address is inside the delivery area?</li>
+    <li>The rule book says a shop can't cancel, but Reject cancels a new order at once. Should a rejection go to a manager to decide instead?</li>
+    <li>Should "Sales" and "Commission" on admin and manager screens count only delivered orders, so they match what gets paid?</li>
+    <li>Delivered cash orders show "Cash · pending" in the Manager app. Should it say "Cash · collected"?</li>
+    <li>Customer tips on online orders still go to riders' earnings, although riders are salaried. Keep it?</li>
+    <li>Migration 0186 ("owner pays shops alone") is still not applied, so every shop payment needs a second approver. Apply it?</li>
+    <li>The Rider app uses public map and route servers. Pick a paid production service before many riders use it?</li>
+  </ol>
+
+  <h2>For the developer</h2>
+  <p class="small">Commits on <code>qa/final-test-2026-12-21</code>: <code>ec786673</code> phone orders, cash refusal, rider phone, weekday · <code>6ba11956</code> finance payouts and 0206 · <code>9e73ddf3</code> shop accept wait and 0207 · <code>3c2256c8</code> website fixes · <code>87ca6115</code> app fixes · <code>046e4fa4</code> website speed · next commit: app size, version 2.2.1, the checkout and rider location fixes, and this report. Checks at the end: type check clean, lint clean, <code>npm run test:ci</code> 112 of 112, all 126 migrations apply in order (PGlite), Flutter analyze clean in all four apps and 2,178 app tests passing (customer 164, partner 165, manager 669, rider 1,180). New tests: <code>test:phone-order-dish-rules</code>, <code>test:accept-wait</code>, <code>test:migration-0206</code>, <code>test:migration-0207</code>, <code>test:finance-qa</code>, <code>test:phone-links</code>, <code>test:staff-zones-embed</code>, Partner <code>accept_wait_test.dart</code>. Security log updated in <code>docs/SECURITY_AUDIT.md</code>. Screenshots and raw results are in <code>qa-final/</code> (not committed). The temporary test logins and the hidden test shop were deleted at 09:30 UTC, and the deletion was verified.</p>
+</main>
+</body>
+</html>

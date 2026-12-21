@@ -14,8 +14,10 @@ cd apps/customer
 copy env\example.json env\prod.json        # then fill in the two Supabase values
 flutter pub get
 flutter run --dart-define-from-file=env/prod.json
-flutter build apk --release --dart-define-from-file=env/prod.json
 ```
+
+Release APKs: see *Release build* below (`apps/build-release.ps1`), not a plain
+`flutter build apk`.
 
 `env/prod.json` is gitignored. It holds **public** values only: the Supabase
 URL, the publishable (anon) key, the site URL and the OneSignal app id. Never
@@ -38,11 +40,37 @@ The rules in `docs/FLUTTER_SETUP.md` → *Deligro-specific rules* apply:
   ```
   Without that file the release build is signed with debug keys. That's fine
   for testing on a phone, but such an APK **cannot** update the installed app.
-- `version: 2.0.0+2` in `pubspec.yaml`. The installed app is versionCode 1.
-  When you bump it, bump `Env.versionCode` in `lib/config/env.dart` too (it is
+- `version: 2.2.1+5` in `pubspec.yaml` (versionCodes used so far: 2, 3, 4, 5).
+  When you bump it, bump `Env.versionCode` and `Env.versionName` in
+  `lib/config/env.dart` too (`test/env_version_test.dart` checks; the code is
   what `/api/app-version` is asked about), and `mobile/roles.json`.
 - After shipping, set the customer APK version and URL in Admin → Settings so
   installed apps are offered the update.
+
+### Release build (2.2.1 onwards)
+
+Use the script, from `apps/` (needs `env/prod.json` and `android/key.properties`):
+
+```powershell
+.\build-release.ps1 -App customer            # add -Bundle for a Play Store .aab
+```
+
+It builds with `--obfuscate --split-debug-info` and writes to
+`apps/customer/build/release-out/`:
+
+- `deligro-customer-<version>.apk`: arm + arm64 in one file, works on every phone. **Use
+  this one** for the Admin → Settings download link and the GitHub release.
+- `…-arm64-v8a.apk` / `…-armeabi-v7a.apk`: smaller files for 64-bit / old 32-bit
+  phones, if you want to offer them as well.
+- `…-x86_64-emulator-only.apk`: PC emulator only; never publish it.
+- `symbols/`: keep it with the release (it is gitignored, under `build/`). Without
+  it an obfuscated crash trace cannot be read
+  (`flutter symbolize -i trace.txt -d symbols/phones/app.android-arm64.symbols`).
+- `SHA256SUMS.txt`.
+
+Every APK of one release carries the pubspec build number as its versionCode
+(`force-version-code-ignoring-abi`), so a later build always updates it.
+Smoke-test the release APK on a phone or the emulator before publishing.
 
 ## How it talks to the backend
 
