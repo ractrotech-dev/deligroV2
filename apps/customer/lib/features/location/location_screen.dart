@@ -1,3 +1,4 @@
+import 'package:deligro_privacy/deligro_privacy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
@@ -7,6 +8,7 @@ import '../../core/api.dart';
 import '../../core/customer_features.dart';
 import '../../models/address.dart';
 import '../../state/location.dart';
+import '../../state/privacy.dart';
 import '../../state/providers.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
@@ -40,12 +42,15 @@ class _LocationScreenState extends ConsumerState<LocationScreen> {
       _detecting = true;
       _failure = null;
     });
-    final r = await ref.read(locationProvider.notifier).detect();
+    final gate = ref.read(permissionGateProvider);
+    final r = await ref
+        .read(locationProvider.notifier)
+        .detect(() async => mounted ? await gate.ask(context, customerLocationPermission) : PermissionOutcome.notNow);
     if (!mounted) return;
     setState(() => _detecting = false);
     if (r == LocateResult.ok) {
       _leave();
-    } else {
+    } else if (r != LocateResult.notNow) {
       setState(() => _failure = r);
     }
   }

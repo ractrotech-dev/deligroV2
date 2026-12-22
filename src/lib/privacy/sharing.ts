@@ -18,7 +18,7 @@ export const PAYMENT_PRIVACY =
 const TAKES_PART: Readonly<Record<PrivacyRole, readonly RecipientId[]>> = {
   customer: ["restaurant", "rider", "deligro_staff", "supabase", "vercel", "onesignal", "google_maps", "openstreetmap", "osrm", "sms_provider", "razorpay"],
   vendor: ["customer", "rider", "deligro_staff", "supabase", "vercel", "onesignal", "google_maps", "openstreetmap", "sms_provider"],
-  rider: ["customer", "restaurant", "deligro_staff", "supabase", "vercel", "onesignal", "openstreetmap", "osrm", "sms_provider"],
+  rider: ["customer", "restaurant", "deligro_staff", "supabase", "vercel", "onesignal", "google_maps", "openstreetmap", "osrm", "sms_provider"],
   manager: ["deligro_staff", "supabase", "vercel", "onesignal", "openstreetmap"],
   admin: ["deligro_staff", "supabase", "vercel", "onesignal", "google_maps", "openstreetmap"],
 };

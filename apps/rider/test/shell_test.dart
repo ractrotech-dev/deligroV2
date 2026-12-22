@@ -1434,12 +1434,12 @@ void main() {
 
         expect(h.router.location, '/more/privacy');
         for (final t in [
+          'Permissions',
           'Your phone number',
           'Your name and photo',
-          'Your location',
           'Delivery records',
           'Salary and cash records',
-          'Documents',
+          'Your information',
         ]) {
           await tester.ensureVisible(find.text(t));
           expect(find.text(t), findsOneWidget, reason: t);

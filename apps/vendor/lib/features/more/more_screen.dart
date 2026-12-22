@@ -29,6 +29,7 @@ const moreEntries = [
   MoreEntry('/more/invoices', Icons.description_outlined, 'Invoices & receipts'),
   MoreEntry('/more/support', Icons.support_agent_outlined, 'Help & support', feature: supportFeature),
   MoreEntry('/more/notifications', Icons.notifications_none_rounded, 'Notifications'),
+  MoreEntry('/more/privacy', Icons.shield_outlined, 'Privacy & security'),
   MoreEntry('/more/settings', Icons.settings_outlined, 'Settings'),
 ];
 

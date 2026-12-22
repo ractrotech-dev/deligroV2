@@ -16,6 +16,7 @@ import 'features/profile/about_screen.dart';
 import 'features/profile/addresses_screen.dart';
 import 'features/profile/favorites_screen.dart';
 import 'features/profile/help_screen.dart';
+import 'features/profile/privacy_screen.dart';
 import 'features/profile/profile_screen.dart';
 import 'features/profile/wallet_screen.dart';
 import 'features/restaurant/restaurant_screen.dart';
@@ -58,6 +59,8 @@ String? appRedirect(
   required CustomerFeatures features,
 }) {
   final path = state.matchedLocation;
+  // What Deligro does with information is open to everyone, before signing in too.
+  if (path == '/privacy') return null;
 
   if (path == '/login') {
     if (!signedIn) return null;
@@ -98,6 +101,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/checkout', builder: (_, _) => const CheckoutScreen()),
       GoRoute(path: '/location', builder: (_, _) => const LocationScreen()),
+      GoRoute(path: '/privacy', builder: (_, _) => const PrivacyScreen()),
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => HomeShell(shell: shell),
         branches: [

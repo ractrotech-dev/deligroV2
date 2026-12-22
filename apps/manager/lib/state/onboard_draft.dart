@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:deligro_privacy/deligro_privacy.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
@@ -38,14 +39,14 @@ class OnboardDraftNotifier extends Notifier<OnboardDraft> {
 
 final onboardDraftProvider = NotifierProvider<OnboardDraftNotifier, OnboardDraft>(OnboardDraftNotifier.new);
 
-/// The phone's position, asking for permission if needed; null when refused
-/// or unavailable. One seam so tests can stand somewhere.
-final currentLocationProvider = Provider<Future<LatLng?> Function()>((_) => () async {
+/// The phone's position, once; null when refused or unavailable. The permission
+/// comes from the screen's `PermissionGate.ask`, which explains first. One seam
+/// so tests can stand somewhere.
+final currentLocationProvider =
+    Provider<Future<LatLng?> Function(Future<PermissionOutcome> Function() allow)>((_) => (allow) async {
       try {
         if (!await Geolocator.isLocationServiceEnabled()) return null;
-        var p = await Geolocator.checkPermission();
-        if (p == LocationPermission.denied) p = await Geolocator.requestPermission();
-        if (p == LocationPermission.denied || p == LocationPermission.deniedForever) return null;
+        if (await allow() != PermissionOutcome.granted) return null;
         final pos = await Geolocator.getCurrentPosition(
           locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 15)),
         );

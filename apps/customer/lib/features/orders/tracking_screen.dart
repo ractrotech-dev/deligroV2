@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:deligro_privacy/deligro_privacy.dart' show PermissionCard;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,6 +15,7 @@ import '../../core/format.dart';
 import '../../core/geo.dart';
 import '../../models/order.dart';
 import '../../models/tracking.dart';
+import '../../state/privacy.dart';
 import '../../state/providers.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/cart_widgets.dart';
@@ -308,6 +310,13 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                 ),
               ],
               const SizedBox(height: 18),
+              // Asked where it is useful: beside an order that is on its way.
+              if (inFlight)
+                PermissionCard(
+                  gate: ref.watch(permissionGateProvider),
+                  id: 'customer_notifications',
+                  margin: const EdgeInsets.only(bottom: 14),
+                ),
               if (inFlight) ...[
                 Panel(
                   child: _Stepper(

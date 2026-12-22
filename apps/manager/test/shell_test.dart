@@ -11,11 +11,13 @@ import 'package:deligro_manager/state/prefs.dart';
 import 'package:deligro_manager/state/providers.dart';
 import 'package:deligro_manager/state/session.dart';
 import 'package:deligro_manager/theme/app_theme.dart';
+import 'package:deligro_privacy/deligro_privacy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthClientOptions, SupabaseClient;
 
 import 'auth_test.dart' show meJson;
 import 'stats_fixture.dart';
@@ -52,6 +54,9 @@ Future<void> _pumpApp(WidgetTester tester, ManagerMe me, {String at = '/'}) asyn
   final container = ProviderContainer(overrides: [
     prefsProvider.overrideWithValue(prefs),
     signedInProvider.overrideWithValue(true),
+    supabaseProvider.overrideWithValue(
+      SupabaseClient('http://localhost:1', 'k', authOptions: const AuthClientOptions(autoRefreshToken: false)),
+    ),
     managerMeProvider.overrideWith(() => _FixedMe(me)),
     dashboardProvider.overrideWith(_FixedDashboard.new),
     statsProvider.overrideWith((_) async => StatsData.fromJson(statsJson())),
@@ -99,6 +104,23 @@ void main() {
       expect(gateRedirect(signedIn: true, me: AsyncData(me), path: '/finance'), '/');
       expect(gateRedirect(signedIn: true, me: AsyncData(_me()), path: '/finance'), isNull);
     });
+  });
+
+  testWidgets('every manager can open Privacy & security from More, and nothing was asked on the way', (tester) async {
+    final off = {
+      for (final t in tabs) if (t.permission != null) t.permission!: false,
+      for (final m in moreItems) if (m.permission != null) m.permission!: false,
+    };
+    await _pumpApp(tester, _me(perms: off), at: '/more');
+    expect(find.byKey(const Key('permission-enable')), findsNothing);
+    await tester.scrollUntilVisible(find.text('Privacy & security'), 100);
+    await tester.tap(find.text('Privacy & security'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PrivacyView), findsOneWidget);
+    for (final p in managerPrivacy.permissions) {
+      expect(find.byKey(Key('privacy-permission-${p.id}')), findsOneWidget, reason: p.id);
+    }
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Home opens Statistics for a manager with reports', (tester) async {

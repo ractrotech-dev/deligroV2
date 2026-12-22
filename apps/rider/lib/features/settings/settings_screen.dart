@@ -291,7 +291,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     key: const Key('row-privacy'),
                     icon: Icons.shield_outlined,
                     title: 'Privacy & data',
-                    subtitle: 'What the app holds about you',
+                    subtitle: 'Permissions, your information, closing your account',
                     onTap: () => context.push('/more/privacy'),
                   ),
                 ],

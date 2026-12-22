@@ -22,6 +22,7 @@ import 'features/home/home_screen.dart';
 import 'features/live/exceptions_screen.dart';
 import 'features/live/live_screen.dart';
 import 'features/more/more_screen.dart';
+import 'features/more/privacy_screen.dart';
 import 'features/orders/order_detail_screen.dart';
 import 'features/orders/orders_screen.dart';
 import 'features/products/bulk_stock_screen.dart';
@@ -189,6 +190,11 @@ List<RouteBase> appRoutes() => [
                       builder: (_, _) => const NotificationPrefsScreen(),
                     ),
                   ],
+                ),
+                GoRoute(
+                  path: 'privacy',
+                  parentNavigatorKey: rootNavigatorKey,
+                  builder: (_, _) => const PrivacyScreen(),
                 ),
                 GoRoute(
                   path: 'settings',

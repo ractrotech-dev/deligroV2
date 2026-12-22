@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/api.dart';
 import '../../state/prefs.dart';
@@ -221,12 +222,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                   ],
                   const SizedBox(height: 20),
-                  Text(
-                    'By continuing you agree to Deligro\'s Terms & Conditions and '
-                    'Privacy Policy. OTP login is rate-limited per phone number.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 12, height: 1.5, color: c.muted),
-                  ),
+                  const _Legal(),
                 ],
               ),
             ),
@@ -556,4 +552,51 @@ class _Spinner extends StatelessWidget {
         height: 22,
         child: CircularProgressIndicator(strokeWidth: 2.4, color: context.colors.muted),
       );
+}
+
+/// What the customer agrees to by going on: only documents Deligro has published, each one a
+/// link. What Deligro does with information can always be read, before giving a number.
+class _Legal extends ConsumerWidget {
+  const _Legal();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final links = ref.watch(legalLinksProvider).value;
+    final style = TextStyle(fontSize: 12.5, height: 1.5, color: c.muted);
+    final button = TextButton.styleFrom(
+      foregroundColor: c.ink,
+      minimumSize: const Size(48, 48),
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+    );
+    Widget link(Key key, String label, String url) => TextButton(
+      key: key,
+      style: button,
+      onPressed: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+      child: Text(label),
+    );
+    final terms = links?.terms;
+    final privacy = links?.privacy;
+    return Column(
+      children: [
+        if (terms != null || privacy != null) ...[
+          Text('By continuing you agree to Deligro\'s', textAlign: TextAlign.center, style: style),
+          Wrap(
+            alignment: WrapAlignment.center,
+            children: [
+              if (terms != null) link(const Key('login-terms'), 'Terms', terms),
+              if (privacy != null) link(const Key('login-policy'), 'Privacy Policy', privacy),
+            ],
+          ),
+        ],
+        TextButton(
+          key: const Key('login-privacy'),
+          style: button,
+          onPressed: () => context.push('/privacy'),
+          child: const Text('How Deligro uses your information'),
+        ),
+      ],
+    );
+  }
 }

@@ -3,7 +3,7 @@
 <plist version="1.0">
 	<dict>
 		<key>NSLocationWhenInUseUsageDescription</key>
-		<string>Deligro uses your location to find restaurants near you and to pin your delivery address.</string>
+		<string>Deligro uses your location, only when you tap “Use my location”, to show restaurants near you and to pin your delivery address.</string>
 		<key>LSApplicationQueriesSchemes</key>
 		<array>
 			<string>tel</string>

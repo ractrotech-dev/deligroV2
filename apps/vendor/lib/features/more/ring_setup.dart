@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/ring.dart';
+import '../../state/privacy.dart';
 import '../../theme/app_theme.dart';
 
 /// The phone's ring readiness, re-read whenever the app comes back to the
@@ -35,6 +36,18 @@ class RingSetupSection extends ConsumerWidget {
     final c = context.colors;
     final setup = ref.watch(ringSetupProvider).value;
     final ch = ref.read(ringChannelProvider);
+    final gate = ref.read(permissionGateProvider);
+
+    /// Why first, then the phone's own prompt or settings screen.
+    Future<void> fix(String which) async {
+      if (which == 'notifications') {
+        await gate.ask(context, 'order_notifications');
+      } else {
+        await gate.ask(context, 'restaurant_ring', request: () => ch.openSettings(which));
+      }
+      if (context.mounted) ref.invalidate(ringSetupProvider);
+    }
+
     if (setup == null) {
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
@@ -42,11 +55,11 @@ class RingSetupSection extends ConsumerWidget {
       );
     }
 
-    Widget row(bool ok, String title, String fix, String which) => ListTile(
+    Widget row(bool ok, String title, String how, String which) => ListTile(
       leading: Icon(ok ? Icons.check_circle_rounded : Icons.error_rounded, color: ok ? c.green : c.deal),
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-      subtitle: ok ? null : Text(fix),
-      trailing: ok ? null : TextButton(onPressed: () => ch.openSettings(which), child: Text('Fix')),
+      subtitle: ok ? null : Text(how),
+      trailing: ok ? null : TextButton(onPressed: () => fix(which), child: Text('Fix')),
     );
 
     return Column(

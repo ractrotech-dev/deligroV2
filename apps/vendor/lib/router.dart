@@ -20,6 +20,7 @@ import 'models/growth.dart';
 import 'models/vendor_me.dart';
 import 'features/more/more_screen.dart';
 import 'features/more/not_found_screen.dart';
+import 'features/more/privacy_screen.dart';
 import 'features/more/settings_screen.dart';
 import 'features/orders/order_detail_screen.dart';
 import 'features/orders/orders_screen.dart';
@@ -152,6 +153,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: 'settings',
                     parentNavigatorKey: rootNavigatorKey,
                     builder: (_, _) => const SettingsScreen(),
+                  ),
+                  GoRoute(
+                    path: 'privacy',
+                    parentNavigatorKey: rootNavigatorKey,
+                    builder: (_, _) => const PrivacyScreen(),
                   ),
                   GoRoute(
                     path: 'offers',

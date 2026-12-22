@@ -1,9 +1,11 @@
+import 'package:deligro_privacy/deligro_privacy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/location_service.dart';
 import '../../state/prefs.dart';
+import '../../state/privacy.dart';
 import '../../theme/app_theme.dart';
 
 /// Where the disclosure lives. Going online pushes it and waits for a bool
@@ -18,65 +20,60 @@ final locationDisclosureRoute = GoRoute(
   ),
 );
 
-class _Point {
-  const _Point(this.icon, this.title, this.body);
+/// The words are the registry's (src/lib/privacy/permissions.ts), so this screen,
+/// the website and the Privacy screen cannot say different things.
+final _item = riderPrivacy.permission(riderLocationPermission);
 
-  final IconData icon;
-  final String title;
-  final String body;
-}
-
-const _points = <_Point>[
-  _Point(
-    Icons.my_location_rounded,
-    'What we collect',
-    "Your phone's precise location (GPS).",
-  ),
-  _Point(
-    Icons.schedule_rounded,
-    'When',
-    'Only while you are online, including when the app is closed or your '
-        'screen is locked. Opening the app puts you online by itself, unless '
-        'you switched off earlier that day. A notification shows while it is '
-        'on. Nothing is collected when you are offline.',
-  ),
-  _Point(
-    Icons.local_offer_outlined,
-    'Why',
-    'To show you offers near you, and to give your customer live tracking '
-        'while you bring their order.',
-  ),
-  _Point(
-    Icons.visibility_outlined,
-    'Who sees it',
-    'Deligro ops. The customer sees where you are only while you carry '
-        'their order.',
-  ),
-  _Point(
-    Icons.power_settings_new_rounded,
-    'How to stop',
-    'Switch off on Home. Sharing stops at once, and you stay off until '
-        'the next day or until you switch on.',
-  ),
+final _points = <(IconData, String, String)>[
+  (Icons.my_location_rounded, 'What we collect', _item.collected),
+  (Icons.schedule_rounded, 'When', _item.when),
+  (Icons.local_offer_outlined, 'Why', _item.why),
+  (Icons.visibility_outlined, 'Who sees it', _item.sent),
+  (Icons.history_rounded, 'How long it is kept', _item.kept),
+  (Icons.block_rounded, 'If you say no', _item.ifDenied),
+  (Icons.power_settings_new_rounded, 'How to stop', _item.revoke),
 ];
 
 /// The prominent disclosure Google Play asks for before the app reads
-/// location: what, when, why, who and how to stop, in plain words, shown before
-/// the system permission prompt. [decision] is the going-online version
+/// location: what, when, why, who, how long and how to stop, in plain words, shown
+/// before the system permission prompt. It is the explanation, so the shared sheet
+/// is not shown for location. [decision] is the going-online version
 /// (Continue / Not now); without it the screen is just there to read.
-class LocationDisclosureScreen extends ConsumerWidget {
+class LocationDisclosureScreen extends ConsumerStatefulWidget {
   const LocationDisclosureScreen({super.key, this.decision = true});
 
   final bool decision;
 
-  Future<void> _continue(BuildContext context, WidgetRef ref) async {
+  @override
+  ConsumerState<LocationDisclosureScreen> createState() => _LocationDisclosureScreenState();
+}
+
+class _LocationDisclosureScreenState extends ConsumerState<LocationDisclosureScreen> {
+  PermissionGate get _gate => ref.read(permissionGateProvider);
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.decision) _gate.record(riderLocationPermission, 'explained');
+  }
+
+  Future<void> _continue() async {
     await ref.read(prefsProvider).setBool(locationDisclosureKey, true);
     await ref.read(prefsProvider).setBool(autoOnlineDisclosureKey, true);
-    if (context.mounted) context.pop(true);
+    // Allowed on this phone before: no prompt will follow, so this is the yes to the new words.
+    if (await _gate.state(riderLocationPermission) == DeviceState.granted) {
+      _gate.record(riderLocationPermission, 'granted');
+    }
+    if (mounted) context.pop(true);
+  }
+
+  void _notNow() {
+    _gate.record(riderLocationPermission, 'not_now');
+    context.pop(false);
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final c = context.colors;
     return Scaffold(
       appBar: AppBar(title: const Text('Your location')),
@@ -90,11 +87,17 @@ class LocationDisclosureScreen extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Deligro Rider uses your location to send you orders',
+                      _item.title,
                       style: Theme.of(context).textTheme.headlineSmall,
                     ),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'Deligro Rider collects your location to offer you orders nearby and to let a '
+                      'customer follow their delivery, even when the app is closed or not in use.',
+                      style: TextStyle(fontSize: 16, height: 1.4, fontWeight: FontWeight.w600),
+                    ),
                     const SizedBox(height: 18),
-                    for (final p in _points) ...[
+                    for (final (icon, title, body) in _points) ...[
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -105,7 +108,7 @@ class LocationDisclosureScreen extends ConsumerWidget {
                               color: c.accentSoft,
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            child: Icon(p.icon, color: c.accentInk, size: 22),
+                            child: Icon(icon, color: c.accentInk, size: 22),
                           ),
                           const SizedBox(width: 14),
                           Expanded(
@@ -113,12 +116,12 @@ class LocationDisclosureScreen extends ConsumerWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  p.title,
+                                  title,
                                   style: Theme.of(context).textTheme.titleMedium,
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  p.body,
+                                  body,
                                   style: TextStyle(
                                     color: c.muted,
                                     fontSize: 15,
@@ -141,17 +144,17 @@ class LocationDisclosureScreen extends ConsumerWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: decision
+                children: widget.decision
                     ? [
                         FilledButton(
                           key: const Key('disclosure-continue'),
-                          onPressed: () => _continue(context, ref),
+                          onPressed: _continue,
                           child: const Text('Continue'),
                         ),
                         const SizedBox(height: 8),
                         TextButton(
                           key: const Key('disclosure-not-now'),
-                          onPressed: () => context.pop(false),
+                          onPressed: _notNow,
                           style: TextButton.styleFrom(
                             minimumSize: const Size.fromHeight(48),
                           ),

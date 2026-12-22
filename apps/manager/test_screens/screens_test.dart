@@ -201,7 +201,7 @@ Future<void> _pump(WidgetTester t, Widget child,
       auditRepoProvider.overrideWithValue(FakeAuditRepository()),
       financeRepoProvider.overrideWithValue(FakeFinanceRepository()),
       reportsRepoProvider.overrideWithValue(FakeReportsRepository()),
-      currentLocationProvider.overrideWithValue(() async => const LatLng(21.7151, 81.5338)),
+      currentLocationProvider.overrideWithValue((_) async => const LatLng(21.7151, 81.5338)),
       // No network here: maps draw their pins on the plain map colour.
       mapTilesEnabledProvider.overrideWithValue(false),
     ],

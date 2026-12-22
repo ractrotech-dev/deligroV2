@@ -2,6 +2,7 @@ import 'package:deligro_partner/core/ring.dart';
 import 'package:deligro_partner/features/more/ring_setup.dart';
 import 'package:deligro_partner/features/more/settings_screen.dart';
 import 'package:deligro_partner/state/prefs.dart';
+import 'package:deligro_privacy/deligro_privacy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -103,8 +104,18 @@ void main() {
     expect(find.text('Battery: unrestricted'), findsOneWidget);
     expect(find.text('Fix'), findsNWidgets(2));
     expect(find.text('Autostart (Xiaomi)'), findsOneWidget);
+    // Why first; the phone's screen only after Enable.
     await t.tap(find.text('Fix').last);
+    await t.pumpAndSettle();
+    expect(find.text(vendorPrivacy.permission('restaurant_ring').title), findsOneWidget);
+    verifyNever(() => ring.openSettings(any()));
+    await t.tap(find.byKey(const Key('permission-enable')));
+    await t.pumpAndSettle();
     verify(() => ring.openSettings('battery')).called(1);
+    // Explained once: the other setting opens straight away.
+    await t.tap(find.text('Fix').first);
+    await t.pumpAndSettle();
+    verify(() => ring.openSettings('fullScreen')).called(1);
   });
 
   testPartner('the orders banner shows only when the ring may fail', (t) async {

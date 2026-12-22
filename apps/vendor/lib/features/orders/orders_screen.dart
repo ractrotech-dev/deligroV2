@@ -1,9 +1,11 @@
+import 'package:deligro_privacy/deligro_privacy.dart' show PermissionCard;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api.dart';
 import '../../models/order.dart';
 import '../../state/orders.dart';
+import '../../state/privacy.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/stage.dart';
 import '../../widgets/states.dart';
@@ -143,8 +145,16 @@ class _LiveBoardState extends ConsumerState<_LiveBoard> {
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
-          const SliverToBoxAdapter(
-            child: Padding(padding: EdgeInsets.fromLTRB(16, 12, 16, 0), child: RingWarningBanner()),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              // Offered once, here where the orders arrive; after that the ring warning speaks.
+              child: PermissionCard(
+                gate: ref.watch(permissionGateProvider),
+                id: 'order_notifications',
+                otherwise: const RingWarningBanner(),
+              ),
+            ),
           ),
           if (state.stale)
             SliverToBoxAdapter(

@@ -244,6 +244,13 @@ class _Body extends ConsumerWidget {
             onTap: () => context.push('/profile/help'),
           ),
           _Row(
+            icon: Icons.shield_outlined,
+            tone: c.accent,
+            label: 'Privacy & security',
+            detail: 'Permissions, your information, closing your account',
+            onTap: () => context.push('/privacy'),
+          ),
+          _Row(
             icon: Icons.info_outline_rounded,
             tone: c.blue,
             label: 'About Deligro',

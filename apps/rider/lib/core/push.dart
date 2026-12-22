@@ -1,3 +1,4 @@
+import 'package:deligro_privacy/deligro_privacy.dart';
 import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:onesignal_flutter/onesignal_flutter.dart';
@@ -79,7 +80,7 @@ class PushService {
   Future<void> start() async {
     if (Env.oneSignalAppId.isEmpty) return;
     try {
-      OneSignal.initialize(Env.oneSignalAppId);
+      final ready = startPush(Env.oneSignalAppId);
       OneSignal.Notifications.addClickListener(
         (event) => openPush(
           _router,
@@ -90,6 +91,8 @@ class PushService {
       );
       OneSignal.Notifications.addForegroundWillDisplayListener((_) => onForeground?.call());
       OneSignal.User.pushSubscription.addObserver((_) => _register());
+      // Allowed later, from a screen that explained why (PermissionGate).
+      OneSignal.Notifications.addPermissionObserver((_) => _register());
       _auth.onAuthStateChange.listen((s) {
         if (s.event == AuthChangeEvent.signedOut) {
           _registeredFor = null;
@@ -101,6 +104,7 @@ class PushService {
           _register();
         }
       });
+      await ready;
       await _register();
     } catch (e) {
       debugPrint('push: $e');
@@ -109,11 +113,11 @@ class PushService {
 
   Future<void> _register() async {
     final uid = _auth.currentUser?.id;
-    if (uid == null) return;
+    // Never asked for here: a phone that may not show notifications is not registered.
+    if (uid == null || !pushAllowed) return;
     try {
       if (_registeredFor != uid) {
         OneSignal.login(uid);
-        await OneSignal.Notifications.requestPermission(true);
       }
       final id = OneSignal.User.pushSubscription.id;
       if (id == null || id.length < 8) return;

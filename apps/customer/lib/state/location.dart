@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:deligro_privacy/deligro_privacy.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
@@ -55,7 +56,16 @@ class DeliveryLocation {
       );
 }
 
-enum LocateResult { ok, serviceOff, denied, deniedForever, failed }
+enum LocateResult {
+  ok,
+  serviceOff,
+
+  /// They read the explanation and chose another way: nothing to complain about.
+  notNow,
+  denied,
+  deniedForever,
+  failed,
+}
 
 class LocationNotifier extends Notifier<DeliveryLocation> {
   static const _key = 'deligro-location';
@@ -77,9 +87,10 @@ class LocationNotifier extends Notifier<DeliveryLocation> {
   }
 
   /// GPS fix → reverse-geocoded label. Leaves the current location alone on
-  /// any failure and says why, so the screen can explain it.
-  Future<LocateResult> detect() async {
-    final fix = await currentPosition();
+  /// any failure and says why, so the screen can explain it. [allow] is the
+  /// screen's `PermissionGate.ask`.
+  Future<LocateResult> detect(Future<PermissionOutcome> Function() allow) async {
+    final fix = await currentPosition(allow);
     if (fix.result != LocateResult.ok) return fix.result;
     final p = fix.position!;
     final place = await reverseGeocode(p.latitude, p.longitude);
@@ -96,20 +107,27 @@ class LocationNotifier extends Notifier<DeliveryLocation> {
 final locationProvider =
     NotifierProvider<LocationNotifier, DeliveryLocation>(LocationNotifier.new);
 
-Future<({LocateResult result, Position? position})> currentPosition() async {
+/// The registry entry behind "Use my location" (src/lib/privacy/permissions.ts).
+const customerLocationPermission = 'customer_location';
+
+/// One reading, now. The permission comes from [allow], which explains first; nothing is
+/// read until it says yes, and nothing is read again afterwards.
+Future<({LocateResult result, Position? position})> currentPosition(
+  Future<PermissionOutcome> Function() allow,
+) async {
   try {
     if (!await Geolocator.isLocationServiceEnabled()) {
       return (result: LocateResult.serviceOff, position: null);
     }
-    var perm = await Geolocator.checkPermission();
-    if (perm == LocationPermission.denied) {
-      perm = await Geolocator.requestPermission();
-    }
-    if (perm == LocationPermission.deniedForever) {
-      return (result: LocateResult.deniedForever, position: null);
-    }
-    if (perm == LocationPermission.denied) {
-      return (result: LocateResult.denied, position: null);
+    switch (await allow()) {
+      case PermissionOutcome.granted:
+        break;
+      case PermissionOutcome.notNow:
+        return (result: LocateResult.notNow, position: null);
+      case PermissionOutcome.blocked:
+        return (result: LocateResult.deniedForever, position: null);
+      case PermissionOutcome.denied || PermissionOutcome.asked || PermissionOutcome.unsupported:
+        return (result: LocateResult.denied, position: null);
     }
     final p = await Geolocator.getCurrentPosition(
       locationSettings: const LocationSettings(

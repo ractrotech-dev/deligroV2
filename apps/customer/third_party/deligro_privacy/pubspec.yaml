@@ -1,0 +1,15 @@
+name: deligro_privacy
+description: What Deligro's apps ask a phone for and why, the explanation shown before each permission, and the privacy screen. Shared by the customer, partner, rider and manager apps.
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ">=3.6.0 <4.0.0"
+  flutter: ">=3.27.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  geolocator: ^14.1.1
+  onesignal_flutter: ^5.7.1
+  share_plus: ^13.3.1

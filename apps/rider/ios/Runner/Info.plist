@@ -3,11 +3,11 @@
 <plist version="1.0">
 	<dict>
 		<key>NSCameraUsageDescription</key>
-		<string>Deligro Rider uses the camera to scan the shop's pickup QR code and to take proof-of-delivery photos.</string>
+		<string>Deligro Rider uses the camera when you tap to take a delivery photo, a document or your profile photo.</string>
 		<key>NSPhotoLibraryUsageDescription</key>
-		<string>Deligro Rider saves nothing to your photos; the camera is used for proof-of-delivery photos only.</string>
+		<string>Deligro Rider opens your photos when you tap to pick a document, a receipt or your profile photo. Only what you choose is sent.</string>
 		<key>NSLocationWhenInUseUsageDescription</key>
-		<string>Deligro Rider uses your location to show you nearby deliveries and to share your live position with customers while you deliver.</string>
+		<string>Deligro Rider uses your location while you are online to offer you orders nearby, and shares it with a customer while you deliver their order.</string>
 		<key>LSApplicationQueriesSchemes</key>
 		<array>
 			<string>tel</string>

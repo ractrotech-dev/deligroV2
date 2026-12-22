@@ -80,6 +80,10 @@ final settingsProvider = FutureProvider<PlatformSettings>(
   (ref) => ref.watch(catalogRepoProvider).settings(),
 );
 
+final legalLinksProvider = FutureProvider<({String? terms, String? privacy})>(
+  (ref) => ref.watch(catalogRepoProvider).legalLinks(),
+);
+
 /// Listing surfaces (Home, Stores): no menus.
 final restaurantsProvider = FutureProvider<List<Restaurant>>((ref) async {
   final placements = await ref.watch(livePlacementsProvider.future);

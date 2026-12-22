@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:deligro_privacy/deligro_privacy.dart' show PermissionCard;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -11,6 +12,7 @@ import '../../models/rider_me.dart';
 import '../../state/availability.dart';
 import '../../state/clock.dart';
 import '../../state/insights.dart';
+import '../../state/privacy.dart';
 import '../../state/providers.dart';
 import '../../state/support.dart' show inboxProvider;
 import '../../theme/app_theme.dart';
@@ -185,6 +187,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               if (me != null) _RiderHeader(me: me),
               const SizedBox(height: 16),
               const AvailabilityCard(),
+              // The app puts riders online by itself, where nothing may be asked.
+              PermissionCard(
+                gate: ref.watch(permissionGateProvider),
+                id: 'rider_notifications',
+                margin: const EdgeInsets.only(top: 12),
+              ),
               const StaleSosBanner(),
               for (final w in dash.value?.weather ?? const <WeatherNotice>[]) WeatherNoticeCard(notice: w),
               const SizedBox(height: 12),

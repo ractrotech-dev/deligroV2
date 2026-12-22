@@ -2,6 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 	<dict>
+		<key>NSCameraUsageDescription</key>
+		<string>Deligro Partner uses the camera when you tap to take a photo of a dish.</string>
+		<key>NSPhotoLibraryUsageDescription</key>
+		<string>Deligro Partner opens your photos when you tap to add a dish, shop or support photo. Only the ones you choose are sent.</string>
+		<key>NSLocationWhenInUseUsageDescription</key>
+		<string>Deligro Partner uses your location, only when you tap “Use my location”, to pin your shop on the map.</string>
 		<key>CADisableMinimumFrameDurationOnPhone</key>
 		<true/>
 		<key>CFBundleDevelopmentRegion</key>

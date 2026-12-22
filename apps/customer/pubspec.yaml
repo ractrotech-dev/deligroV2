@@ -52,6 +52,9 @@ dependencies:
   # Notification card layouts (progress bar, ETA tile, code tiles), shared by all four apps.
   deligro_push_style:
     path: third_party/deligro_push_style
+  # What the app asks the phone for and why, shared by all four apps.
+  deligro_privacy:
+    path: third_party/deligro_privacy
 
 dev_dependencies:
   flutter_test:

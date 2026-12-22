@@ -35,7 +35,7 @@ Future<FakeVendorsRepository> _flow(
     size: const Size(400, 1000),
     extra: [
       documentPickerProvider.overrideWithValue((_) async => queue.isEmpty ? null : queue.removeAt(0)),
-      currentLocationProvider.overrideWithValue(() async => const LatLng(21.71, 81.53)),
+      currentLocationProvider.overrideWithValue((_) async => const LatLng(21.71, 81.53)),
     ],
   );
   return fake;

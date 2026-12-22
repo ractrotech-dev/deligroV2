@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:deligro_privacy/deligro_privacy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -10,6 +11,7 @@ import 'package:latlong2/latlong.dart';
 import '../../core/geo.dart';
 import '../../models/settings.dart';
 import '../../state/location.dart';
+import '../../state/privacy.dart';
 import '../../state/providers.dart';
 import '../../theme/app_theme.dart';
 
@@ -134,9 +136,14 @@ class _MapPickerPageState extends ConsumerState<_MapPickerPage> {
 
   Future<void> _useMyLocation() async {
     setState(() => _locating = true);
-    final fix = await currentPosition();
+    final gate = ref.read(permissionGateProvider);
+    final fix = await currentPosition(
+      () async => mounted ? await gate.ask(context, customerLocationPermission) : PermissionOutcome.notNow,
+    );
     if (!mounted) return;
     setState(() => _locating = false);
+    // The map is already the other way.
+    if (fix.result == LocateResult.notNow) return;
     final p = fix.position;
     if (fix.result == LocateResult.ok && p != null) {
       final at = LatLng(p.latitude, p.longitude);

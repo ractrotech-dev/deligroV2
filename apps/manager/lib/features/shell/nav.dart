@@ -75,6 +75,8 @@ const moreItems = <MoreItem>[
       subtitleEn: 'When each alert fires, per zone'),
   MoreItem('/more/settings/weather', 'Weather notices', Icons.thunderstorm_outlined,
       subtitleEn: 'Rain or storm delays shown to customers and riders'),
+  MoreItem('/more/privacy', 'Privacy & security', Icons.shield_outlined,
+      subtitleEn: 'Permissions, your information, closing your account'),
   MoreItem('/more/settings', 'Settings', Icons.settings_outlined,
       subtitleEn: 'Theme, updates'),
 ];

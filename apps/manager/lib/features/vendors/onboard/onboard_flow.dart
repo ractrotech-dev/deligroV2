@@ -1,4 +1,5 @@
 import 'package:cross_file/cross_file.dart';
+import 'package:deligro_privacy/deligro_privacy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
@@ -9,6 +10,7 @@ import '../../../models/manager_me.dart';
 import '../../../models/outcome.dart';
 import '../../../models/vendors.dart';
 import '../../../state/onboard_draft.dart';
+import '../../../state/privacy.dart';
 import '../../../state/providers.dart';
 import '../../../state/session.dart';
 import '../../../theme/app_theme.dart';
@@ -141,9 +143,15 @@ class _OnboardFlowState extends ConsumerState<OnboardFlow> {
 
   Future<void> _useLocation() async {
     setState(() => _locating = true);
-    final at = await ref.read(currentLocationProvider)();
+    final gate = ref.read(permissionGateProvider);
+    PermissionOutcome? answer;
+    final at = await ref.read(currentLocationProvider)(
+      () async => answer = mounted ? await gate.ask(context, 'manager_location') : PermissionOutcome.notNow,
+    );
     if (!mounted) return;
     setState(() => _locating = false);
+    // They chose the map instead, or were just told how to turn it on.
+    if (answer == PermissionOutcome.notNow || answer == PermissionOutcome.blocked) return;
     if (at == null) {
       showSnack(context, "Couldn't get this phone's location. Tap the map to pin the shop.");
       return;

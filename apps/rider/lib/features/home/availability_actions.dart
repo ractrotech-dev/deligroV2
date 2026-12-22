@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/api.dart';
 import '../../core/location_service.dart';
 import '../../state/availability.dart';
+import '../../state/privacy.dart';
 import '../../state/providers.dart';
 import '../onboarding/location_disclosure_screen.dart';
 
@@ -63,6 +64,10 @@ mixin AvailabilityActions<T extends ConsumerStatefulWidget> on ConsumerState<T> 
       location.report(gate);
       return;
     }
+    // Offers and the "using your location" notice need it. Explained once; going
+    // online does not depend on the answer.
+    await ref.read(permissionGateProvider).suggest(context, 'rider_notifications');
+    if (!mounted) return;
 
     await notifier.goOnline();
     if (!mounted) return; // the service provider starts it for an online rider
@@ -86,7 +91,7 @@ mixin AvailabilityActions<T extends ConsumerStatefulWidget> on ConsumerState<T> 
       await ref.read(availabilityProvider.notifier).goOnline();
       if (!mounted) return;
       final onDelivery = ref.read(currentMeProvider)?.activeDeliveryId != null;
-      await location.start(activeDelivery: onDelivery, askNotifications: false);
+      await location.start(activeDelivery: onDelivery);
     } catch (_) {
       // The next answer from the website tries again; the switch is there too.
     } finally {

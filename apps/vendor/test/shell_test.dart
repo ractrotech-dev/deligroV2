@@ -1,5 +1,6 @@
 import 'package:deligro_partner/core/feature_gates.dart';
 import 'package:deligro_partner/features/more/more_screen.dart';
+import 'package:deligro_privacy/deligro_privacy.dart';
 import 'package:deligro_partner/models/vendor_me.dart';
 import 'package:deligro_partner/router.dart';
 import 'package:deligro_partner/state/providers.dart';
@@ -69,7 +70,7 @@ void main() {
     expect(c.read(activeShopSlugProvider), 'chai-point');
   });
 
-  testPartner('More lists its nine entries in order', (t) async {
+  testPartner('More lists its ten entries in order', (t) async {
     await _pump(t);
     await t.tap(find.text('More'));
     await t.pumpAndSettle();
@@ -83,12 +84,28 @@ void main() {
       'Invoices & receipts',
       'Help & support',
       'Notifications',
+      'Privacy & security',
       'Settings',
     ]);
     for (final l in labels) {
       await t.scrollUntilVisible(find.text(l), 100);
       expect(find.text(l), findsOneWidget);
     }
+  });
+
+  testPartner('More leads to Privacy & security, and nothing was asked on the way', (t) async {
+    await _pump(t);
+    expect(find.byKey(const Key('permission-enable')), findsNothing);
+    await t.tap(find.text('More'));
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.text('Privacy & security'), 100);
+    await t.tap(find.text('Privacy & security'));
+    await t.pumpAndSettle();
+    expect(find.byType(PrivacyView), findsOneWidget);
+    for (final p in vendorPrivacy.permissions) {
+      expect(find.byKey(Key('privacy-permission-${p.id}')), findsOneWidget, reason: p.id);
+    }
+    expect(t.takeException(), isNull);
   });
 
   for (final (b, scale, name) in [

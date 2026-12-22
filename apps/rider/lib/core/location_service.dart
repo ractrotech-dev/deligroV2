@@ -1,16 +1,16 @@
 import 'dart:async';
 
+import 'package:deligro_privacy/deligro_privacy.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:onesignal_flutter/onesignal_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../config/env.dart';
 import '../models/rider_me.dart';
 import '../state/availability.dart';
 import '../state/clock.dart';
 import '../state/prefs.dart';
+import '../state/privacy.dart';
 import '../state/providers.dart';
 import 'api.dart';
 
@@ -31,14 +31,17 @@ enum LocationGate {
   serviceOff,
 }
 
-/// Prefs key for "the rider has seen the location disclosure". The `_v1` is
-/// the wording: a change that needs fresh consent bumps it.
-const locationDisclosureKey = 'loc_disclosure_v1';
+/// The registry entry behind the rider's location (src/lib/privacy/permissions.ts).
+const riderLocationPermission = 'rider_location_foreground';
+
+/// Prefs key for "the rider has seen the location disclosure". The `_v2` is the wording's
+/// version in the registry (a test holds them together): new wording is read again.
+const locationDisclosureKey = 'loc_disclosure_v2';
 
 /// Prefs key for "and that opening the app puts them online by itself" (added
 /// to the disclosure later). Sharing while online needs only the first key;
 /// the app going online without a tap needs this one too.
-const autoOnlineDisclosureKey = 'auto_online_disclosure_v1';
+const autoOnlineDisclosureKey = 'auto_online_disclosure_v2';
 
 /// Idle riders post a fix every 30 s; on a delivery, every 10 s.
 const _idleEvery = Duration(seconds: 30);
@@ -48,9 +51,9 @@ const _activeEvery = Duration(seconds: 10);
 /// every try fails the same way, so ask only now and then.
 const _migrationBackoff = Duration(minutes: 2);
 
-const _notificationTitle = 'Deligro Rider is online';
+const _notificationTitle = 'Deligro Rider is using your location';
 const _notificationText =
-    "Sharing your location with Deligro ops while you're online.";
+    "Deligro sees it while you're online. Your customer sees it during a delivery.";
 
 typedef PostLocation =
     Future<({bool online, bool active})> Function(double lat, double lng);
@@ -78,13 +81,11 @@ class LocationService {
     this.onGate,
     this.onFix,
     this.onPosted,
+    this.onPermissionAnswer,
     DateTime Function()? now,
-    Future<void> Function()? ensureNotificationPermission,
     GeolocatorPlatform? geolocator,
     this.heartbeatEvery = const Duration(seconds: 5),
   }) : now = now ?? DateTime.now,
-       _ensureNotifications =
-           ensureNotificationPermission ?? _askForNotifications,
        _geoOverride = geolocator;
 
   final SharedPreferences prefs;
@@ -106,11 +107,13 @@ class LocationService {
   /// A post went through: the website can be reached right now. The app sends
   /// the delivery steps saved with no signal then, whatever tab is showing.
   final void Function()? onPosted;
+
+  /// What the rider answered in the phone's location prompt, for the record.
+  final void Function(LocationPermission answer)? onPermissionAnswer;
   final DateTime Function() now;
 
   /// How often to look for a quiet stream; null turns the heartbeat off.
   final Duration? heartbeatEvery;
-  final Future<void> Function() _ensureNotifications;
   final GeolocatorPlatform? _geoOverride;
 
   GeolocatorPlatform get _geo => _geoOverride ?? GeolocatorPlatform.instance;
@@ -173,7 +176,8 @@ class LocationService {
     }
     var permission = await _geo.checkPermission();
     if (permission == LocationPermission.denied && prompt) {
-      permission = await _geo.requestPermission();
+      permission = await PhoneDevice.requestLocation(on: _geo);
+      onPermissionAnswer?.call(permission);
     }
     switch (permission) {
       case LocationPermission.deniedForever:
@@ -194,12 +198,9 @@ class LocationService {
   Future<bool> openLocationSettings() => _geo.openLocationSettings();
 
   /// Opens the position stream (and with it the foreground notification).
-  /// A second call while running does nothing. [askNotifications] is false on
-  /// the silent resume path, which must not put a prompt in front of the rider.
-  Future<void> start({
-    required bool activeDelivery,
-    bool askNotifications = true,
-  }) async {
+  /// A second call while running does nothing. Never a prompt: notifications
+  /// are asked for by the screen the rider is on ([AvailabilityActions]).
+  Future<void> start({required bool activeDelivery}) async {
     if (_running) return;
     _running = true;
     _active = activeDelivery;
@@ -209,16 +210,6 @@ class LocationService {
     _reopenOwed = false;
     _startedAt = now();
     final generation = ++_generation;
-
-    if (askNotifications) {
-      try {
-        await _ensureNotifications();
-      } catch (e) {
-        debugPrint('location: notification permission: $e');
-      }
-    }
-    // Stopped (or stopped and started again) while the prompt was up.
-    if (!_running || generation != _generation) return;
 
     _openStream(generation);
     final every = heartbeatEvery;
@@ -267,9 +258,9 @@ class LocationService {
   }
 
   /// Starts again after the app reopens on a rider who is still online, or
-  /// after they fixed what stopped it. Silent by default: no permission prompt
-  /// and no notification prompt. A phone that is not ready is reported through
-  /// [onGate] instead, so the rider is told.
+  /// after they fixed what stopped it. Silent by default: no permission prompt.
+  /// A phone that is not ready is reported through [onGate] instead, so the
+  /// rider is told.
   Future<void> resume({
     required bool activeDelivery,
     bool prompt = false,
@@ -280,7 +271,7 @@ class LocationService {
       if (!_running) _publish(gate);
       return;
     }
-    await start(activeDelivery: activeDelivery, askNotifications: prompt);
+    await start(activeDelivery: activeDelivery);
   }
 
   /// Phase 2 calls this as a delivery is picked up and finished. The stream is
@@ -445,16 +436,6 @@ class LocationService {
   }
 }
 
-/// Android 13+ shows the foreground notification only with the notification
-/// permission. OneSignal already owns that prompt; this asks it again, which
-/// returns at once when the answer is already given.
-Future<void> _askForNotifications() async {
-  if (Env.oneSignalAppId.isEmpty) return;
-  await OneSignal.Notifications.requestPermission(
-    true,
-  ).timeout(const Duration(seconds: 30), onTimeout: () => false);
-}
-
 /// How often the service checks for a quiet stream. Tests turn it off, because
 /// a periodic timer left running fails a widget test.
 final locationHeartbeatProvider = Provider<Duration?>(
@@ -519,6 +500,10 @@ final locationServiceProvider = Provider<LocationService>((ref) {
       ref.invalidate(meProvider);
     },
     onGate: (gate) => ref.read(locationGateProvider.notifier).set(gate),
+    onPermissionAnswer: (answer) => ref.read(permissionGateProvider).record(
+      riderLocationPermission,
+      PhoneDevice.answerOf(answer) == DeviceAnswer.granted ? 'granted' : 'denied',
+    ),
     onFix: (fix) => ref.read(latestFixProvider.notifier).set(fix),
     // The signal is back: what was saved offline goes now (I-4), not only
     // when the Jobs tab next asks the board.

@@ -121,6 +121,26 @@
       "group": "Vendors"
     },
     {
+      "code": "vendor.login_view",
+      "label": "Shop's stored password shown",
+      "group": "Vendors"
+    },
+    {
+      "code": "vendor.document_view",
+      "label": "Shop document opened",
+      "group": "Vendors"
+    },
+    {
+      "code": "rider.profile_view",
+      "label": "Rider's details and bank account opened",
+      "group": "Riders"
+    },
+    {
+      "code": "rider.document_view",
+      "label": "Rider document opened",
+      "group": "Riders"
+    },
+    {
       "code": "vendor.edit",
       "label": "Shop details changed",
       "group": "Vendors"
@@ -481,6 +501,16 @@
       "group": "Customers"
     },
     {
+      "code": "privacy.deletion_decided",
+      "label": "Request to close an account answered",
+      "group": "Customers"
+    },
+    {
+      "code": "privacy.retention_change",
+      "label": "How long information is kept changed",
+      "group": "Access"
+    },
+    {
       "code": "ticket.message",
       "label": "Ticket reply or note",
       "group": "Support"
@@ -588,6 +618,11 @@
     {
       "code": "password.change_failed",
       "label": "Password change refused",
+      "group": "Access"
+    },
+    {
+      "code": "staff.remove",
+      "label": "Team member removed",
       "group": "Access"
     },
     {

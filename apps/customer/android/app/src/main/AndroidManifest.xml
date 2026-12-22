@@ -1,7 +1,14 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <!-- Razorpay's checkout brings this in only to report the network type in its own analytics,
+         and carries on without it (BaseUtils.getCellularNetworkType catches the refusal). Deligro
+         has no use for it. Its NFC entry stays: tap-to-read-card in checkout breaks without it. -->
+    <uses-permission android:name="android.permission.READ_BASIC_PHONE_STATE" tools:node="remove"/>
+    <!-- No advertising SDK, now or through a library update. -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove"/>
     <application
         android:label="Deligro"
         android:name="${applicationName}"

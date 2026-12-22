@@ -22,6 +22,11 @@ const str = (s: string) => `'${s.replace(/\\/g, "\\\\").replace(/'/g, "\\'").rep
 const list = (items: readonly string[], pad: string) =>
   items.length ? `[\n${items.map((i) => `${pad}  ${i},`).join("\n")}\n${pad}]` : "[]";
 
+// The apps have no browser settings, and draw their maps with OpenStreetMap only: Google Maps
+// gets a phone's own position on the website alone.
+const inApp = (s: string) => s.replace(", or your browser's site settings.", ".");
+const WEBSITE_ONLY = new Set(["google_maps"]);
+
 function permissionDart(p: PermissionDefinition): string {
   const problems = disclosureProblems(p);
   if (problems.length) throw new Error(problems.join("\n"));
@@ -41,12 +46,12 @@ function permissionDart(p: PermissionDefinition): string {
     ["collected", str(d.collected)],
     ["when", str(d.when)],
     ["sent", str(d.sent)],
-    ["recipients", list(recipientNames(d.recipients).map(str), "      ")],
+    ["recipients", list(recipientNames(d.recipients.filter((r) => !WEBSITE_ONLY.has(r))).map(str), "      ")],
     ["stored", str(d.stored)],
     ["kept", str(d.kept)],
     ["ifDenied", str(d.ifDenied)],
     ["alternative", str(d.alternative)],
-    ["revoke", str(d.revoke)],
+    ["revoke", str(inApp(d.revoke))],
   ];
   return `PrivacyPermission(\n${fields.map(([k, v]) => `      ${k}: ${v},`).join("\n")}\n    )`;
 }

@@ -25,6 +25,9 @@ dependencies:
   # Notification card layouts (progress bar, ETA tile, code tiles), shared by all four apps.
   deligro_push_style:
     path: ../customer/third_party/deligro_push_style
+  # What the app asks the phone for and why, shared by all four apps.
+  deligro_privacy:
+    path: ../customer/third_party/deligro_privacy
   fl_chart: ^1.2.0
   excel: ^4.0.6
   pdf: ^3.12.0

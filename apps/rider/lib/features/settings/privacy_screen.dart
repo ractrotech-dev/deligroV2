@@ -1,11 +1,13 @@
+import 'package:deligro_privacy/deligro_privacy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../config/env.dart';
+import '../../state/privacy.dart';
 import '../../state/providers.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart' show showSnack;
-import '../../widgets/rows.dart';
 
 /// One thing the Rider app holds about the rider.
 class _Held {
@@ -18,14 +20,9 @@ class _Held {
   final String howLong;
 }
 
-/// Privacy & data.
-///
-/// Modelled on the customer web page (`/profile/privacy`): a plain description
-/// of what the app does, field by field, not a policy document. Deligro has no
-/// published privacy policy or terms, and inventing legal text to fill a screen
-/// would be worse than leaving it out. Everything below can be checked against
-/// the schema and the `/api/rider/*` routes. The policy and terms rows appear
-/// only when the server sends a link (`me.privacyUrl` / `me.termsUrl`).
+/// The records Deligro keeps about a rider. Permissions, documents and where the
+/// location goes are explained above them, in the registry's words. Everything
+/// here can be checked against the schema and the `/api/rider/*` routes.
 const _held = <_Held>[
   _Held(
     Icons.smartphone_rounded,
@@ -42,13 +39,6 @@ const _held = <_Held>[
     'For as long as your rider account exists.',
   ),
   _Held(
-    Icons.location_on_outlined,
-    'Your location',
-    "Your phone's position, only while you are online. When you go offline, new positions are dropped, not kept.",
-    'Deligro ops and staff. During a delivery, the customer sees where you are on their map.',
-    "Only your latest position is kept, and the next one replaces it. Positions noted at delivery steps (accepted, picked up, delivered) stay with that delivery's record.",
-  ),
-  _Held(
     Icons.local_shipping_outlined,
     'Delivery records',
     'Orders offered to you, and what you did with each: accepted, picked up, delivered or handed back, with times.',
@@ -62,106 +52,55 @@ const _held = <_Held>[
     'You, and the Deligro staff who handle payouts.',
     'Kept as financial records. They are not cleared.',
   ),
-  _Held(
-    Icons.description_outlined,
-    'Documents',
-    'Any documents Deligro asks you for to verify you as a rider.',
-    'Deligro staff.',
-    'While you ride for Deligro. Ask Deligro support if you want them removed.',
-  ),
 ];
 
+/// Privacy & data: the screen all Deligro apps share, plus the rider's records.
 class PrivacyScreen extends ConsumerWidget {
   const PrivacyScreen({super.key});
 
   Future<void> _open(BuildContext context, String url) async {
     var opened = false;
     try {
-      opened = await launchUrl(
-        Uri.parse(url),
-        mode: LaunchMode.externalApplication,
-      );
+      opened = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
     } catch (_) {
       opened = false;
     }
-    if (!opened && context.mounted) {
-      showSnack(context, "Couldn't open that link.");
-    }
+    if (!opened && context.mounted) showSnack(context, "Couldn't open that link.");
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.colors;
     final me = ref.watch(currentMeProvider);
     final privacyUrl = (me?.privacyUrl ?? '').trim();
     final termsUrl = (me?.termsUrl ?? '').trim();
+    Widget link(Key key, IconData icon, String title, String url) => ListTile(
+      key: key,
+      leading: Icon(icon),
+      title: Text(title),
+      trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+      onTap: () => _open(context, url),
+    );
 
     return Scaffold(
       appBar: AppBar(title: const Text('Privacy & data')),
-      body: SafeArea(
-        bottom: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const RowsLabel('What the Rider app holds'),
-              Container(
-                decoration: BoxDecoration(
-                  color: c.surface,
-                  borderRadius: BorderRadius.circular(radiusBlock),
-                  border: Border.all(color: c.line),
-                ),
-                child: Column(
-                  children: [
-                    for (var i = 0; i < _held.length; i++) ...[
-                      if (i > 0) const Divider(),
-                      _HeldRow(held: _held[i]),
-                    ],
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
-                child: Text(
-                  'This page describes what the app does. It is a plain list, not a legal document. To ask for your profile to be removed, ask Deligro support.',
-                  style: TextStyle(color: c.muted, fontSize: 12.5, height: 1.45),
-                ),
-              ),
-              if (privacyUrl.isNotEmpty || termsUrl.isNotEmpty) ...[
-                const RowsLabel('Policies'),
-                RowsCard(
-                  children: [
-                    if (privacyUrl.isNotEmpty)
-                      NavRow(
-                        key: const Key('row-privacy-policy'),
-                        icon: Icons.policy_outlined,
-                        title: 'Privacy policy',
-                        trailing: Icon(
-                          Icons.open_in_new_rounded,
-                          size: 20,
-                          color: c.muted,
-                        ),
-                        onTap: () => _open(context, privacyUrl),
-                      ),
-                    if (termsUrl.isNotEmpty)
-                      NavRow(
-                        key: const Key('row-terms'),
-                        icon: Icons.gavel_rounded,
-                        title: 'Terms',
-                        trailing: Icon(
-                          Icons.open_in_new_rounded,
-                          size: 20,
-                          color: c.muted,
-                        ),
-                        onTap: () => _open(context, termsUrl),
-                      ),
-                  ],
-                ),
+      body: PrivacyView(
+        gate: ref.watch(permissionGateProvider),
+        api: ref.watch(privacyApiProvider),
+        signedIn: true,
+        openPage: (path) => _open(context, '${Env.siteUrl}$path'),
+        extra: [
+          PrivacySection(title: 'What Deligro keeps about you', children: [for (final h in _held) _HeldRow(held: h)]),
+          // The company's own documents, only when Deligro has published them.
+          if (privacyUrl.isNotEmpty || termsUrl.isNotEmpty)
+            PrivacySection(
+              title: 'Policies',
+              children: [
+                if (privacyUrl.isNotEmpty)
+                  link(const Key('row-privacy-policy'), Icons.policy_outlined, 'Privacy policy', privacyUrl),
+                if (termsUrl.isNotEmpty) link(const Key('row-terms'), Icons.gavel_rounded, 'Terms', termsUrl),
               ],
-            ],
-          ),
-        ),
+            ),
+        ],
       ),
     );
   }

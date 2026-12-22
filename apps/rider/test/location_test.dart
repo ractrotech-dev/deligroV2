@@ -21,6 +21,7 @@ import 'package:deligro_rider/models/rider_me.dart';
 import 'package:deligro_rider/state/prefs.dart';
 import 'package:deligro_rider/state/providers.dart';
 import 'package:deligro_rider/theme/app_theme.dart';
+import 'package:deligro_privacy/deligro_privacy.dart' show riderPrivacy;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -32,7 +33,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_geolocator.dart';
 
-const _prefKey = 'loc_disclosure_v1';
+const _prefKey = 'loc_disclosure_v2';
 
 class _Clock {
   DateTime now = DateTime(2026, 10, 21, 9);
@@ -49,7 +50,6 @@ class _Knobs {
 
   /// When set, posts wait for it (a slow connection).
   Completer<void>? hold;
-  int notificationAsks = 0;
   final gates = <LocationGate?>[];
 }
 
@@ -65,7 +65,6 @@ class _Rig {
   final _Knobs _k;
 
   int get offlineSignals => _k.offlineSignals;
-  int get notificationAsks => _k.notificationAsks;
   List<LocationGate?> get gates => _k.gates;
   set hold(Completer<void>? c) => _k.hold = c;
   set answer(_Answer a) => _k.answer = a;
@@ -101,7 +100,6 @@ class _Rig {
       onGate: knobs.gates.add,
       now: clock.call,
       heartbeatEvery: heartbeatEvery,
-      ensureNotificationPermission: () async => knobs.notificationAsks++,
     );
     addTearDown(service.stop);
     return _Rig._(prefs, geo, service, clock, posts, knobs);
@@ -162,10 +160,10 @@ void main() {
       expect(s.accuracy, LocationAccuracy.high);
       expect(s.distanceFilter, 0);
       final n = s.foregroundNotificationConfig!;
-      expect(n.notificationTitle, 'Deligro Rider is online');
+      expect(n.notificationTitle, 'Deligro Rider is using your location');
       expect(
         n.notificationText,
-        "Sharing your location with Deligro ops while you're online.",
+        "Deligro sees it while you're online. Your customer sees it during a delivery.",
       );
       expect(n.enableWakeLock, isTrue);
       expect(n.setOngoing, isTrue);
@@ -487,20 +485,6 @@ void main() {
   });
 
   group('prompts and the phone pace', () {
-    test('only a rider-driven start asks for the notification permission', () async {
-      final r = await _Rig.make();
-      await r.service.resume(activeDelivery: false); // silent
-      expect(r.notificationAsks, 0);
-      await r.service.stop();
-
-      await r.service.resume(activeDelivery: false, prompt: true);
-      expect(r.notificationAsks, 1);
-      await r.service.stop();
-
-      await r.service.start(activeDelivery: false);
-      expect(r.notificationAsks, 2);
-    });
-
     test('30 s idle on the phone, 10 s on a delivery, reopened on the switch', () async {
       final r = await _Rig.make();
       await r.service.start(activeDelivery: false);
@@ -1158,19 +1142,20 @@ void main() {
   });
 
   group('the disclosure screen', () {
-    testWidgets('says what, when, why, who and how to stop', (tester) async {
+    testWidgets("says what, when, why, who and how to stop, in the registry's words", (tester) async {
       await _pumpDisclosure(tester);
-      for (final t in [
-        'precise location',
-        'Only while you are online',
-        'offers near you',
-        'live tracking',
-        'Deligro ops',
-        'only while you carry their order',
-        'Switch off on Home',
-      ]) {
-        expect(find.textContaining(t), findsWidgets, reason: t);
+      final p = riderPrivacy.permission('rider_location_foreground');
+      for (final t in [p.title, p.collected, p.when, p.why, p.sent, p.kept, p.ifDenied, p.revoke]) {
+        expect(find.text(t), findsWidgets, reason: t);
       }
+      // Google Play's wording for location that goes on after the app is left.
+      expect(find.textContaining('even when the app is closed or not in use'), findsOneWidget);
+    });
+
+    test('new wording is shown again: the stored answer carries its version', () {
+      final version = riderPrivacy.permission('rider_location_foreground').version;
+      expect(locationDisclosureKey, endsWith('_v$version'));
+      expect(autoOnlineDisclosureKey, endsWith('_v$version'));
     });
 
     testWidgets('Settings opens it for reading', (tester) async {
@@ -1202,7 +1187,7 @@ void main() {
       );
       await _settle(tester);
       await _tap(tester, find.byKey(const Key('row-location')));
-      expect(find.textContaining('precise location'), findsWidgets);
+      expect(find.textContaining('even when the app is closed'), findsWidgets);
       expect(find.text('Not now'), findsNothing);
       await _tap(tester, find.text('Close'));
       expect(find.byKey(const Key('row-location')), findsOneWidget);

@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:deligro_privacy/deligro_privacy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
@@ -6,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../models/store.dart';
 import '../../state/menu.dart';
+import '../../state/privacy.dart';
 import '../../state/session.dart';
 import '../../state/store.dart';
 import '../../theme/app_theme.dart';
@@ -71,10 +73,11 @@ class _StoreEditFormState extends ConsumerState<_StoreEditForm> {
     setState(() => _locating = true);
     final messenger = ScaffoldMessenger.of(context);
     try {
-      var perm = await Geolocator.checkPermission();
-      if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
-      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
-        messenger.showSnackBar(SnackBar(content: Text('Allow location to pin the shop here.')));
+      final answer = await ref.read(permissionGateProvider).ask(context, 'restaurant_location');
+      if (answer != PermissionOutcome.granted) {
+        if (answer == PermissionOutcome.denied) {
+          messenger.showSnackBar(const SnackBar(content: Text('The shop keeps the pin it has now.')));
+        }
         return;
       }
       final pos = await Geolocator.getCurrentPosition(

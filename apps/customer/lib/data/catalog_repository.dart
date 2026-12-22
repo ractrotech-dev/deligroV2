@@ -177,6 +177,22 @@ class CatalogRepository {
     return row == null ? PlatformSettings.defaults : PlatformSettings.fromRow(row);
   }
 
+  /// The company's own documents, when an admin has published them (Admin → Settings). Null for
+  /// one that isn't there: nobody is asked to agree to a text that doesn't exist.
+  Future<({String? terms, String? privacy})> legalLinks() async {
+    String? https(Object? v) {
+      final uri = v is String ? Uri.tryParse(v.trim()) : null;
+      return uri != null && uri.scheme == 'https' && uri.host.isNotEmpty ? uri.toString() : null;
+    }
+
+    try {
+      final row = await _db.from('platform_settings').select('terms_url, privacy_policy_url').eq('id', true).maybeSingle();
+      return (terms: https(row?['terms_url']), privacy: https(row?['privacy_policy_url']));
+    } catch (_) {
+      return (terms: null, privacy: null);
+    }
+  }
+
   /// RLS only returns live, in-window campaigns.
   Future<List<PromoBanner>> banners(String placement) async {
     final rows = await _db

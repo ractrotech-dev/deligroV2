@@ -1,3 +1,4 @@
+import 'package:deligro_privacy/deligro_privacy.dart' show PermissionCard;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/api.dart';
 import '../../state/dashboard.dart';
+import '../../state/privacy.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/alert_bell.dart';
@@ -62,6 +64,11 @@ class HomeScreen extends ConsumerWidget {
                       const SizedBox(height: 12),
                       const ZonePickerChip(),
                       if (noZones) ...[const SizedBox(height: 12), const NoZonesNotice()],
+                      PermissionCard(
+                        gate: ref.watch(permissionGateProvider),
+                        id: 'manager_notifications',
+                        margin: const EdgeInsets.only(top: 12),
+                      ),
                     ],
                   ),
                 ),
