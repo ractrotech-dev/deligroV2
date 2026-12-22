@@ -4,7 +4,6 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Camera, ImagePlus, Loader2, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
-import { useT } from "@/components/providers/lang-provider";
 
 const ACCEPTED = ["image/jpeg", "image/png", "image/webp"];
 const MAX_DIM = 512; // avatars never render larger than this
@@ -32,7 +31,6 @@ export function ProfileAvatar({
   readOnly?: boolean;
 }>) {
   const router = useRouter();
-  const t = useT();
   const inputRef = useRef<HTMLInputElement>(null);
   const [sheet, setSheet] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -61,10 +59,7 @@ export function ProfileAvatar({
       const upload = await toSquareJpeg(file);
       if (!upload) {
         setError(
-          t(
-            "That image format isn't supported. Try a JPG or PNG.",
-            "यह फ़ोटो फ़ॉर्मेट नहीं चलता। जेपीजी या पीएनजी फ़ोटो चुनें।",
-          ),
+          "That image format isn't supported. Try a JPG or PNG.",
         );
         setPreview(null);
         return;
@@ -78,20 +73,11 @@ export function ProfileAvatar({
       if (!res.ok) {
         let message: string;
         if (data.error === "too_large") {
-          message = t(
-            "That photo is too large (5 MB max).",
-            "फ़ोटो बहुत बड़ी है (ज़्यादा से ज़्यादा 5 MB)।",
-          );
+          message = "That photo is too large (5 MB max).";
         } else if (data.error === "invalid_type") {
-          message = t(
-            "That image format isn't supported. Try a JPG or PNG.",
-            "यह फ़ोटो फ़ॉर्मेट नहीं चलता। जेपीजी या पीएनजी फ़ोटो चुनें।",
-          );
+          message = "That image format isn't supported. Try a JPG or PNG.";
         } else {
-          message = t(
-            "Could not upload the photo. Try again.",
-            "फ़ोटो अपलोड नहीं हो पाई। फिर कोशिश करें।",
-          );
+          message = "Could not upload the photo. Try again.";
         }
         setError(message);
         setPreview(null);
@@ -101,10 +87,7 @@ export function ProfileAvatar({
       router.refresh();
     } catch {
       setError(
-        t(
-          "Could not upload the photo. Try again.",
-          "फ़ोटो अपलोड नहीं हो पाई। फिर कोशिश करें।",
-        ),
+        "Could not upload the photo. Try again.",
       );
       setPreview(null);
     } finally {
@@ -121,10 +104,7 @@ export function ProfileAvatar({
       const res = await fetch("/api/profile/avatar", { method: "DELETE" });
       if (!res.ok) {
         setError(
-          t(
-            "Could not remove the photo. Try again.",
-            "फ़ोटो हटाई नहीं जा सकी। फिर कोशिश करें।",
-          ),
+          "Could not remove the photo. Try again.",
         );
         return;
       }
@@ -132,10 +112,7 @@ export function ProfileAvatar({
       router.refresh();
     } catch {
       setError(
-        t(
-          "Could not remove the photo. Try again.",
-          "फ़ोटो हटाई नहीं जा सकी। फिर कोशिश करें।",
-        ),
+        "Could not remove the photo. Try again.",
       );
     } finally {
       setBusy(false);
@@ -154,11 +131,8 @@ export function ProfileAvatar({
         disabled={busy || readOnly}
         aria-label={
           avatarUrl
-            ? t(
-                "Change or remove profile photo",
-                "प्रोफ़ाइल फ़ोटो बदलें या हटाएं",
-              )
-            : t("Add a profile photo", "प्रोफ़ाइल फ़ोटो लगाएं")
+            ? "Change or remove profile photo"
+            : "Add a profile photo"
         }
         className="press relative shrink-0 rounded-full"
       >
@@ -204,7 +178,7 @@ export function ProfileAvatar({
         <div className="fixed inset-0 z-50">
           <button
             type="button"
-            aria-label={t("Close", "बंद करें")}
+            aria-label="Close"
             onClick={() => setSheet(false)}
             className="absolute inset-0 bg-ink/40"
           />
@@ -215,7 +189,7 @@ export function ProfileAvatar({
           >
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-heading">
-                {t("Profile photo", "प्रोफ़ाइल फ़ोटो")}
+                Profile photo
               </h2>
               <button
                 type="button"
@@ -233,7 +207,7 @@ export function ProfileAvatar({
               >
                 <ImagePlus className="size-5 shrink-0 text-ink" />
                 <span className="flex-1 text-[15px] font-medium">
-                  {t("Choose a new photo", "नई फ़ोटो चुनें")}
+                  Choose a new photo
                 </span>
               </button>
               <button
@@ -243,7 +217,7 @@ export function ProfileAvatar({
               >
                 <Trash2 className="size-5 shrink-0" />
                 <span className="flex-1 text-[15px] font-medium">
-                  {t("Remove photo", "फ़ोटो हटाएं")}
+                  Remove photo
                 </span>
               </button>
             </div>

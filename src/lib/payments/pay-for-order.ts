@@ -1,4 +1,3 @@
-import type { T } from "@/lib/i18n/lang";
 import { openRazorpayCheckout, RazorpayDismissedError } from "@/lib/payments/razorpay-checkout";
 
 /**
@@ -19,9 +18,8 @@ export type PayOutcome =
 
 export async function payForOrder(
   orderId: string,
-  opts: { t: T; payeeName: string },
+  opts: { payeeName: string },
 ): Promise<PayOutcome> {
-  const { t } = opts;
   const openRes = await fetch("/api/payments/razorpay/order", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -40,29 +38,20 @@ export async function payForOrder(
       return {
         ok: false,
         reason: "unavailable",
-        message: t(
-          "Online payment isn't available right now. Your order is saved and unpaid.",
-          "अभी ऑनलाइन भुगतान उपलब्ध नहीं है। आपका ऑर्डर सेव है, पर भुगतान बाकी है।",
-        ),
+        message: "Online payment isn't available right now. Your order is saved and unpaid.",
       };
     }
     if (handoff.error === "already_settled" || handoff.error === "order_cancelled" || handoff.error === "not_an_online_order") {
       return {
         ok: false,
         reason: "not_payable",
-        message: t(
-          "This order doesn't need paying now. Refresh to see its latest state.",
-          "इस ऑर्डर का अभी भुगतान नहीं करना है। ताज़ा स्थिति के लिए पेज रीफ़्रेश करें।",
-        ),
+        message: "This order doesn't need paying now. Refresh to see its latest state.",
       };
     }
     return {
       ok: false,
       reason: "start_failed",
-      message: t(
-        "Couldn't start the payment. Your order is saved; try Pay again in a moment.",
-        "भुगतान शुरू नहीं हो पाया। आपका ऑर्डर सेव है; थोड़ी देर में ‘फिर से भुगतान करें’ दबाएं।",
-      ),
+      message: "Couldn't start the payment. Your order is saved; try Pay again in a moment.",
     };
   }
 
@@ -74,25 +63,19 @@ export async function payForOrder(
       amountPaise: handoff.amountPaise ?? 0,
       currency: handoff.currency ?? "INR",
       name: opts.payeeName,
-      description: t(`Order ${orderId.slice(0, 8)}`, `ऑर्डर ${orderId.slice(0, 8)}`),
+      description: `Order ${orderId.slice(0, 8)}`,
     });
   } catch (err) {
     return err instanceof RazorpayDismissedError
       ? {
           ok: false,
           reason: "dismissed",
-          message: t(
-            "Payment cancelled. Your order is saved and unpaid; tap Pay again on the order to finish.",
-            "भुगतान रद्द हो गया। आपका ऑर्डर सेव है, पर भुगतान बाकी है; पूरा करने के लिए ऑर्डर पर ‘फिर से भुगतान करें’ दबाएं।",
-          ),
+          message: "Payment cancelled. Your order is saved and unpaid; tap Pay again on the order to finish.",
         }
       : {
           ok: false,
           reason: "failed",
-          message: t(
-            "The payment didn't go through. Your order is saved; tap Pay again on the order to retry.",
-            "भुगतान नहीं हो पाया। आपका ऑर्डर सेव है; फिर कोशिश करने के लिए ऑर्डर पर ‘फिर से भुगतान करें’ दबाएं।",
-          ),
+          message: "The payment didn't go through. Your order is saved; tap Pay again on the order to retry.",
         };
   }
 
@@ -112,10 +95,7 @@ export async function payForOrder(
     return {
       ok: false,
       reason: "unconfirmed",
-      message: t(
-        "We couldn't confirm the payment yet. If you were charged, your order will update shortly.",
-        "भुगतान अभी पक्का नहीं हो पाया। अगर पैसे कट गए हैं, तो आपका ऑर्डर जल्द अपडेट हो जाएगा।",
-      ),
+      message: "We couldn't confirm the payment yet. If you were charged, your order will update shortly.",
     };
   }
   return { ok: true };

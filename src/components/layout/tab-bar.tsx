@@ -4,8 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Home, ShoppingBag, Search, ReceiptText, User } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
-import { useLang } from "@/components/providers/lang-provider";
-import { pick, type Bi } from "@/lib/i18n/lang";
 
 /**
  * Each tab owns a colour, matching the admin nav's treatment. `text`/`chip`/`bar`
@@ -27,42 +25,42 @@ const COLORS = {
 
 const TABS: {
   href: string;
-  label: Bi;
+  label: string;
   icon: typeof Home;
   match: (p: string) => boolean;
   color: TabColor;
 }[] = [
   {
     href: "/",
-    label: { en: "Home", hi: "होम" },
+    label: "Home",
     icon: Home,
     match: (p: string) => p === "/",
     color: COLORS.accent,
   },
   {
     href: "/stores",
-    label: { en: "Stores", hi: "दुकानें" },
+    label: "Stores",
     icon: ShoppingBag,
     match: (p: string) => p.startsWith("/stores"),
     color: COLORS.green,
   },
   {
     href: "/search",
-    label: { en: "Search", hi: "खोजें" },
+    label: "Search",
     icon: Search,
     match: (p: string) => p.startsWith("/search"),
     color: COLORS.blue,
   },
   {
     href: "/orders",
-    label: { en: "Orders", hi: "ऑर्डर" },
+    label: "Orders",
     icon: ReceiptText,
     match: (p: string) => p.startsWith("/orders"),
     color: COLORS.violet,
   },
   {
     href: "/profile",
-    label: { en: "Profile", hi: "प्रोफ़ाइल" },
+    label: "Profile",
     icon: User,
     match: (p: string) => p.startsWith("/profile"),
     color: COLORS.deal,
@@ -73,14 +71,13 @@ const HIDDEN_ON = new Set(["/checkout"]);
 
 export function TabBar() {
   const pathname = usePathname();
-  const { lang, t } = useLang();
 
   if (HIDDEN_ON.has(pathname)) return null;
 
   return (
     <nav
       className="tab-bar-shell absolute inset-x-0 bottom-0 z-30 flex items-stretch justify-around px-1 pb-[env(safe-area-inset-bottom)]"
-      aria-label={t("Primary", "मुख्य मेन्यू")}
+      aria-label="Primary"
     >
       {TABS.map((tab) => {
         const active = tab.match(pathname);
@@ -118,7 +115,7 @@ export function TabBar() {
                 strokeWidth={active ? 2.4 : 2}
               />
             </span>
-            {pick(lang, tab.label)}
+            {tab.label}
           </Link>
         );
       })}

@@ -241,7 +241,7 @@ export function RiderAlert({
   if (!supported) return null;
 
   // One compact row: status dot-icon, a two-line label, one small action.
-  // This was a full-width red panel with a paragraph of bilingual copy and a
+  // This was a full-width red panel with a paragraph of copy and a
   // button as wide as the screen — the loudest thing on the page for what is a
   // single on/off setting. The red is now confined to the icon.
   let title = "Alerts off";

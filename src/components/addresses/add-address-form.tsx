@@ -6,14 +6,12 @@ import { MapPicker } from "@/components/location/map-picker";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils/cn";
 import type { AddressInput } from "@/hooks/use-saved-addresses";
-import { useLang } from "@/components/providers/lang-provider";
-import { pick, type Bi } from "@/lib/i18n/lang";
 
 // `value` is what gets saved (and what operators read); `text` is the chip.
-const LABELS: { value: string; text: Bi }[] = [
-  { value: "Home", text: { en: "Home", hi: "घर" } },
-  { value: "Work", text: { en: "Work", hi: "काम" } },
-  { value: "Other", text: { en: "Other", hi: "अन्य" } },
+const LABELS: { value: string; text: string }[] = [
+  { value: "Home", text: "Home" },
+  { value: "Work", text: "Work" },
+  { value: "Other", text: "Other" },
 ];
 
 export function AddAddressForm({
@@ -25,7 +23,6 @@ export function AddAddressForm({
   onCancel?: () => void;
   compact?: boolean;
 }>) {
-  const { lang, t } = useLang();
   const [label, setLabel] = useState<string>("Home");
   const [line, setLine] = useState("");
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(
@@ -36,7 +33,7 @@ export function AddAddressForm({
 
   async function handleSubmit() {
     if (line.trim().length < 6) {
-      setError(t("Enter a complete street address.", "पूरा पता लिखें।"));
+      setError("Enter a complete street address.");
       return;
     }
     setError(null);
@@ -50,10 +47,7 @@ export function AddAddressForm({
       });
     } catch {
       setError(
-        t(
-          "Could not save address. Try again.",
-          "पता सेव नहीं हो पाया। फिर से कोशिश करें।",
-        ),
+        "Could not save address. Try again.",
       );
     } finally {
       setBusy(false);
@@ -84,7 +78,7 @@ export function AddAddressForm({
                 : "border-line text-muted",
             )}
           >
-            {pick(lang, l.text)}
+            {l.text}
           </button>
         ))}
       </div>
@@ -93,10 +87,7 @@ export function AddAddressForm({
         value={line}
         onChange={(e) => setLine(e.target.value)}
         rows={2}
-        placeholder={t(
-          "Flat / house no, street, area, city, pincode",
-          "मकान नंबर, गली, मोहल्ला, शहर, पिनकोड",
-        )}
+        placeholder="Flat / house no, street, area, city, pincode"
         className="w-full resize-none rounded-xl bg-surface-2 px-3.5 py-3 text-[15px] outline-none placeholder:text-muted focus:ring-2 focus:ring-accent/30"
       />
 
@@ -111,7 +102,7 @@ export function AddAddressForm({
           {busy ? (
             <Loader2 className="size-4 animate-spin" />
           ) : (
-            t("Save address", "पता सेव करें")
+            "Save address"
           )}
         </Button>
         {onCancel ? (
@@ -120,7 +111,7 @@ export function AddAddressForm({
             onClick={onCancel}
             className="press px-3 text-sm font-semibold text-muted"
           >
-            {t("Cancel", "रद्द करें")}
+            Cancel
           </button>
         ) : null}
       </div>

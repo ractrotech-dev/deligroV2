@@ -4,7 +4,6 @@ import { TriangleAlert } from "lucide-react";
 import { useReorderReview } from "@/stores/reorder-review-store";
 import { useUI } from "@/stores/ui-store";
 import { formatINR } from "@/lib/utils/format";
-import { useT } from "@/components/providers/lang-provider";
 
 /**
  * "A few things changed since you last ordered this." Mounted once at
@@ -16,7 +15,6 @@ export function ReorderReviewDialog() {
   const confirm = useReorderReview((s) => s.confirm);
   const cancel = useReorderReview((s) => s.cancel);
   const openCart = useUI((s) => s.openCart);
-  const t = useT();
 
   if (!pending) return null;
 
@@ -31,7 +29,7 @@ export function ReorderReviewDialog() {
       className="absolute inset-0 z-[60]"
     >
       <button
-        aria-label={t("Cancel", "रद्द करें")}
+        aria-label="Cancel"
         onClick={cancel}
         className="animate-fade-in absolute inset-0 bg-ink/40"
       />
@@ -45,32 +43,26 @@ export function ReorderReviewDialog() {
             id="reorder-review-title"
             className="mt-3 text-[19px] font-extrabold leading-tight tracking-tight"
           >
-            {t("A few things changed", "कुछ चीज़ें बदल गई हैं")}
+            A few things changed
           </h2>
 
           <div className="mx-auto mt-2 max-w-[19rem] space-y-1.5 text-left text-sm leading-relaxed text-muted">
             {removed.map((name) => (
               <p key={`removed-${name}`}>
                 <span className="font-semibold text-ink">{name}</span>
-                {t(
-                  " isn't available right now — left out of your basket.",
-                  " अभी उपलब्ध नहीं है — इसे टोकरी में नहीं जोड़ा गया।",
-                )}
+                {" isn't available right now — left out of your basket."}
               </p>
             ))}
             {rechoose.map((name) => (
               <p key={`rechoose-${name}`}>
                 <span className="font-semibold text-ink">{name}</span>
-                {t(
-                  " was customised — add it again from the menu to pick its size and add-ons.",
-                  " आपकी पसंद से बना था — साइज़ और ऐड-ऑन चुनने के लिए मेन्यू से फिर जोड़ें।",
-                )}
+                {" was customised — add it again from the menu to pick its size and add-ons."}
               </p>
             ))}
             {repriced.map((r) => (
               <p key={`repriced-${r.name}`}>
                 <span className="font-semibold text-ink">{r.name}</span>
-                {t(" is now ", " अब ")}
+                {" is now "}
                 {formatINR(r.newPrice)}{" "}
                 <span className="line-through">{formatINR(r.oldPrice)}</span>
               </p>
@@ -83,7 +75,7 @@ export function ReorderReviewDialog() {
               onClick={cancel}
               className="press h-12 flex-1 rounded-full border border-line bg-surface text-[15px] font-bold text-ink"
             >
-              {t("Cancel", "रद्द करें")}
+              Cancel
             </button>
             <button
               type="button"
@@ -95,8 +87,8 @@ export function ReorderReviewDialog() {
               className="press h-12 flex-1 rounded-full bg-accent text-[15px] font-bold text-[var(--on-accent)] shadow-[var(--glow-accent)] disabled:cursor-not-allowed disabled:opacity-40"
             >
               {nothingLeft
-                ? t("Nothing left to order", "ऑर्डर करने को कुछ नहीं बचा")
-                : t("Continue", "आगे बढ़ें")}
+                ? "Nothing left to order"
+                : "Continue"}
             </button>
           </div>
         </div>

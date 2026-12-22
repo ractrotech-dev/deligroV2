@@ -24,12 +24,8 @@ import { ProfileAccountRows } from "@/components/profile/profile-account-rows";
 import { ProfileAvatar } from "@/components/profile/profile-avatar";
 import { SurfaceRows } from "@/components/shared/surface-switch";
 import { operatorSurfaces, surfacesForRole } from "@/lib/auth/surfaces";
-// Hindi is off for now — see HINDI_ENABLED in lib/i18n/lang.ts.
-// import { LanguageSwitch } from "@/components/shared/language-switch";
-import { getLang } from "@/lib/i18n/server";
 import { customerFeatures } from "@/lib/features/guards.server";
 import { readWalletBalance } from "@/lib/data-access/wallet";
-import { pick, translator, type Bi } from "@/lib/i18n/lang";
 
 // Per-request: reads the auth cookie to show the signed-in user's own data.
 export const dynamic = "force-dynamic";
@@ -47,25 +43,25 @@ type IconTone = keyof typeof ICON_TONE;
 
 const OTHER: {
   icon: typeof MapPin;
-  label: Bi;
+  label: string;
   href: string;
   tone: IconTone;
 }[] = [
   {
     icon: MapPin,
-    label: { en: "Saved addresses", hi: "सेव पते" },
+    label: "Saved addresses",
     href: "/profile/addresses",
     tone: "blue",
   },
   {
     icon: Bell,
-    label: { en: "Notifications", hi: "सूचनाएं" },
+    label: "Notifications",
     href: "/profile/notifications",
     tone: "accent",
   },
   {
     icon: CircleHelp,
-    label: { en: "Help & support", hi: "मदद और सहायता" },
+    label: "Help & support",
     href: "/profile/help",
     tone: "green",
   },
@@ -74,13 +70,13 @@ const OTHER: {
   // support FAQ, which says nothing about either privacy or security.
   {
     icon: ShieldCheck,
-    label: { en: "Privacy & security", hi: "गोपनीयता और सुरक्षा" },
+    label: "Privacy & security",
     href: "/profile/privacy",
     tone: "violet",
   },
   {
     icon: Info,
-    label: { en: "About Deligro", hi: "Deligro के बारे में" },
+    label: "About Deligro",
     href: "/profile/about",
     tone: "blue",
   },
@@ -97,8 +93,6 @@ export default async function ProfilePage() {
   const walletBalance = isSupabaseConfigured
     ? Math.floor(await readWalletBalance(user.id).catch(() => 0))
     : 0;
-  const lang = await getLang();
-  const t = translator(lang);
   // Admin → App features: what this person has no row for here.
   const features = await customerFeatures();
 
@@ -128,20 +122,17 @@ export default async function ProfilePage() {
           </span>
           <div>
             <h2 className="text-lg font-extrabold">
-              {t("You're not signed in", "आपने साइन इन नहीं किया है")}
+              {"You're not signed in"}
             </h2>
             <p className="mt-1 text-sm text-muted">
-              {t(
-                "Sign in to see your orders, saved addresses, and profile.",
-                "अपने ऑर्डर, सेव पते और प्रोफ़ाइल देखने के लिए साइन इन करें।",
-              )}
+              Sign in to see your orders, saved addresses, and profile.
             </p>
           </div>
           <Link
             href="/login?next=/profile"
             className="press mt-1 flex items-center justify-center gap-2 rounded-full bg-accent px-6 py-3 text-sm font-bold text-[var(--on-accent)] shadow-[var(--glow-accent)]"
           >
-            <LogIn className="size-4" /> {t("Sign in", "साइन इन करें")}
+            <LogIn className="size-4" /> Sign in
           </Link>
         </section>
       </div>
@@ -161,7 +152,7 @@ export default async function ProfilePage() {
   return (
     <div className="px-4 pb-4 pt-5">
       <h1 className="text-[24px] font-extrabold leading-tight tracking-tight">
-        {t("Account", "खाता")}
+        Account
       </h1>
 
       <div className="mt-4 flex items-center gap-4">
@@ -175,20 +166,20 @@ export default async function ProfilePage() {
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <p className="truncate text-[17px] font-extrabold leading-tight">
-              {t(`Hello, ${firstName}`, `नमस्ते, ${firstName}`)}
+              {`Hello, ${firstName}`}
             </p>
             {summary.isDeveloper ? (
               <span
                 className="inline-flex shrink-0 items-center gap-1 rounded-full bg-pop px-2 py-0.5 text-[12px] font-bold text-pop-ink"
               >
                 <Code2 className="size-3" />
-                {t("Developer", "डेवलपर")}
+                Developer
               </span>
             ) : null}
           </div>
           <p className="mt-1 truncate text-[13px] font-medium text-muted">
             {summary.phone ??
-              t("Add a phone number below", "नीचे फ़ोन नंबर जोड़ें")}
+              "Add a phone number below"}
           </p>
         </div>
       </div>
@@ -198,7 +189,7 @@ export default async function ProfilePage() {
           sits above the shopping rows rather than at the bottom of "Other". */}
       {consoles.length ? (
         <>
-          <SectionHead title={t("Switch app", "ऐप बदलें")} />
+          <SectionHead title="Switch app" />
           <SurfaceRows surfaces={consoles} />
         </>
       ) : null}
@@ -206,7 +197,7 @@ export default async function ProfilePage() {
       {/* Favourites */}
       {features["customer.favorites"] ? (
       <>
-      <SectionHead title={t("Favourites", "पसंदीदा")} />
+      <SectionHead title="Favourites" />
       <Link
         href="/profile/favorites"
         className="press flex items-center gap-4 rounded-2xl border border-line bg-surface p-4"
@@ -214,22 +205,13 @@ export default async function ProfilePage() {
         <div className="min-w-0 flex-1">
           <p className="text-[15px] font-bold">
             {summary.favorites
-              ? t(
-                  `${summary.favorites} ${favouritesNoun} saved`,
-                  `${summary.favorites} रेस्टोरेंट सेव किए`,
-                )
-              : t("No favourites added", "कोई पसंदीदा नहीं जोड़ा")}
+              ? `${summary.favorites} ${favouritesNoun} saved`
+              : "No favourites added"}
           </p>
           <p className="mt-0.5 text-sm text-muted">
             {summary.favorites
-              ? t(
-                  "Tap to view all your saved restaurants.",
-                  "अपने सभी सेव किए रेस्टोरेंट देखने के लिए दबाएं।",
-                )
-              : t(
-                  "Save all your favourites in one place using the heart icon.",
-                  "दिल वाले आइकन से अपने पसंदीदा एक जगह सेव करें।",
-                )}
+              ? "Tap to view all your saved restaurants."
+              : "Save all your favourites in one place using the heart icon."}
           </p>
         </div>
         <span className="grid size-12 shrink-0 place-items-center rounded-full bg-deal-soft text-deal">
@@ -243,17 +225,17 @@ export default async function ProfilePage() {
       {/* The wallet: balance and history on their own screen. */}
       {features["customer.wallet"] ? (
         <>
-      <SectionHead title={t("Wallet", "वॉलेट")} />
+      <SectionHead title="Wallet" />
       <Link
         href="/profile/wallet"
         className="press flex items-center gap-4 rounded-2xl border border-line bg-surface p-4"
       >
         <div className="min-w-0 flex-1">
           <p className="text-[15px] font-bold">
-            {t(`${walletBalance} points`, `${walletBalance} पॉइंट`)}
+            {`${walletBalance} points`}
           </p>
           <p className="mt-0.5 text-[13px] text-muted">
-            {t("Change from cash orders. 1 point = ₹1.", "नकद ऑर्डर के बचे पैसे। 1 पॉइंट = ₹1।")}
+            Change from cash orders. 1 point = ₹1.
           </p>
         </div>
         <ChevronRight className="size-5 shrink-0 text-muted" />
@@ -264,42 +246,34 @@ export default async function ProfilePage() {
       {/* Payment. "Edit" and "Change" used to sit here as affordances for a
           picker that doesn't exist — Cash on Delivery is the only method, so the
           row states it rather than inviting a tap that does nothing. */}
-      <SectionHead title={t("Payment", "भुगतान")} />
+      <SectionHead title="Payment" />
       <div className="flex items-center gap-3 border-b border-line pb-4">
         <span className="grid size-9 place-items-center rounded-lg bg-green/12 text-green">
           <Wallet className="size-[18px]" />
         </span>
         <span className="flex-1 text-[15px] font-semibold">
-          {t("Cash on Delivery", "डिलीवरी पर नकद")}
+          Cash on Delivery
         </span>
         <span className="text-sm text-muted">
-          {t("Only method for now", "अभी यही तरीका है")}
+          Only method for now
         </span>
       </div>
 
       {/* Profile */}
-      <SectionHead title={t("Profile", "प्रोफ़ाइल")} />
+      <SectionHead title="Profile" />
       <div className="relative">
         <ProfileAccountRows summary={summary} readOnly={!features["customer.profile_edit"]} />
       </div>
       <p className="mt-3 text-xs text-muted">
-        {t(
-          `Member since ${summary.memberSince} · ${summary.orders} ${summary.orders === 1 ? "order" : "orders"}`,
-          `${summary.memberSince} से सदस्य · ${summary.orders} ऑर्डर`,
-        )}
+        {`Member since ${summary.memberSince} · ${summary.orders} ${summary.orders === 1 ? "order" : "orders"}`}
       </p>
 
       {/* Theme */}
-      {/* Hindi is off for now — see HINDI_ENABLED in lib/i18n/lang.ts.
-      <SectionHead title={t("Language", "भाषा")} />
-      <LanguageSwitch />
-      */}
-
-      <SectionHead title={t("Theme", "थीम")} />
+      <SectionHead title="Theme" />
       <AppearanceRow />
 
       {/* Other */}
-      <SectionHead title={t("Other", "अन्य")} />
+      <SectionHead title="Other" />
       <div className="divide-y divide-line">
         {OTHER.filter((item) => item.href !== "/profile/addresses" || features["customer.saved_addresses"]).map((item) => {
           const Icon = item.icon;
@@ -315,7 +289,7 @@ export default async function ProfilePage() {
                 <Icon className="size-[18px]" />
               </span>
               <span className="flex-1 text-[15px] font-medium">
-                {pick(lang, item.label)}
+                {item.label}
               </span>
               <ChevronRight className="size-5 shrink-0 text-muted" />
             </Link>
@@ -331,7 +305,7 @@ export default async function ProfilePage() {
             <Code2 className="size-[18px]" />
           </span>
           <span className="flex-1 text-[15px] font-medium">
-            {t("Contact developers", "डेवलपर से संपर्क करें")}
+            Contact developers
           </span>
           <ChevronRight className="size-5 shrink-0 text-muted" />
         </a>
@@ -343,7 +317,7 @@ export default async function ProfilePage() {
           type="submit"
           className="press flex w-full items-center justify-center gap-2 rounded-full border border-line bg-surface py-3.5 text-sm font-bold text-deal"
         >
-          <LogOut className="size-4" /> {t("Sign out", "लॉग आउट")}
+          <LogOut className="size-4" /> Sign out
         </button>
       </form>
 

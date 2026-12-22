@@ -54,12 +54,10 @@ import { DEFAULT_CENTER } from "@/lib/maps/config";
 // phone call end up disagreeing about what counts as a dialable number.
 import { callablePhone } from "@/lib/utils/phone";
 import { cn } from "@/lib/utils/cn";
-import type { T } from "@/lib/i18n/lang";
-import { useLang } from "@/components/providers/lang-provider";
 
 /** "1 minute" / "12 minutes" — the lateness line reads as a sentence. */
-function minutesLabel(n: number, t: T): string {
-  return t(`${n} minute${n === 1 ? "" : "s"}`, `${n} मिनट`);
+function minutesLabel(n: number ): string {
+  return `${n} minute${n === 1 ? "" : "s"}`;
 }
 
 /**
@@ -71,22 +69,22 @@ function minutesLabel(n: number, t: T): string {
  * online payment had failed that the bill was settled the moment it was marked
  * delivered.
  */
-function totalLabel(order: UiOrder, delivered: boolean, t: T): string {
+function totalLabel(order: UiOrder, delivered: boolean ): string {
   // With points on it, the figure beside this is the bill, and the rows below say how
   // it was paid. "Total paid (Cash)" would claim cash that nobody handed over.
-  if ((order.pointsUsed ?? 0) > 0) return t("Bill total", "बिल का कुल");
+  if ((order.pointsUsed ?? 0) > 0) return "Bill total";
   if (order.paymentStatus === "refunded")
-    return t("Total refunded", "कुल रकम वापस की गई");
-  if (isOrderPaid(order)) return t("Total paid", "कुल भुगतान हो गया");
+    return "Total refunded";
+  if (isOrderPaid(order)) return "Total paid";
   // Online and not marked paid means the money has not landed, whatever the
   // delivery state claims — only a verified signature moves `payment_status`.
   if (order.paymentMethod === "online")
-    return t("Total (online, unpaid)", "कुल (ऑनलाइन, भुगतान बाकी)");
+    return "Total (online, unpaid)";
   // Cash, or a database before 0025 where cash was the only option. Handed over
   // at the door, so it is owed until the order is delivered and settled after.
   return delivered
-    ? t("Total paid (Cash)", "कुल भुगतान हो गया (नकद)")
-    : t("Total (Cash)", "कुल (नकद)");
+    ? "Total paid (Cash)"
+    : "Total (Cash)";
 }
 
 /**
@@ -160,36 +158,32 @@ function trackingHeadline(
     minutesRemaining: number | null;
     etaMinutes?: number;
   },
-  t: T,
 ): { headlineCaption: string; headline: string } {
   let headlineCaption: string;
   let headline: string;
   if (delivered) {
-    headlineCaption = t("Your order was delivered", "आपका ऑर्डर डिलीवर हो गया");
-    headline = t("Delivered", "डिलीवर हो गया");
+    headlineCaption = "Your order was delivered";
+    headline = "Delivered";
   } else if (cancelled) {
-    headlineCaption = t("This order was cancelled", "यह ऑर्डर कैंसिल हो गया");
-    headline = t("Cancelled", "कैंसिल हो गया");
+    headlineCaption = "This order was cancelled";
+    headline = "Cancelled";
   } else if (riderArrived) {
-    headlineCaption = t("Have your delivery code ready", "अपना डिलीवरी कोड तैयार रखें");
-    headline = t("Your rider has arrived", "आपका राइडर पहुँच गया है");
+    headlineCaption = "Have your delivery code ready";
+    headline = "Your rider has arrived";
   } else if (estimateUnmeasured) {
-    headlineCaption = t("Delivery time", "डिलीवरी का समय");
-    headline = t("Not available", "पता नहीं");
+    headlineCaption = "Delivery time";
+    headline = "Not available";
   } else {
-    headlineCaption = t(
-      "Estimated time of delivery",
-      "डिलीवरी का अनुमानित समय",
-    );
+    headlineCaption = "Estimated time of delivery";
     if (minutesRemaining !== null) {
       headline =
         minutesRemaining > 0
-          ? t(`${minutesRemaining} min`, `${minutesRemaining} मिनट`)
-          : t("Arriving now", "बस पहुँच रहा है");
+          ? `${minutesRemaining} min`
+          : "Arriving now";
     } else if (etaMinutes) {
-      headline = t(`~${etaMinutes} min`, `~${etaMinutes} मिनट`);
+      headline = `~${etaMinutes} min`;
     } else {
-      headline = t("Arriving", "आ रहा है");
+      headline = "Arriving";
     }
   }
   return { headlineCaption, headline };
@@ -213,7 +207,6 @@ export function TrackingView({
   initialEta?: OrderEta | null;
 }>) {
   const router = useRouter();
-  const { lang, t } = useLang();
   const params = useSearchParams();
   const justPlaced = params.get("placed") === "1";
   const [toast, setToast] = useState(justPlaced);
@@ -245,14 +238,11 @@ export function TrackingView({
   // Only while the order is still on the way: the flag outlives the status
   // by up to one poll, and "arrived" over a delivered order would be stale.
   const riderArrived = isUuid && live.riderArrived && displayStatus === "ON_THE_WAY";
-  const steps = trackingSteps(
-    {
+  const steps = trackingSteps({
       restaurantName: order.restaurantName,
       riderName: displayRider?.name,
       riderArrived,
-    },
-    lang,
-  );
+    });
   const current = statusIndex(displayStatus);
   const delivered = displayStatus === "DELIVERED";
   const cancelled = displayStatus === "CANCELLED";
@@ -320,27 +310,18 @@ export function TrackingView({
         if (data.error === "too_late") {
           // The server is what counts: say so, and let the next poll end the countdown.
           setCancelMsg(
-            t(
-              "Too late to cancel. Your order will be delivered.",
-              "अब कैंसिल नहीं हो सकता। आपका ऑर्डर डिलीवर किया जाएगा।",
-            ),
+            "Too late to cancel. Your order will be delivered.",
           );
           await live.refresh();
         } else {
           setCancelMsg(
-            t(
-              "Could not cancel. Try again.",
-              "कैंसिल नहीं हो पाया। फिर कोशिश करें।",
-            ),
+            "Could not cancel. Try again.",
           );
         }
       }
     } catch {
       setCancelMsg(
-        t(
-          "Could not cancel. Try again.",
-          "कैंसिल नहीं हो पाया। फिर कोशिश करें।",
-        ),
+        "Could not cancel. Try again.",
       );
     } finally {
       setCancelBusy(false);
@@ -414,10 +395,7 @@ export function TrackingView({
   // the sheet out from under the customer.
   const initialSnap = delivered || cancelled ? 0 : SHEET_DEFAULT_SNAP;
 
-  const { headlineCaption, headline } = trackingHeadline(
-    { delivered, cancelled, riderArrived, estimateUnmeasured, minutesRemaining, etaMinutes: order.etaMinutes },
-    t,
-  );
+  const { headlineCaption, headline } = trackingHeadline({ delivered, cancelled, riderArrived, estimateUnmeasured, minutesRemaining, etaMinutes: order.etaMinutes });
 
   return (
     /*
@@ -441,16 +419,13 @@ export function TrackingView({
             <Check className="size-4" strokeWidth={3} />
           </span>
           <span className="text-sm font-bold">
-            {t("Order placed", "ऑर्डर हो गया")}
+            Order placed
           </span>
         </div>
       ) : null}
 
       <PageHeader
-        title={t(
-          `Order ${shortOrderId(order.id)}`,
-          `ऑर्डर ${shortOrderId(order.id)}`,
-        )}
+        title={`Order ${shortOrderId(order.id)}`}
         subtitle={order.restaurantName}
         className="shrink-0"
       />
@@ -598,33 +573,23 @@ export function TrackingView({
 }
 
 function StaleNotice({ health }: Readonly<{ health: TrackingHealth }>) {
-  const { t } = useLang();
   return health.stale ? (
     <p className="flex items-start gap-2 rounded-2xl border border-deal/30 bg-deal-soft px-3 py-2.5 text-xs font-medium leading-relaxed text-deal">
       <WifiOff className="mt-0.5 size-3.5 shrink-0" />
       <span>
         {health.unauthorized ? (
           <>
-            {t(
-              "You've been signed out, so this has stopped updating.",
-              "आप लॉग आउट हो गए हैं, इसलिए अपडेट रुक गए हैं।",
-            )}{" "}
+            {"You've been signed out, so this has stopped updating."}{" "}
             <Link href="/login" className="underline">
-              {t("Sign in", "लॉग इन करें")}
+              Sign in
             </Link>{" "}
-            {t("to see live progress.", "ताकि लाइव जानकारी दिखे।")}
+            {"to see live progress."}
           </>
         ) : (
           <>
             {health.ageMs !== null
-              ? t(
-                  `Not updating right now — showing the last status we received, about ${Math.max(1, Math.round(health.ageMs / 60000))} min ago. We'll reconnect automatically.`,
-                  `अभी अपडेट नहीं हो रहा — लगभग ${Math.max(1, Math.round(health.ageMs / 60000))} मिनट पहले मिली आखिरी जानकारी दिखा रहे हैं। हम अपने आप फिर से जुड़ जाएँगे।`,
-                )
-              : t(
-                  "Not updating right now — showing the last status we received. We'll reconnect automatically.",
-                  "अभी अपडेट नहीं हो रहा — आखिरी मिली जानकारी दिखा रहे हैं। हम अपने आप फिर से जुड़ जाएँगे।",
-                )}
+              ? `Not updating right now — showing the last status we received, about ${Math.max(1, Math.round(health.ageMs / 60000))} min ago. We'll reconnect automatically.`
+              : "Not updating right now — showing the last status we received. We'll reconnect automatically."}
           </>
         )}
       </span>
@@ -650,7 +615,6 @@ function EtaHeadline({
   estimateUnmeasured: boolean;
   order: UiOrder;
 }>) {
-  const { t } = useLang();
   return (
     <div className="text-center">
       <p className="text-sm text-muted">{headlineCaption}</p>
@@ -672,14 +636,8 @@ function EtaHeadline({
       {roadRoute && !delivered && !cancelled ? (
         <p className="text-xs font-medium text-muted">
           {roadRoute.km < 1
-            ? t(
-                `${Math.round(roadRoute.km * 1000)} m by road`,
-                `सड़क से ${Math.round(roadRoute.km * 1000)} मीटर`,
-              )
-            : t(
-                `${roadRoute.km.toFixed(1)} km by road`,
-                `सड़क से ${roadRoute.km.toFixed(1)} किमी`,
-              )}
+            ? `${Math.round(roadRoute.km * 1000)} m by road`
+            : `${roadRoute.km.toFixed(1)} km by road`}
         </p>
       ) : null}
 
@@ -691,14 +649,8 @@ function EtaHeadline({
       {estimateUnmeasured && !delivered && !cancelled ? (
         <p className="mx-auto mt-1 max-w-[34ch] text-xs font-medium leading-snug text-muted">
           {order.restaurantName
-            ? t(
-                `${order.restaurantName} hasn't set its location yet, so we can't work out how long the trip takes.`,
-                `${order.restaurantName} ने अभी अपनी लोकेशन नहीं डाली है, इसलिए हम नहीं बता सकते कि पहुँचने में कितना समय लगेगा।`,
-              )
-            : t(
-                "This shop hasn't set its location yet, so we can't work out how long the trip takes.",
-                "इस दुकान ने अभी अपनी लोकेशन नहीं डाली है, इसलिए हम नहीं बता सकते कि पहुँचने में कितना समय लगेगा।",
-              )}
+            ? `${order.restaurantName} hasn't set its location yet, so we can't work out how long the trip takes.`
+            : "This shop hasn't set its location yet, so we can't work out how long the trip takes."}
         </p>
       ) : null}
     </div>
@@ -714,20 +666,13 @@ function LateNotice({
   delivered: boolean;
   cancelled: boolean;
 }>) {
-  const { t } = useLang();
   const showLateness = !delivered && !cancelled && Boolean(eta?.late);
   return showLateness && eta ? (
     <p className="flex items-center justify-center gap-2 rounded-2xl bg-deal-soft px-3 py-2.5 text-center text-sm font-bold text-deal">
       <Clock className="size-4 shrink-0" />
       {eta.lateByMinutes >= CUSTOMER_LATE_CAP_MINUTES
-        ? t(
-            "This order is delayed. Our team is on it — contact support if you need help.",
-            "ऑर्डर में देरी है, हमारी टीम देख रही है — मदद चाहिए तो सपोर्ट से बात करें।",
-          )
-        : t(
-            `Running about ${minutesLabel(eta.lateByMinutes, t)} late`,
-            `लगभग ${minutesLabel(eta.lateByMinutes, t)} की देरी`,
-          )}
+        ? "This order is delayed. Our team is on it — contact support if you need help."
+        : `Running about ${minutesLabel(eta.lateByMinutes)} late`}
     </p>
   ) : null;
 }
@@ -759,8 +704,7 @@ function OrderOutcome({
   steps: ReturnType<typeof trackingSteps>;
   current: number;
 }>) {
-  const { lang, t } = useLang();
-  const cancelNote = cancelled ? cancellationNote(order, lang) : null;
+  const cancelNote = cancelled ? cancellationNote(order) : null;
   const canRateOrder = useFeature("customer.reviews");
   const canRateRider = useFeature("customer.rate_rider");
   return (
@@ -769,11 +713,8 @@ function OrderOutcome({
         <div className="rounded-2xl bg-green-soft p-5 text-center">
           <p className="text-[15px] font-bold">
             {rated
-              ? t("Thanks for rating!", "रेटिंग देने के लिए धन्यवाद!")
-              : t(
-                  "Hope it was delicious. How was it?",
-                  "उम्मीद है खाना अच्छा लगा। कैसा था?",
-                )}
+              ? "Thanks for rating!"
+              : "Hope it was delicious. How was it?"}
           </p>
           <div className="mt-3 flex justify-center gap-2">
             {[1, 2, 3, 4, 5].map((n) => (
@@ -781,10 +722,7 @@ function OrderOutcome({
                 key={n}
                 disabled={rateBusy || rated || !isUuid}
                 onClick={() => submitRating(n)}
-                aria-label={t(
-                  `Rate ${n} star${n > 1 ? "s" : ""}`,
-                  `${n} स्टार दें`,
-                )}
+                aria-label={`Rate ${n} star${n > 1 ? "s" : ""}`}
                 className="press grid size-11 place-items-center rounded-full bg-surface disabled:cursor-not-allowed disabled:opacity-100"
               >
                 <Star
@@ -895,7 +833,6 @@ function CourierInfo({
   delivered: boolean;
   cancelled: boolean;
 }>) {
-  const { t } = useLang();
   return (
     <>
       {/* The map draws the same confident green dot whether or not anybody
@@ -909,10 +846,7 @@ function CourierInfo({
         <p className="flex items-start gap-2 rounded-2xl bg-surface-2 px-3 py-2.5 text-xs leading-relaxed text-muted">
           <Navigation className="mt-0.5 size-3.5 shrink-0" />
           <span>
-            {t(
-              "The courier pin is an estimate along the route — this rider isn't sharing a live location.",
-              "राइडर का निशान रास्ते के हिसाब से अंदाज़ा है — यह राइडर अपनी लाइव लोकेशन शेयर नहीं कर रहा।",
-            )}
+            {"The courier pin is an estimate along the route — this rider isn't sharing a live location."}
           </span>
         </p>
       ) : null}
@@ -929,11 +863,11 @@ function CourierInfo({
         <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-[var(--shadow-md)]">
           <div className="flex items-center justify-between gap-2 bg-ink px-4 py-1.5">
             <span className="text-[12px] font-bold text-[color:var(--surface)]">
-              {t("Deligro rider", "Deligro राइडर")}
+              Deligro rider
             </span>
             <span className="flex items-center gap-1 text-[12px] font-semibold text-[color:var(--surface)]/80">
               <ShieldCheck className="size-3" />{" "}
-              {t("Verified", "सत्यापित")}
+              {"Verified"}
             </span>
           </div>
 
@@ -952,7 +886,7 @@ function CourierInfo({
               rather than a matter of trusting whoever turned up. */}
               {displayRider.id ? (
                 <p className="text-data mt-0.5 text-[12px] font-semibold text-muted">
-                  {t("ID", "आईडी")} {displayRider.id}
+                  {"ID"} {displayRider.id}
                 </p>
               ) : null}
               {/* Only shown when we actually know it. Every rider used to be
@@ -968,10 +902,7 @@ function CourierInfo({
               ) : (
                 <p className="mt-1 text-xs text-muted">
                   {displayRider.vehicle ||
-                    t(
-                      "Bringing your order to the door",
-                      "आपका ऑर्डर घर तक ला रहे हैं",
-                    )}
+                    "Bringing your order to the door"}
                 </p>
               )}
             </div>
@@ -986,31 +917,25 @@ function CourierInfo({
             {riderTel ? (
               <a
                 href={`tel:${riderTel}`}
-                aria-label={t(
-                  `Call ${displayRider.name}`,
-                  `${displayRider.name} को कॉल करें`,
-                )}
+                aria-label={`Call ${displayRider.name}`}
                 className="press flex shrink-0 flex-col items-center gap-1 rounded-xl bg-accent px-3.5 py-2.5 text-[var(--on-accent)] shadow-[var(--glow-accent)]"
               >
                 <Phone className="size-5" />
                 <span className="text-[12px] font-semiboldr">
-                  {t("Call", "कॉल")}
+                  Call
                 </span>
               </a>
             ) : (
               <button
                 type="button"
-                aria-label={t("Call rider", "राइडर को कॉल करें")}
+                aria-label="Call rider"
                 disabled
-                title={t(
-                  "No phone number recorded for this rider",
-                  "इस राइडर का फ़ोन नंबर नहीं है",
-                )}
+                title="No phone number recorded for this rider"
                 className="press flex shrink-0 flex-col items-center gap-1 rounded-xl bg-accent px-3.5 py-2.5 text-[var(--on-accent)] cursor-not-allowed opacity-55 shadow-[var(--glow-accent)]"
               >
                 <Phone className="size-5" />
                 <span className="text-[12px] font-semiboldr">
-                  {t("Call", "कॉल")}
+                  Call
                 </span>
               </button>
             )}
@@ -1045,12 +970,11 @@ function OrderFollowUp({
   cancelMsg: string | null;
   setShowCancelConfirm: (open: boolean) => void;
 }>) {
-  const { t } = useLang();
   return (
     <>
       <div className="card p-4">
         <h2 className="mb-3 text-[17px] font-extrabold tracking-tight">
-          {t("Order", "ऑर्डर")} {shortOrderId(order.id)}
+          {"Order"} {shortOrderId(order.id)}
         </h2>
         <ul className="space-y-2 text-sm">
           {order.lines.map((l, i) => (
@@ -1071,7 +995,7 @@ function OrderFollowUp({
         </ul>
         <div className="mt-3 flex justify-between border-t border-line pt-3">
           <span className="font-extrabold">
-            {totalLabel(order, delivered, t)}
+            {totalLabel(order, delivered)}
           </span>
           <span className="text-data text-base font-extrabold">
             {formatINR(order.total)}
@@ -1082,8 +1006,8 @@ function OrderFollowUp({
             <div className="flex justify-between font-medium text-green">
               <dt>
                 {status === "CANCELLED"
-                  ? t("Points returned to your wallet", "पॉइंट वॉलेट में वापस")
-                  : t("Paid with points", "पॉइंट से भुगतान")}
+                  ? "Points returned to your wallet"
+                  : "Paid with points"}
               </dt>
               <dd className="text-data">
                 {status === "CANCELLED" ? "" : "−"}
@@ -1092,7 +1016,7 @@ function OrderFollowUp({
             </div>
             {status === "CANCELLED" ? null : (
               <div className="flex justify-between font-bold">
-                <dt>{delivered ? t("Paid in cash", "नकद दिया") : t("Pay the rider in cash", "राइडर को नकद दें")}</dt>
+                <dt>{delivered ? "Paid in cash" : "Pay the rider in cash"}</dt>
                 <dd className="text-data">{formatINR(cashDue(order.total, order.pointsUsed))}</dd>
               </div>
             )}
@@ -1119,10 +1043,7 @@ function OrderFollowUp({
             ) : (
               <XCircle className="size-4" />
             )}
-            {t(
-              `Cancel order (${cancelSeconds}s)`,
-              `ऑर्डर कैंसिल करें (${cancelSeconds} से.)`,
-            )}
+            {`Cancel order (${cancelSeconds}s)`}
           </button>
         </div>
       ) : null}
@@ -1147,7 +1068,7 @@ function OrderFollowUp({
           className="press flex w-full items-center justify-center gap-2 rounded-full border border-line bg-surface py-3.5 text-sm font-bold text-ink"
         >
           <ReceiptText className="size-4" />{" "}
-          {t("View receipt", "रसीद देखें")}
+          {"View receipt"}
         </Link>
       ) : null}
 
@@ -1156,7 +1077,7 @@ function OrderFollowUp({
         className="press flex w-full items-center justify-center gap-2 rounded-full border border-line bg-surface py-3.5 text-sm font-bold text-ink"
       >
         <CircleHelp className="size-4" />{" "}
-        {t("Get help with this order", "इस ऑर्डर के लिए मदद लें")}
+        {"Get help with this order"}
       </Link>
     </>
   );
@@ -1171,14 +1092,13 @@ function CancelConfirm({
   setShowCancelConfirm: (open: boolean) => void;
   cancelOrder: () => Promise<void>;
 }>) {
-  const { t } = useLang();
   return (
     // `fixed` so it covers the phone screen rather than the scrolled page
     // it's rendered inside — the app shell is the containing block.
     <div className="fixed inset-0 z-50">
       <button
         type="button"
-        aria-label={t("Dismiss", "बंद करें")}
+        aria-label="Dismiss"
         onClick={() => setShowCancelConfirm(false)}
         className="animate-fade-in absolute inset-0 bg-ink/40"
       />
@@ -1192,13 +1112,10 @@ function CancelConfirm({
           id="cancel-order-title"
           className="text-center text-[17px] font-extrabold tracking-tight"
         >
-          {t("Cancel order?", "ऑर्डर कैंसिल करें?")}
+          Cancel order?
         </h2>
         <p className="mt-2 text-center text-sm leading-relaxed text-muted">
-          {t(
-            "This can't be undone.",
-            "यह वापस नहीं होगा।",
-          )}
+          {"This can't be undone."}
         </p>
         <div className="mt-5 grid grid-cols-2 gap-3">
           <button
@@ -1207,7 +1124,7 @@ function CancelConfirm({
             disabled={cancelBusy}
             className="press rounded-full border border-line bg-surface py-3 text-sm font-bold text-ink disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {t("No", "नहीं")}
+            No
           </button>
           <button
             type="button"
@@ -1218,7 +1135,7 @@ function CancelConfirm({
             disabled={cancelBusy}
             className="press rounded-full bg-deal py-3 text-sm font-bold text-[var(--on-deal)] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {t("Yes, cancel", "हाँ, कैंसिल करें")}
+            Yes, cancel
           </button>
         </div>
       </div>

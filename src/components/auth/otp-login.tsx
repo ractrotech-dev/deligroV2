@@ -12,9 +12,7 @@ import { AlertTriangle, ChevronLeft, ChevronDown, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils/cn";
 import { focusOnMount } from "@/lib/utils/focus";
-import { useT } from "@/components/providers/lang-provider";
 import { clearLocationCache } from "@/stores/location-store";
-import type { T } from "@/lib/i18n/lang";
 
 type Step = "phone" | "code";
 type Variant = "card" | "onboarding";
@@ -54,12 +52,11 @@ export function OtpLogin({
   const router = useRouter();
   // Customer screens sit inside LangProvider; operator screens don't, and get
   // English from the context default.
-  const t = useT();
   const heading =
-    headingProp ?? t("Log in to continue", "जारी रखने के लिए लॉग इन करें");
+    headingProp ?? "Log in to continue";
   const sub =
     subProp ??
-    t("We'll text you a one-time code.", "हम आपको एक ओटीपी भेजेंगे।");
+    "We'll text you a one-time code.";
   const [step, setStep] = useState<Step>("phone");
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
@@ -112,7 +109,7 @@ export function OtpLogin({
           setError(null);
           return;
         }
-        setError(errorText(t, data.error));
+        setError(errorText(data.error));
         return;
       }
       setDevCode(data.devCode ?? null);
@@ -123,10 +120,7 @@ export function OtpLogin({
       setStep("code");
     } catch {
       setError(
-        t(
-          "Network error — please try again.",
-          "नेटवर्क में दिक्कत है — फिर से कोशिश करें।",
-        ),
+        "Network error — please try again.",
       );
     } finally {
       setBusy(false);
@@ -144,7 +138,7 @@ export function OtpLogin({
       });
       const data = await readJson(res);
       if (!res.ok || !data.tokenHash) {
-        setError(errorText(t, data.error));
+        setError(errorText(data.error));
         return;
       }
 
@@ -155,10 +149,7 @@ export function OtpLogin({
       });
       if (sErr) {
         setError(
-          t(
-            "Could not sign you in. Try again.",
-            "लॉग इन नहीं हो पाया। फिर से कोशिश करें।",
-          ),
+          "Could not sign you in. Try again.",
         );
         return;
       }
@@ -172,10 +163,7 @@ export function OtpLogin({
       router.refresh();
     } catch {
       setError(
-        t(
-          "Network error — please try again.",
-          "नेटवर्क में दिक्कत है — फिर से कोशिश करें।",
-        ),
+        "Network error — please try again.",
       );
     } finally {
       setBusy(false);
@@ -186,10 +174,10 @@ export function OtpLogin({
     "press flex h-12 w-full items-center justify-center gap-2 rounded-full bg-accent text-[16px] font-bold text-[var(--on-accent)] shadow-[var(--glow-accent)] disabled:opacity-50";
 
   const limitNotice = blocked ? (
-    <LimitNotice>{limitText(t, blocked)}</LimitNotice>
+    <LimitNotice>{limitText(blocked)}</LimitNotice>
   ) : null;
   const errorNotice = error ? <ValidationError>{error}</ValidationError> : null;
-  const waitLabel = waitLabelText(t, blocked, now);
+  const waitLabel = waitLabelText(blocked, now);
 
   // ---- Phone step ----
   if (step === "phone") {
@@ -199,13 +187,12 @@ export function OtpLogin({
         setPhone={setPhone}
         onSubmit={requestCode}
         autoFocus={onboarding}
-        t={t}
       />
     );
 
-    const terms = <Terms onboarding={onboarding} t={t} legal={legal} />;
+    const terms = <Terms onboarding={onboarding} legal={legal} />;
 
-    const continueLabel = blocked ? waitLabel : t("Continue", "आगे बढ़ें");
+    const continueLabel = blocked ? waitLabel : "Continue";
     const cta = (
       <button
         onClick={requestCode}
@@ -253,11 +240,8 @@ export function OtpLogin({
   }
 
   // ---- Code step ----
-  const codeHeading = t("Enter the OTP", "ओटीपी डालें");
-  const codeSent = t(
-    `We sent an OTP to +91 ${phone}`,
-    `+91 ${phone} पर ओटीपी भेजा गया है`,
-  );
+  const codeHeading = "Enter the OTP";
+  const codeSent = `We sent an OTP to +91 ${phone}`;
   const codeBoxes = (
     <div className="relative mt-6">
       <input
@@ -272,7 +256,7 @@ export function OtpLogin({
           e.key === "Enter" && code.length === CODE_LEN && verifyCode()
         }
         className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
-        aria-label={t("Enter 6-digit OTP", "6 अंकों का ओटीपी डालें")}
+        aria-label="Enter 6-digit OTP"
       />
       <div className="flex gap-2">
         {Array.from({ length: CODE_LEN }).map((_, i) => {
@@ -303,7 +287,7 @@ export function OtpLogin({
         setCode("");
         setError(null);
       }}
-      aria-label={t("Change number", "नंबर बदलें")}
+      aria-label="Change number"
       className="press -ml-1 mb-3 grid size-9 place-items-center rounded-full text-ink"
     >
       <ChevronLeft className="size-6" />
@@ -312,12 +296,12 @@ export function OtpLogin({
 
   const devHint = devCode ? (
     <p className="mt-3 rounded-xl bg-surface-2 px-3 py-2 text-center text-xs text-muted">
-      {t("Dev mode — your code is", "डेव मोड — आपका ओटीपी है")}{" "}
+      {"Dev mode — your code is"}{" "}
       <span className="text-data font-bold text-ink">{devCode}</span>
     </p>
   ) : null;
 
-  const resendLabel = blocked ? waitLabel : resendText(t, cooldown);
+  const resendLabel = blocked ? waitLabel : resendText(cooldown);
   const resend = (
     <div className="mt-4 text-center text-sm">
       <button
@@ -335,7 +319,7 @@ export function OtpLogin({
   const remainingHint =
     !blocked && remainingToday !== null && remainingToday <= 2 ? (
       <p className="mt-3 rounded-xl bg-pop/20 px-3 py-2 text-center text-[13px] font-semibold text-pop-ink">
-        {remainingText(t, remainingToday)}
+        {remainingText(remainingToday)}
       </p>
     ) : null;
 
@@ -348,7 +332,7 @@ export function OtpLogin({
       {busy ? (
         <Loader2 className="size-5 animate-spin" />
       ) : (
-        t("Verify & continue", "जाँचें और आगे बढ़ें")
+        "Verify & continue"
       )}
     </button>
   );
@@ -401,13 +385,11 @@ function PhoneField({
   setPhone,
   onSubmit,
   autoFocus,
-  t,
 }: Readonly<{
   phone: string;
   setPhone: (phone: string) => void;
   onSubmit: () => void;
   autoFocus: boolean;
-  t: T;
 }>) {
   return (
     <div className="flex w-full gap-2">
@@ -424,7 +406,7 @@ function PhoneField({
         onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
         onKeyDown={(e) => e.key === "Enter" && phone && onSubmit()}
         className="h-12 min-w-0 flex-1 rounded-xl border border-line bg-surface-2 px-3.5 text-[14px] font-semibold outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
-        placeholder={t("Mobile number", "मोबाइल नंबर")}
+        placeholder="Mobile number"
         ref={autoFocus ? focusOnMount : undefined}
       />
     </div>
@@ -441,18 +423,17 @@ export type LegalLinks = { termsUrl: string | null; privacyUrl: string | null };
  */
 function Terms({
   onboarding,
-  t,
   legal,
-}: Readonly<{ onboarding: boolean; t: T; legal?: LegalLinks }>) {
+}: Readonly<{ onboarding: boolean; legal?: LegalLinks }>) {
   const link = "font-semibold text-ink underline underline-offset-2";
   const terms = legal?.termsUrl ? (
     <a href={legal.termsUrl} target="_blank" rel="noopener noreferrer" className={link}>
-      {t("Terms", "शर्तें")}
+      Terms
     </a>
   ) : null;
   const privacy = legal?.privacyUrl ? (
     <a href={legal.privacyUrl} target="_blank" rel="noopener noreferrer" className={link}>
-      {t("Privacy Policy", "प्राइवेसी पॉलिसी")}
+      Privacy Policy
     </a>
   ) : null;
   return (
@@ -464,14 +445,14 @@ function Terms({
     >
       {terms || privacy ? (
         <>
-          {t("By continuing you agree to Deligro's", "आगे बढ़ने पर आप Deligro की")}{" "}
+          {"By continuing you agree to Deligro's"}{" "}
           {terms}
-          {terms && privacy ? ` ${t("and", "और")} ` : null}
+          {terms && privacy ? ` and ` : null}
           {privacy}
-          {t(".", " मानते हैं।")}{" "}
+          {"."}{" "}
         </>
       ) : null}
-      {t("We'll text you a one-time code.", "हम आपको एक ओटीपी भेजेंगे।")}
+      {"We'll text you a one-time code."}
     </p>
   );
 }
@@ -631,64 +612,45 @@ function clockText(epochMs: number): string {
 }
 
 /** A short wait for the button: "35s", "12 min", "1 h 20 min". */
-function waitText(totalSeconds: number, lang: "en" | "hi"): string {
+function waitText(totalSeconds: number ): string {
   const s = Math.max(0, totalSeconds);
-  if (s < 60) return lang === "hi" ? `${s} सेकंड` : `${s}s`;
+  if (s < 60) return `${s}s`;
   const mins = Math.ceil(s / 60);
-  if (mins < 60) return lang === "hi" ? `${mins} मिनट` : `${mins} min`;
+  if (mins < 60) return `${mins} min`;
   const h = Math.floor(mins / 60);
   const m = mins % 60;
-  if (lang === "hi") return m ? `${h} घंटे ${m} मिनट` : `${h} घंटे`;
   return m ? `${h} h ${m} min` : `${h} h`;
 }
 
 /** The resend link while no send limit is in force. */
-function resendText(t: T, cooldown: number): string {
+function resendText(cooldown: number): string {
   if (cooldown > 0) {
-    return t(
-      `Resend OTP in ${cooldown}s`,
-      `${cooldown} सेकंड में दोबारा भेजें`,
-    );
+    return `Resend OTP in ${cooldown}s`;
   }
-  return t("Resend OTP", "ओटीपी दोबारा भेजें");
+  return "Resend OTP";
 }
 
 /** Heads-up as the daily cap approaches. */
-function remainingText(t: T, remainingToday: number): string {
+function remainingText(remainingToday: number): string {
   if (remainingToday === 0) {
-    return t(
-      "That was your last OTP for today.",
-      "यह आज का आपका आख़िरी ओटीपी था।",
-    );
+    return "That was your last OTP for today.";
   }
   const requestsWord = remainingToday === 1 ? "request" : "requests";
-  return t(
-    `${remainingToday} more OTP ${requestsWord} left today.`,
-    `आज आप ${remainingToday} और ओटीपी माँग सकते हैं।`,
-  );
+  return `${remainingToday} more OTP ${requestsWord} left today.`;
 }
 
 /** "Try again in 12 min" — what the send buttons say while a block holds. */
-function waitLabelText(t: T, blocked: SendBlock | null, now: number): string {
+function waitLabelText(blocked: SendBlock | null, now: number): string {
   const waitLeft = blocked ? Math.ceil((blocked.until - now) / 1000) : 0;
-  return t(
-    `Try again in ${waitText(waitLeft, "en")}`,
-    `${waitText(waitLeft, "hi")} बाद कोशिश करें`,
-  );
+  return `Try again in ${waitText(waitLeft)}`;
 }
 
-function limitText(t: T, block: SendBlock): string {
+function limitText(block: SendBlock): string {
   if (block.kind === "daily_limit") {
-    return t(
-      "You've reached today's OTP limit. Please try again tomorrow.",
-      "आज के ओटीपी की सीमा पूरी हो गई। कल फिर से कोशिश करें।",
-    );
+    return "You've reached today's OTP limit. Please try again tomorrow.";
   }
   const at = clockText(block.until);
-  return t(
-    `Too many OTP requests. Please try again after ${at}.`,
-    `बहुत ज़्यादा ओटीपी माँगे गए। ${at} के बाद फिर से कोशिश करें।`,
-  );
+  return `Too many OTP requests. Please try again after ${at}.`;
 }
 
 interface OtpResponse {
@@ -709,62 +671,32 @@ async function readJson(res: Response): Promise<OtpResponse> {
   }
 }
 
-function errorText(t: T, code?: string): string {
+function errorText(code?: string): string {
   switch (code) {
     case "invalid_phone":
-      return t("Enter a valid mobile number.", "सही मोबाइल नंबर डालें।");
+      return "Enter a valid mobile number.";
     case "account_suspended":
-      return t(
-        "This account has been suspended. Contact Deligro support for help.",
-        "यह अकाउंट निलंबित है। मदद के लिए Deligro सहायता से संपर्क करें।",
-      );
+      return "This account has been suspended. Contact Deligro support for help.";
     case "invalid":
-      return t(
-        "That OTP isn't right. Try again.",
-        "ओटीपी गलत है। फिर से डालें।",
-      );
+      return "That OTP isn't right. Try again.";
     case "expired":
-      return t(
-        "OTP expired — request a new one.",
-        "ओटीपी की समय सीमा खत्म हो गई — नया ओटीपी मँगाएँ।",
-      );
+      return "OTP expired — request a new one.";
     case "locked":
-      return t(
-        "Too many tries. Request a new OTP.",
-        "बहुत बार गलत ओटीपी डाला गया। नया ओटीपी मँगाएँ।",
-      );
+      return "Too many tries. Request a new OTP.";
     case "cooldown":
-      return t(
-        "Please wait a moment before resending.",
-        "दोबारा भेजने से पहले थोड़ा रुकें।",
-      );
+      return "Please wait a moment before resending.";
     case "daily_limit":
-      return t(
-        "You've reached today's OTP limit. Please try again tomorrow.",
-        "आज के ओटीपी की सीमा पूरी हो गई। कल फिर से कोशिश करें।",
-      );
+      return "You've reached today's OTP limit. Please try again tomorrow.";
     case "too_many":
     case "rate_limited":
-      return t(
-        "Too many requests. Try again later.",
-        "बहुत ज़्यादा कोशिशें हो गईं। थोड़ी देर बाद कोशिश करें।",
-      );
+      return "Too many requests. Try again later.";
     case "sms_unavailable":
     case "otp_misconfigured":
     case "backend_not_configured":
-      return t(
-        "Sign-in is temporarily unavailable. Please try again later.",
-        "अभी लॉग इन नहीं हो पा रहा। थोड़ी देर बाद कोशिश करें।",
-      );
+      return "Sign-in is temporarily unavailable. Please try again later.";
     case "server_error":
-      return t(
-        "Server error — please try again.",
-        "सर्वर में दिक्कत है — फिर से कोशिश करें।",
-      );
+      return "Server error — please try again.";
     default:
-      return t(
-        "Something went wrong. Please try again.",
-        "कुछ गड़बड़ हो गई। फिर से कोशिश करें।",
-      );
+      return "Something went wrong. Please try again.";
   }
 }

@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils/cn";
-import { useT } from "@/components/providers/lang-provider";
 
 /**
  * Where the sheet's top edge can come to rest, as a fraction of the stage it is
@@ -74,7 +73,6 @@ export function TrackingSheet({
    */
   onRestTop?: (top: number) => void;
 }>) {
-  const t = useT();
   const snapTops = useMemo(
     () => SHEET_SNAPS.map((f) => Math.round(stageHeight * f)),
     [stageHeight],
@@ -271,8 +269,8 @@ export function TrackingSheet({
         type="button"
         aria-label={
           snap === 0
-            ? t("Collapse order details", "ऑर्डर की जानकारी छोटी करें")
-            : t("Expand order details", "ऑर्डर की जानकारी बड़ी करें")
+            ? "Collapse order details"
+            : "Expand order details"
         }
         aria-expanded={snap === 0}
         onPointerDown={onPointerDown}

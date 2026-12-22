@@ -8,8 +8,6 @@ import { isMapsConfigured, DEFAULT_CENTER } from "@/lib/maps/config";
 import { locationSettingsSteps } from "@/lib/location/permission-help";
 import { deliveryAreaShape, insideDeliveryArea } from "@/lib/geo/service-area";
 import { useDeliveryRadiusKm } from "@/components/providers/delivery-area-provider";
-import { useLang } from "@/components/providers/lang-provider";
-import type { T } from "@/lib/i18n/lang";
 
 export interface PickedLocation {
   lat: number;
@@ -61,7 +59,6 @@ export function MapPicker({
 }>) {
   // Also used by the vendor and admin shop-location forms, which have no
   // language provider and so read English.
-  const { lang, t } = useLang();
   const radiusKm = useDeliveryRadiusKm();
   /** The last spot accepted: where the pin goes back to from one outside the area. */
   const settled = useRef<google.maps.LatLngLiteral | null>(null);
@@ -93,10 +90,7 @@ export function MapPicker({
     if (!insideDeliveryArea({ lat, lng }, radiusKm)) {
       if (settled.current) marker.current?.setPosition(settled.current);
       setLocateError(
-        t(
-          `That spot is outside our ${radiusKm} km delivery area. Put the pin inside it.`,
-          `यह जगह हमारे ${radiusKm} किमी डिलीवरी क्षेत्र से बाहर है। पिन को उसके अंदर रखें।`,
-        ),
+        `That spot is outside our ${radiusKm} km delivery area. Put the pin inside it.`,
       );
       return;
     }
@@ -220,19 +214,13 @@ export function MapPicker({
     setLocateError(null);
     if (!("geolocation" in navigator)) {
       setLocateError(
-        t(
-          "This device can't share its location. Drag the pin instead.",
-          "यह फ़ोन लोकेशन नहीं दे पा रहा। पिन खींचकर अपना पता लगाएं।",
-        ),
+        "This device can't share its location. Drag the pin instead.",
       );
       return;
     }
     if (!window.isSecureContext) {
       setLocateError(
-        t(
-          "Location needs a secure (https) connection. Drag the pin instead.",
-          "लोकेशन के लिए सुरक्षित कनेक्शन चाहिए। पिन खींचकर अपना पता लगाएं।",
-        ),
+        "Location needs a secure (https) connection. Drag the pin instead.",
       );
       return;
     }
@@ -248,20 +236,11 @@ export function MapPicker({
         setLocating(false);
         let message: string;
         if (err.code === err.PERMISSION_DENIED) {
-          message = t(
-            `Location is blocked for this site. ${locationSettingsSteps(lang).join(" ")} Or drag the pin to your address.`,
-            `इस साइट के लिए लोकेशन बंद है। ${locationSettingsSteps(lang).join(" ")} या पिन खींचकर अपने पते पर लगाएं।`,
-          );
+          message = `Location is blocked for this site. ${locationSettingsSteps().join(" ")} Or drag the pin to your address.`;
         } else if (err.code === err.TIMEOUT) {
-          message = t(
-            "Your phone took too long to find you. Try again, or drag the pin.",
-            "फ़ोन को लोकेशन ढूंढने में बहुत देर लगी। फिर से कोशिश करें या पिन खींचें।",
-          );
+          message = "Your phone took too long to find you. Try again, or drag the pin.";
         } else {
-          message = t(
-            "Couldn't get your location. Try again, or drag the pin.",
-            "आपकी लोकेशन नहीं मिली। फिर से कोशिश करें या पिन खींचें।",
-          );
+          message = "Couldn't get your location. Try again, or drag the pin.";
         }
         setLocateError(message);
       },
@@ -269,7 +248,7 @@ export function MapPicker({
     );
   }
 
-  if (status === "error") return <MapUnavailable variant={variant} t={t} />;
+  if (status === "error") return <MapUnavailable variant={variant} />;
 
   const checkout = variant === "checkout";
 
@@ -288,10 +267,7 @@ export function MapPicker({
           <input
             ref={searchEl}
             type="text"
-            placeholder={t(
-              "Search for area, street, landmark…",
-              "मोहल्ला, गली या पास की जगह खोजें…",
-            )}
+            placeholder="Search for area, street, landmark…"
             className={panel ? "h-8 w-full rounded-[var(--c-r)] border border-line bg-surface pl-8 pr-2.5 text-[12.5px] text-ink shadow-[var(--shadow-md)] outline-none focus:border-accent" : "w-full rounded-xl border border-line bg-surface py-3 pl-9 pr-3 text-sm shadow-[var(--shadow-md)] outline-none focus:border-accent"}
           />
         </div>
@@ -300,7 +276,6 @@ export function MapPicker({
           disabled={locating || status !== "ready"}
           locating={locating}
           className={panel ? "c-btn c-btn-outline absolute right-2 top-2 bg-surface shadow-[var(--shadow-md)]" : "press absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full bg-surface px-3 py-2 text-sm font-semibold text-accent shadow-[var(--shadow-md)] disabled:cursor-not-allowed disabled:opacity-60"}
-          t={t}
         />
         {locateError ? (
           <p
@@ -322,10 +297,7 @@ export function MapPicker({
           <input
             ref={searchEl}
             type="text"
-            placeholder={t(
-              "Search for area, street, landmark…",
-              "मोहल्ला, गली या पास की जगह खोजें…",
-            )}
+            placeholder="Search for area, street, landmark…"
             className="w-full rounded-lg border border-line bg-surface py-2 pl-9 pr-3 text-sm outline-none focus:border-accent"
           />
         </div>
@@ -341,7 +313,7 @@ export function MapPicker({
         {checkout ? (
           <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center">
             <span className="rounded-full bg-surface px-4 py-2 text-sm font-semibold text-ink shadow-[var(--shadow-md)]">
-              {t("Adjust pin", "पिन सही करें")}
+              Adjust pin
             </span>
           </div>
         ) : null}
@@ -354,7 +326,6 @@ export function MapPicker({
           disabled={locating || status !== "ready"}
           locating={locating}
           className="press absolute right-2 top-2 flex items-center gap-1.5 rounded-full bg-surface px-3 py-2 text-sm font-semibold text-accent shadow-[var(--shadow-md)] disabled:cursor-not-allowed disabled:opacity-60"
-          t={t}
         />
       </div>
       {locateError ? (
@@ -367,10 +338,7 @@ export function MapPicker({
       ) : null}
       {!checkout ? (
         <p className="text-xs text-muted">
-          {t(
-            "Tap the map or drag the pin to set your exact delivery spot.",
-            "नक्शे पर दबाएं या पिन खींचकर डिलीवरी की सही जगह चुनें।",
-          )}
+          Tap the map or drag the pin to set your exact delivery spot.
         </p>
       ) : null}
     </div>
@@ -380,15 +348,11 @@ export function MapPicker({
 /** What stands in for the map when the key is unset or the script fails. */
 function MapUnavailable({
   variant,
-  t,
-}: Readonly<{ variant: "form" | "checkout" | "full" | "panel"; t: T }>) {
+}: Readonly<{ variant: "form" | "checkout" | "full" | "panel"; }>) {
   if (variant === "full") {
     return (
       <div className="grid h-full place-items-center bg-surface-2 px-6 text-center text-sm text-muted">
-        {t(
-          "Map unavailable — your saved address will be used",
-          "नक्शा नहीं खुल रहा — आपका सेव किया हुआ पता इस्तेमाल होगा",
-        )}
+        Map unavailable — your saved address will be used
       </div>
     );
   }
@@ -396,10 +360,7 @@ function MapUnavailable({
     return (
       <div className="relative overflow-hidden rounded-xl bg-surface-2">
         <div className="grid h-44 place-items-center text-sm text-muted">
-          {t(
-            "Map unavailable — enter address details below",
-            "नक्शा नहीं खुल रहा — नीचे पते की जानकारी लिखें",
-          )}
+          Map unavailable — enter address details below
         </div>
       </div>
     );
@@ -412,13 +373,11 @@ function LocateButton({
   disabled,
   locating,
   className,
-  t,
 }: Readonly<{
   onClick: () => void;
   disabled: boolean;
   locating: boolean;
   className: string;
-  t: T;
 }>) {
   return (
     <button
@@ -433,8 +392,8 @@ function LocateButton({
         <LocateFixed className="size-4" />
       )}
       {locating
-        ? t("Locating…", "लोकेशन ढूंढ रहे हैं…")
-        : t("Use my location", "मेरी लोकेशन लें")}
+        ? "Locating…"
+        : "Use my location"}
     </button>
   );
 }

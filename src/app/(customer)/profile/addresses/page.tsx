@@ -6,10 +6,8 @@ import { ChevronLeft, Loader2, MapPin, Plus, Star, Trash2 } from "lucide-react";
 import { AddAddressForm } from "@/components/addresses/add-address-form";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useSavedAddresses } from "@/hooks/use-saved-addresses";
-import { useT } from "@/components/providers/lang-provider";
 
 export default function ProfileAddressesPage() {
-  const t = useT();
   const { addresses, loading, create, remove, setDefault, refresh } =
     useSavedAddresses();
   const [showAdd, setShowAdd] = useState(false);
@@ -43,18 +41,18 @@ export default function ProfileAddressesPage() {
       <header className="glass sticky top-0 z-20 flex items-center gap-3 px-4 py-3">
         <Link
           href="/profile"
-          aria-label={t("Back to profile", "प्रोफ़ाइल पर वापस")}
+          aria-label="Back to profile"
           className="press tap-target grid size-10 shrink-0 place-items-center rounded-full border border-line bg-surface text-ink"
         >
           <ChevronLeft className="size-5" />
         </Link>
         <h1 className="min-w-0 flex-1 text-[17px] font-extrabold tracking-tight">
-          {t("Saved addresses", "सेव पते")}
+          Saved addresses
         </h1>
         <button
           type="button"
           onClick={() => setShowAdd(true)}
-          aria-label={t("Add address", "पता जोड़ें")}
+          aria-label="Add address"
           className="press tap-target grid size-10 shrink-0 place-items-center rounded-full border border-line bg-surface text-ink"
         >
           <Plus className="size-5" />
@@ -65,7 +63,7 @@ export default function ProfileAddressesPage() {
         {loading ? (
           <p className="flex items-center gap-2 py-8 text-sm text-muted">
             <Loader2 className="size-4 animate-spin" />{" "}
-            {t("Loading addresses…", "पते लोड हो रहे हैं…")}
+            {"Loading addresses…"}
           </p>
         ) : null}
         {!loading && showEmpty ? (
@@ -74,20 +72,17 @@ export default function ProfileAddressesPage() {
               <MapPin className="size-7" />
             </span>
             <p className="mt-4 text-[15px] font-bold">
-              {t("No saved addresses", "कोई पता सेव नहीं है")}
+              No saved addresses
             </p>
             <p className="mt-1 text-sm text-muted">
-              {t(
-                "Add where we should deliver your orders.",
-                "बताएं कि आपका ऑर्डर कहां पहुंचाना है।",
-              )}
+              Add where we should deliver your orders.
             </p>
             <button
               type="button"
               onClick={() => setShowAdd(true)}
               className="press mt-4 rounded-full bg-accent px-6 py-3 text-sm font-bold text-[var(--on-accent)]"
             >
-              {t("Add address", "पता जोड़ें")}
+              Add address
             </button>
           </div>
         ) : null}
@@ -104,7 +99,7 @@ export default function ProfileAddressesPage() {
                       {a.label}
                       {a.isDefault ? (
                         <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[12px] font-semibold text-accent-ink">
-                          {t("Default", "डिफ़ॉल्ट")}
+                          Default
                         </span>
                       ) : null}
                     </p>
@@ -126,7 +121,7 @@ export default function ProfileAddressesPage() {
                       ) : (
                         <Star className="size-3.5" />
                       )}
-                      {t("Set default", "डिफ़ॉल्ट बनाएं")}
+                      {"Set default"}
                     </button>
                   ) : null}
                   {/* No longer dimmed on a default address. It was styled at
@@ -141,7 +136,7 @@ export default function ProfileAddressesPage() {
                     onClick={() => setConfirming(a.id)}
                     className="press inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-xs font-semibold text-deal disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    <Trash2 className="size-3.5" /> {t("Remove", "हटाएं")}
+                    <Trash2 className="size-3.5" /> Remove
                   </button>
                 </div>
               </li>
@@ -154,23 +149,20 @@ export default function ProfileAddressesPage() {
             address is about to go. This one can. */}
         <ConfirmDialog
           open={confirming !== null}
-          title={t("Remove this address?", "यह पता हटाएं?")}
+          title="Remove this address?"
           message={
             <>
               {addresses.find((a) => a.id === confirming)?.line}
               {addresses.find((a) => a.id === confirming)?.isDefault &&
               addresses.length > 1 ? (
                 <span className="mt-2 block">
-                  {t(
-                    "It is your default — the next address will take over.",
-                    "यह आपका डिफ़ॉल्ट पता है — इसकी जगह अगला पता डिफ़ॉल्ट बन जाएगा।",
-                  )}
+                  It is your default — the next address will take over.
                 </span>
               ) : null}
             </>
           }
-          confirmLabel={t("Remove", "हटाएं")}
-          cancelLabel={t("Cancel", "रद्द करें")}
+          confirmLabel="Remove"
+          cancelLabel="Cancel"
           danger
           busy={busyId !== null && busyId === confirming}
           onConfirm={() => confirming && handleDelete(confirming)}
@@ -181,7 +173,7 @@ export default function ProfileAddressesPage() {
           <section className="card mt-4 overflow-hidden">
             <div className="border-b border-line px-4 py-3">
               <h2 className="text-[15px] font-bold">
-                {t("New address", "नया पता")}
+                New address
               </h2>
             </div>
             <AddAddressForm

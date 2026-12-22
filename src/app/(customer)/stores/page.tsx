@@ -14,9 +14,6 @@ import { customerFeatureOn } from "@/lib/features/guards.server";
 import { getSettings } from "@/lib/settings";
 import { enabledStoreCategories } from "@/lib/store-categories";
 import { ADDRESSES } from "@/lib/data";
-import { categoryLabel } from "@/lib/taxonomy";
-import { getLang } from "@/lib/i18n/server";
-import { translator, type T } from "@/lib/i18n/lang";
 import type { Restaurant } from "@/types";
 
 // Canonical drops `?category=`, so filtered views fold into the one stores URL.
@@ -30,7 +27,7 @@ export default async function StoresPage({
 }: Readonly<{
   searchParams: Promise<{ category?: string }>;
 }>) {
-  const [{ category }, catalog, settings, addrs, lang] = await Promise.all([
+  const [{ category }, catalog, settings, addrs] = await Promise.all([
     searchParams,
     // RestaurantCard (the only thing this page renders restaurants through)
     // never reads menu data — see listRestaurantsFromDb's doc comment.
@@ -39,10 +36,8 @@ export default async function StoresPage({
     isSupabaseConfigured
       ? customerFeatureOn("customer.saved_addresses").then((on) => (on ? listAddresses() : [])).catch(() => [])
       : Promise.resolve(ADDRESSES),
-    getLang(),
   ]);
   const { restaurants } = catalog;
-  const t = translator(lang);
 
   // Which storefront types the admin has switched on. The Settings toggles used
   // to be stored, validated, displayed — and read by nothing: switching
@@ -69,7 +64,7 @@ export default async function StoresPage({
   // groceries link stops working the moment an admin turns it off, rather than
   // reaching a hero the platform is no longer serving.
   const active = categories.find((c) => c.id === category) ?? null;
-  const activeLabel = active ? categoryLabel(lang, active) : null;
+  const activeLabel = active ? active.label : null;
 
   /** Shops matching one category, by the rule the filter below uses. */
   const matching = (c: (typeof categories)[number]) =>
@@ -132,7 +127,7 @@ export default async function StoresPage({
 
       <div className="space-y-7 pt-3">
         <section className="space-y-3">
-          <h2 className="px-4 text-heading">{t("Categories", "श्रेणियाँ")}</h2>
+          <h2 className="px-4 text-heading">Categories</h2>
           <StoreCategoryStrip
             active={active?.id}
             categories={ordered}
@@ -144,10 +139,7 @@ export default async function StoresPage({
           <div className="mx-4 flex items-start gap-2.5 rounded-2xl border border-deal/30 bg-deal-soft px-3 py-2.5 text-sm font-medium text-deal">
             <TriangleAlert className="mt-0.5 size-4 shrink-0" />
             <span>
-              {t(
-                "We couldn't load stores just now. This is a problem on our side — try again in a moment.",
-                "अभी दुकानें नहीं दिख पाईं। गड़बड़ी हमारी तरफ़ से है — थोड़ी देर बाद फिर कोशिश करें।",
-              )}
+              {"We couldn't load stores just now. This is a problem on our side — try again in a moment."}
             </span>
           </div>
         ) : null}
@@ -164,7 +156,7 @@ export default async function StoresPage({
 
         {pickDrop ? <PickDropHero /> : null}
         {!pickDrop && all.length === 0 ? (
-          <NoStoresYet active={active} activeLabel={activeLabel} t={t} />
+          <NoStoresYet active={active} />
         ) : null}
         {!pickDrop && all.length > 0 ? (
           <StoreLists
@@ -172,7 +164,6 @@ export default async function StoresPage({
             closed={closed}
             activeLabel={activeLabel}
             inActive={inActive}
-            t={t}
           />
         ) : null}
       </div>
@@ -182,36 +173,22 @@ export default async function StoresPage({
 
 function NoStoresYet({
   active,
-  activeLabel,
-  t,
 }: Readonly<{
   active: { label: string } | null;
-  activeLabel: string | null;
-  t: T;
 }>) {
   return (
     <EmptyState
       icon={<Store className="size-7" />}
-      title={t(
-        `No ${active?.label.toLowerCase() ?? "stores"} yet`,
-        activeLabel
-          ? `अभी कोई ${activeLabel} दुकान नहीं`
-          : "अभी कोई दुकान नहीं",
-      )}
-      description={t(
-        `We haven't onboarded a ${
+      title={`No ${active?.label.toLowerCase() ?? "stores"} yet`}
+      description={`We haven't onboarded a ${
           active?.label.toLowerCase() ?? "store"
-        } near you. Browse everything else in the meantime.`,
-        activeLabel
-          ? `आपके पास अभी कोई ${activeLabel} दुकान नहीं जुड़ी है। तब तक बाकी सब देखें।`
-          : "आपके पास अभी कोई दुकान नहीं जुड़ी है। थोड़ी देर बाद फिर देखें।",
-      )}
+        } near you. Browse everything else in the meantime.`}
       action={
         <Link
           href="/stores"
           className="press rounded-full bg-accent px-5 py-2.5 text-sm font-bold text-[var(--on-accent)] shadow-[var(--glow-accent)]"
         >
-          {t("Show all stores", "सभी दुकानें देखें")}
+          Show all stores
         </Link>
       }
     />
@@ -223,13 +200,11 @@ function StoreLists({
   closed,
   activeLabel,
   inActive,
-  t,
 }: Readonly<{
   openNow: Restaurant[];
   closed: Restaurant[];
   activeLabel: string | null;
   inActive: string;
-  t: T;
 }>) {
   return (
     /*
@@ -248,7 +223,7 @@ function StoreLists({
       {openNow.length ? (
         <section className="space-y-3">
           <h2 className="flex items-baseline gap-2 px-4 text-heading">
-            {activeLabel ?? t("Open now", "अभी खुले हैं")}
+            {activeLabel ?? "Open now"}
             <span className="text-[13px] font-semibold text-muted">
               {openNow.length}
             </span>
@@ -263,19 +238,14 @@ function StoreLists({
         /* Every shop in view is shut. Said once, at the top, rather than
            left for somebody to infer from a column of grey badges. */
         <p className="mx-4 rounded-2xl bg-surface-2 px-4 py-3 text-[13px] leading-snug text-muted">
-          {t(
-            `Nothing ${inActive}is open right now. The kitchens below are closed — you can still look at their menus.`,
-            activeLabel
-              ? `अभी ${activeLabel} में कुछ भी खुला नहीं है। नीचे की दुकानें बंद हैं — आप फिर भी उनका मेन्यू देख सकते हैं।`
-              : "अभी कुछ भी खुला नहीं है। नीचे की दुकानें बंद हैं — आप फिर भी उनका मेन्यू देख सकते हैं।",
-          )}
+          {`Nothing ${inActive}is open right now. The kitchens below are closed — you can still look at their menus.`}
         </p>
       )}
 
       {closed.length ? (
         <section className="space-y-3">
           <h2 className="flex items-baseline gap-2 px-4 text-heading text-muted">
-            {t("Closed right now", "अभी बंद हैं")}
+            Closed right now
             <span className="text-[13px] font-semibold">
               {closed.length}
             </span>

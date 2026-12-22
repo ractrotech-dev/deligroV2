@@ -182,8 +182,8 @@ export default async function WelcomePage() {
             <dl className="landing-faq">
               {faq.map((f) => (
                 <div key={f.id}>
-                  <dt>{f.q.en}</dt>
-                  <dd>{f.a.en}</dd>
+                  <dt>{f.q}</dt>
+                  <dd>{f.a}</dd>
                 </div>
               ))}
             </dl>

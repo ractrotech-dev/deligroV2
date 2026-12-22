@@ -4,14 +4,12 @@ import { useEffect } from "react";
 import { Moon, Sun } from "lucide-react";
 import { useUI } from "@/stores/ui-store";
 import { cn } from "@/lib/utils/cn";
-import { useT } from "@/components/providers/lang-provider";
 
 export function ThemeToggle({ className }: Readonly<{ className?: string }>) {
   const theme = useUI((s) => s.theme);
   const hydrated = useUI((s) => s.hydrated);
   const toggleTheme = useUI((s) => s.toggleTheme);
   const initTheme = useUI((s) => s.initTheme);
-  const t = useT();
 
   useEffect(() => {
     initTheme();
@@ -24,8 +22,8 @@ export function ThemeToggle({ className }: Readonly<{ className?: string }>) {
       onClick={toggleTheme}
       aria-label={
         isDark
-          ? t("Switch to light mode", "लाइट मोड चालू करें")
-          : t("Switch to dark mode", "डार्क मोड चालू करें")
+          ? "Switch to light mode"
+          : "Switch to dark mode"
       }
       className={cn(
         "press tap-target grid size-10 place-items-center rounded-full border border-line bg-surface text-ink",

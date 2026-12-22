@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { Star } from "lucide-react";
-import { useLang } from "@/components/providers/lang-provider";
 import { MAX_RATING_COMMENT } from "@/lib/rider/rating";
 import { cn } from "@/lib/utils/cn";
 
@@ -35,9 +34,8 @@ export function RiderRatingCard({
   orderId,
   riderName,
 }: Readonly<{ orderId: string; riderName?: string }>) {
-  const { t } = useLang();
   const first = firstName(riderName);
-  const who = first ?? t("your rider", "अपने राइडर");
+  const who = first ?? "your rider";
 
   const [loaded, setLoaded] = useState(false);
   const [given, setGiven] = useState<Given | null>(null);
@@ -75,22 +73,19 @@ export function RiderRatingCard({
   function explain(code: string | undefined, status: number): string {
     switch (code) {
       case "invalid_rating":
-        return t("Pick between 1 and 5 stars.", "1 से 5 के बीच स्टार चुनें।");
+        return "Pick between 1 and 5 stars.";
       case "comment_too_long":
-        return t(
-          `Keep it under ${MAX_RATING_COMMENT} characters.`,
-          `${MAX_RATING_COMMENT} अक्षरों से कम रखें।`,
-        );
+        return `Keep it under ${MAX_RATING_COMMENT} characters.`;
       case "not_delivered":
-        return t("You can rate once the order is delivered.", "ऑर्डर डिलीवर होने के बाद रेटिंग दे सकते हैं।");
+        return "You can rate once the order is delivered.";
       case "no_rider":
-        return t("There is no rider on this order to rate.", "इस ऑर्डर में रेटिंग देने के लिए कोई राइडर नहीं है।");
+        return "There is no rider on this order to rate.";
       case "not_yours":
-        return t("This order isn't yours to rate.", "यह ऑर्डर आपका नहीं है।");
+        return "This order isn't yours to rate.";
       default:
         return status === 429
-          ? t("Too many tries. Wait a minute and try again.", "बहुत ज़्यादा कोशिशें। एक मिनट रुककर फिर कोशिश करें।")
-          : t("Could not send your rating. Try again.", "रेटिंग नहीं भेजी जा सकी। फिर कोशिश करें।");
+          ? "Too many tries. Wait a minute and try again."
+          : "Could not send your rating. Try again.";
     }
   }
 
@@ -129,15 +124,15 @@ export function RiderRatingCard({
     return (
       <div className="rounded-2xl bg-surface-2 p-5 text-center" data-testid="rider-rating-given">
         <p className="text-[15px] font-bold">
-          {t(`You rated ${who}`, `आपने ${who} को रेटिंग दी`)}
+          {`You rated ${who}`}
         </p>
-        <div className="mt-2 flex justify-center gap-1" role="img" aria-label={t(`${given.rating} out of 5 stars`, `5 में से ${given.rating} स्टार`)}>
+        <div className="mt-2 flex justify-center gap-1" role="img" aria-label={`${given.rating} out of 5 stars`}>
           {[1, 2, 3, 4, 5].map((n) => (
             <Star key={n} className={cn("size-5", n <= given.rating ? "fill-pop text-pop" : "text-muted")} />
           ))}
         </div>
         {given.comment ? <p className="mt-2 text-sm leading-relaxed text-muted">&ldquo;{given.comment}&rdquo;</p> : null}
-        <p className="mt-2 text-[12.5px] text-muted">{t("Thank you for telling us.", "बताने के लिए धन्यवाद।")}</p>
+        <p className="mt-2 text-[12.5px] text-muted">Thank you for telling us.</p>
       </div>
     );
   }
@@ -145,10 +140,10 @@ export function RiderRatingCard({
   return (
     <div className="rounded-2xl bg-surface-2 p-5 text-center" data-testid="rider-rating-form">
       <p className="text-[15px] font-bold">
-        {first ? t(`Rate ${first}`, `${first} को रेटिंग दें`) : t("Rate your rider", "अपने राइडर को रेटिंग दें")}
+        {first ? `Rate ${first}` : "Rate your rider"}
       </p>
       <p className="mt-1 text-[12.5px] text-muted">
-        {t("How was the delivery? Your rider won't see your name.", "डिलीवरी कैसी रही? आपका नाम राइडर को नहीं दिखेगा।")}
+        {"How was the delivery? Your rider won't see your name."}
       </p>
       <div className="mt-3 flex justify-center gap-2">
         {[1, 2, 3, 4, 5].map((n) => (
@@ -158,7 +153,7 @@ export function RiderRatingCard({
             disabled={busy}
             onClick={() => setStars(n)}
             aria-pressed={n <= stars}
-            aria-label={t(`Rate ${who} ${n} star${n > 1 ? "s" : ""}`, `${who} को ${n} स्टार दें`)}
+            aria-label={`Rate ${who} ${n} star${n > 1 ? "s" : ""}`}
             className="press grid size-11 place-items-center rounded-full bg-surface disabled:cursor-not-allowed disabled:opacity-100"
           >
             <Star className={cn("size-5", n <= stars ? "fill-pop text-pop" : "text-muted")} />
@@ -173,8 +168,8 @@ export function RiderRatingCard({
             maxLength={MAX_RATING_COMMENT}
             rows={2}
             disabled={busy}
-            placeholder={t("Anything to add? (optional)", "कुछ और कहना है? (वैकल्पिक)")}
-            aria-label={t("Comment for your rider", "राइडर के लिए टिप्पणी")}
+            placeholder="Anything to add? (optional)"
+            aria-label="Comment for your rider"
             className="w-full resize-none rounded-xl border border-line bg-surface px-3 py-2 text-sm"
           />
           <button
@@ -183,7 +178,7 @@ export function RiderRatingCard({
             disabled={busy}
             className="press mt-2 w-full rounded-xl bg-accent px-4 py-3 text-[15px] font-bold text-[var(--on-accent)] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {busy ? t("Sending…", "भेज रहे हैं…") : t("Submit rating", "रेटिंग भेजें")}
+            {busy ? "Sending…" : "Submit rating"}
           </button>
         </div>
       ) : null}

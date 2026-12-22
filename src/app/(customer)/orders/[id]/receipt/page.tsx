@@ -7,25 +7,13 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import { getOrderForTracking } from "@/lib/orders-ui";
 import { formatIst } from "@/lib/utils/ist-time";
-import { getLang } from "@/lib/i18n/server";
-import { translator, type Lang } from "@/lib/i18n/lang";
 
 /**
  * When the order was placed. IST explicitly: this page renders on the server,
  * which runs in UTC, and an en-IN locale does not change the clock — the
  * receipt printed 7:42 am for an order placed at 1:12 pm.
  */
-function placedOnText(createdAt: string, lang: Lang): string {
-  if (lang === "hi") {
-    return new Date(createdAt).toLocaleString("hi-IN", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-      timeZone: "Asia/Kolkata",
-    });
-  }
+function placedOnText(createdAt: string ): string {
   return formatIst(createdAt, {
     day: "numeric",
     month: "short",
@@ -56,17 +44,15 @@ export default async function OrderReceiptPage({
   const { id } = await params;
   const order = await getOrderForTracking(id);
   if (!order) notFound();
-  const lang = await getLang();
-  const t = translator(lang);
 
   const placedOn = order.createdAt
-    ? placedOnText(order.createdAt, lang)
+    ? placedOnText(order.createdAt)
     : order.placedAt;
 
   return (
     <>
       <PageHeader
-        title={t("Receipt", "रसीद")}
+        title="Receipt"
         subtitle={order.restaurantName}
       />
 
@@ -81,21 +67,15 @@ export default async function OrderReceiptPage({
           className="mt-12"
           icon={<ReceiptText className="size-7" />}
           tone="violet"
-          title={t("No receipt yet", "अभी रसीद नहीं है")}
+          title="No receipt yet"
           description={
             order.status === "CANCELLED"
-              ? t(
-                  "This order was cancelled, so there is nothing to receipt.",
-                  "यह ऑर्डर कैंसिल हो गया, इसलिए इसकी रसीद नहीं बनेगी।",
-                )
-              : t(
-                  "A receipt is issued once the order has been delivered.",
-                  "ऑर्डर डिलीवर होने के बाद रसीद मिलती है।",
-                )
+              ? "This order was cancelled, so there is nothing to receipt."
+              : "A receipt is issued once the order has been delivered."
           }
           action={
             <Link href={`/orders/${order.id}`}>
-              <Button>{t("Back to the order", "ऑर्डर पर वापस जाएँ")}</Button>
+              <Button>Back to the order</Button>
             </Link>
           }
         />

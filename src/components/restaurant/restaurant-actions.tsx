@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { Check, Heart, Loader2, Search, Share } from "lucide-react";
 import { useMenuSearch } from "@/stores/menu-search-store";
 import { cn } from "@/lib/utils/cn";
-import { useT } from "@/components/providers/lang-provider";
 import { useFeature } from "@/components/features/features-provider";
 
 /**
@@ -30,7 +29,6 @@ export function RestaurantActions({
   signedIn: boolean;
 }>) {
   const router = useRouter();
-  const t = useT();
   const canFavorite = useFeature("customer.favorites");
   const [favorite, setFavorite] = useState(initialFavorite);
   const [busy, setBusy] = useState(false);
@@ -73,18 +71,15 @@ export function RestaurantActions({
         setFavorite(!next); // roll back
         setError(
           res.status === 401
-            ? t(
-                "Sign in to save favourites.",
-                "पसंदीदा सेव करने के लिए लॉग इन करें।",
-              )
-            : t("Couldn't save that.", "सेव नहीं हो पाया।"),
+            ? "Sign in to save favourites."
+            : "Couldn't save that.",
         );
         return;
       }
       router.refresh(); // keep the Profile tab's count honest
     } catch {
       setFavorite(!next);
-      setError(t("Couldn't save that.", "सेव नहीं हो पाया।"));
+      setError("Couldn't save that.");
     } finally {
       setBusy(false);
     }
@@ -108,7 +103,7 @@ export function RestaurantActions({
       await navigator.clipboard.writeText(url);
       setShared(true);
     } catch {
-      setError(t("Couldn't copy the link.", "लिंक कॉपी नहीं हो पाया।"));
+      setError("Couldn't copy the link.");
     }
   }
 
@@ -123,14 +118,8 @@ export function RestaurantActions({
           aria-pressed={favorite}
           aria-label={
             favorite
-              ? t(
-                  `Remove ${name} from favourites`,
-                  `${name} को पसंदीदा से हटाएं`,
-                )
-              : t(
-                  `Save ${name} to favourites`,
-                  `${name} को पसंदीदा में सेव करें`,
-                )
+              ? `Remove ${name} from favourites`
+              : `Save ${name} to favourites`
           }
           className="press tap-target grid size-10 place-items-center rounded-full bg-surface text-ink shadow-[var(--shadow-md)]"
         >
@@ -147,7 +136,7 @@ export function RestaurantActions({
         <button
           type="button"
           onClick={share}
-          aria-label={t(`Share ${name}`, `${name} शेयर करें`)}
+          aria-label={`Share ${name}`}
           className="press tap-target grid size-10 place-items-center rounded-full bg-surface text-ink shadow-[var(--shadow-md)]"
         >
           {shared ? (
@@ -161,7 +150,7 @@ export function RestaurantActions({
           type="button"
           onClick={toggleSearch}
           aria-pressed={searchOpen}
-          aria-label={t("Search this menu", "इस मेन्यू में खोजें")}
+          aria-label="Search this menu"
           className={cn(
             "press tap-target grid size-10 place-items-center rounded-full shadow-[var(--shadow-md)]",
             searchOpen ? "bg-ink text-bg" : "bg-surface text-ink",
@@ -173,7 +162,7 @@ export function RestaurantActions({
 
       {shared || error ? (
         <output className="rounded-full bg-ink/85 px-3 py-1 text-[12px] font-semibold text-bg">
-          {error ?? t("Link copied", "लिंक कॉपी हो गया")}
+          {error ?? "Link copied"}
         </output>
       ) : null}
     </div>

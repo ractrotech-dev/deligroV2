@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { Camera } from "lucide-react";
-import { useLang } from "@/components/providers/lang-provider";
 
 /** The signed URL lives 10 minutes; a page left open is given a fresh one before that. */
 const REFRESH_MS = 8 * 60_000;
@@ -19,7 +18,6 @@ const REFRESH_MS = 8 * 60_000;
  * said plainly — "Photo removed after 90 days" — instead of vanishing.
  */
 export function ProofOfDelivery({ orderId }: Readonly<{ orderId: string }>) {
-  const { t } = useLang();
   const [url, setUrl] = useState<string | null>(null);
   const [removed, setRemoved] = useState(false);
 
@@ -54,7 +52,7 @@ export function ProofOfDelivery({ orderId }: Readonly<{ orderId: string }>) {
     return (
       <p className="flex items-center justify-center gap-2 rounded-2xl bg-surface-2 px-4 py-3 text-[14px] font-semibold text-muted">
         <Camera className="size-4" />
-        {t("Photo removed after 90 days", "फ़ोटो 90 दिन बाद हटा दी गई")}
+        Photo removed after 90 days
       </p>
     );
   }
@@ -67,7 +65,7 @@ export function ProofOfDelivery({ orderId }: Readonly<{ orderId: string }>) {
       className="press flex items-center justify-center gap-2 rounded-2xl bg-surface-2 px-4 py-3 text-[15px] font-bold text-accent-ink"
     >
       <Camera className="size-4" />
-      {t("Proof of delivery", "डिलीवरी का सबूत")}
+      Proof of delivery
     </a>
   );
 }

@@ -69,7 +69,7 @@ const ALL = [
   "test:release-hardening",
   "test:role-manifest",
   "test:native-bridge",
-  "test:customer-language",
+  "test:english-only",
   "test:otp-limits",
   "test:ring",
   "test:redirect",

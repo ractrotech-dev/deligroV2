@@ -2,7 +2,6 @@
 
 import { Minus, Plus } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
-import { useT } from "@/components/providers/lang-provider";
 
 /** ADD button that expands into a −/qty/+ stepper once an item is in cart. */
 export function QtyStepper({
@@ -22,7 +21,6 @@ export function QtyStepper({
   size?: "sm" | "md";
   className?: string;
 }>) {
-  const t = useT();
   const dims = size === "sm" ? "h-9 min-w-[84px]" : "h-10 min-w-[96px]";
 
   if (soldOut) {
@@ -34,7 +32,7 @@ export function QtyStepper({
           className,
         )}
       >
-        {t("Sold out", "ख़त्म हो गया")}
+        Sold out
       </div>
     );
   }
@@ -50,7 +48,7 @@ export function QtyStepper({
         )}
       >
         <span className="flex items-center gap-1">
-          <Plus className="size-4" strokeWidth={2.75} /> {t("Add", "जोड़ें")}
+          <Plus className="size-4" strokeWidth={2.75} /> Add
         </span>
       </button>
     );
@@ -66,7 +64,7 @@ export function QtyStepper({
     >
       <button
         onClick={onDec}
-        aria-label={t("Remove one", "एक कम करें")}
+        aria-label="Remove one"
         className="tap-target press grid size-8 place-items-center rounded-full hover:bg-white/15"
       >
         <Minus className="size-4" strokeWidth={2.75} />
@@ -74,7 +72,7 @@ export function QtyStepper({
       <span className="text-data font-bold tabular-nums">{qty}</span>
       <button
         onClick={onInc}
-        aria-label={t("Add one", "एक और जोड़ें")}
+        aria-label="Add one"
         className="tap-target press grid size-8 place-items-center rounded-full hover:bg-white/15"
       >
         <Plus className="size-4" strokeWidth={2.5} />

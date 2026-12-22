@@ -6,8 +6,6 @@ import {
   useGroceryHistory,
   type GroceryListEntry,
 } from "@/stores/grocery-history-store";
-import { useLang } from "@/components/providers/lang-provider";
-import type { Lang } from "@/lib/i18n/lang";
 import { waMeNumber } from "@/lib/utils/phone";
 
 /**
@@ -59,16 +57,9 @@ const MON = [
   "Dec",
 ];
 
-/** e.g. "Tue 16Jul26"; in Hindi the locale's own short form. */
-function formatDate(ts: number, lang: Lang) {
+/** e.g. "Tue 16Jul26". */
+function formatDate(ts: number ) {
   const d = new Date(ts);
-  if (lang === "hi") {
-    return d.toLocaleDateString("hi-IN", {
-      weekday: "short",
-      day: "numeric",
-      month: "short",
-    });
-  }
   const day = String(d.getDate()).padStart(2, "0");
   return `${DOW[d.getDay()]} ${day}${MON[d.getMonth()]}${String(
     d.getFullYear(),
@@ -99,7 +90,6 @@ export function GroceryListHero({
   /** `platform_settings.support_whatsapp`. Falls back when blank. */
   whatsappNumber?: string;
 }>) {
-  const { lang, t } = useLang();
   const waNumber = toWaNumber(whatsappNumber);
   const [note, setNote] = useState("");
   const [photo, setPhoto] = useState<File | null>(null);
@@ -161,10 +151,7 @@ export function GroceryListHero({
     }
     openWhatsApp(message);
     setNotice(
-      t(
-        "WhatsApp opened with your list — attach the photo you selected.",
-        "व्हाट्सऐप खुल गया — अब अपनी चुनी हुई फ़ोटो जोड़ें।",
-      ),
+      "WhatsApp opened with your list — attach the photo you selected.",
     );
   }
 
@@ -177,19 +164,13 @@ export function GroceryListHero({
     if (!file) return;
     if (!OK_TYPES.has(file.type)) {
       setError(
-        t(
-          "Please pick a JPG, PNG, or WebP image.",
-          "कृपया जेपीजी, पीएनजी या वेबपी फ़ोटो चुनें।",
-        ),
+        "Please pick a JPG, PNG, or WebP image.",
       );
       return;
     }
     if (file.size > MAX_BYTES) {
       setError(
-        t(
-          "That image is over 5 MB — try a smaller one.",
-          "यह फ़ोटो 5 MB से बड़ी है — छोटी फ़ोटो चुनें।",
-        ),
+        "That image is over 5 MB — try a smaller one.",
       );
       return;
     }
@@ -213,16 +194,13 @@ export function GroceryListHero({
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/35 px-3 py-1 text-[12px] font-semibold">
-              <ShoppingBag className="size-3.5" /> {t("Groceries", "किराना")}
+              <ShoppingBag className="size-3.5" /> Groceries
             </span>
             <h2 className="mt-3 text-[24px] font-extrabold leading-tight tracking-tight">
-              {t("Order groceries", "किराना मंगाएं")}
+              Order groceries
             </h2>
             <p className="mt-1.5 text-[13.5px] font-medium leading-snug">
-              {t(
-                "No time to browse? Send us your list and we shop it for you.",
-                "समय नहीं है? अपनी सूची भेजें, हम सामान लेकर आएंगे।",
-              )}
+              No time to browse? Send us your list and we shop it for you.
             </p>
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -238,16 +216,13 @@ export function GroceryListHero({
         {/* Feature 1 — write a list */}
         <div className="mt-4 rounded-2xl bg-surface p-3.5 shadow-sm">
           <p className="text-[13px] font-bold text-ink">
-            {t("Write your list", "अपनी सूची लिखें")}
+            Write your list
           </p>
           <textarea
             value={note}
             onChange={(e) => setNote(e.target.value)}
             rows={5}
-            placeholder={t(
-              "e.g. 2kg atta, 1 dozen eggs, Amul butter 500g, 1L milk…",
-              "जैसे: 2 किलो आटा, 1 दर्जन अंडे, अमूल मक्खन 500 ग्राम, 1 लीटर दूध…",
-            )}
+            placeholder="e.g. 2kg atta, 1 dozen eggs, Amul butter 500g, 1L milk…"
             className="mt-2 min-h-[130px] w-full resize-none rounded-xl bg-surface-2 p-3.5 text-[14px] leading-relaxed text-ink placeholder:text-muted focus:ring-2 focus:ring-[var(--whatsapp)]"
           />
           <button
@@ -257,14 +232,14 @@ export function GroceryListHero({
             className="press mt-2.5 flex w-full items-center justify-center gap-2 rounded-full bg-[var(--whatsapp)] py-3 text-[14px] font-bold text-[var(--on-whatsapp)] shadow-sm disabled:cursor-not-allowed disabled:opacity-55"
           >
             <WhatsAppIcon className="size-[18px]" />{" "}
-            {t("Send list on WhatsApp", "सूची व्हाट्सऐप पर भेजें")}
+            {"Send list on WhatsApp"}
           </button>
         </div>
 
         {/* Feature 2 — upload a photo */}
         <div className="mt-3 rounded-2xl bg-surface p-3.5 shadow-sm">
           <p className="text-[13px] font-bold text-ink">
-            {t("Or upload a photo of your list", "या अपनी सूची की फ़ोटो भेजें")}
+            Or upload a photo of your list
           </p>
 
           <input
@@ -281,16 +256,16 @@ export function GroceryListHero({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={preview}
-                alt={t("Your grocery list", "आपकी किराना सूची")}
+                alt="Your grocery list"
                 className="size-14 shrink-0 rounded-lg object-cover"
               />
               <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-ink">
-                {t("Photo attached", "फ़ोटो जुड़ गई")}
+                Photo attached
               </span>
               <button
                 type="button"
                 onClick={clearPhoto}
-                aria-label={t("Remove photo", "फ़ोटो हटाएं")}
+                aria-label="Remove photo"
                 className="press tap-target grid size-8 shrink-0 place-items-center rounded-full bg-line text-ink"
               >
                 <X className="size-4" />
@@ -303,7 +278,7 @@ export function GroceryListHero({
               className="press mt-2 flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-line py-4 text-[13.5px] font-semibold text-muted"
             >
               <ImagePlus className="size-[18px]" />{" "}
-              {t("Choose a photo", "फ़ोटो चुनें")}
+              {"Choose a photo"}
             </button>
           )}
 
@@ -320,7 +295,7 @@ export function GroceryListHero({
             className="press mt-2.5 flex w-full items-center justify-center gap-2 rounded-full bg-[var(--whatsapp)] py-3 text-[14px] font-bold text-[var(--on-whatsapp)] shadow-sm disabled:cursor-not-allowed disabled:opacity-55"
           >
             <WhatsAppIcon className="size-[18px]" />{" "}
-            {t("Send photo on WhatsApp", "फ़ोटो व्हाट्सऐप पर भेजें")}
+            {"Send photo on WhatsApp"}
           </button>
           {notice ? (
             <p className="mt-2 text-[12.5px] font-medium text-muted">
@@ -336,14 +311,14 @@ export function GroceryListHero({
           className="press mt-3 flex w-full items-center justify-center gap-2 rounded-full bg-surface py-3 text-[14px] font-extrabold text-green shadow-sm"
         >
           <WhatsAppIcon className="size-[18px]" />{" "}
-          {t("Chat with us on WhatsApp", "व्हाट्सऐप पर हमसे बात करें")}
+          {"Chat with us on WhatsApp"}
         </button>
 
         {/* Reorder history — past typed lists, one tap to send again */}
         {history.length > 0 ? (
           <div className="mt-5">
             <p className="text-[13px] font-bold">
-              {t("Recent lists", "पिछली सूचियां")}
+              Recent lists
             </p>
             <ul className="mt-2 space-y-2">
               {history.map((h) => (
@@ -351,15 +326,12 @@ export function GroceryListHero({
                   <button
                     type="button"
                     onClick={() => reorder(h)}
-                    aria-label={t(
-                      `Reorder list from ${formatDate(h.ts, lang)}`,
-                      `${formatDate(h.ts, lang)} की सूची फिर से भेजें`,
-                    )}
+                    aria-label={`Reorder list from ${formatDate(h.ts)}`}
                     className="press flex w-full items-center gap-3 rounded-2xl bg-white/35 p-3 text-left"
                   >
                     <div className="min-w-0 flex-1">
                       <span className="text-[12px] font-semibold">
-                        {formatDate(h.ts, lang)}
+                        {formatDate(h.ts)}
                       </span>
                       <p className="truncate text-[13px] font-medium">
                         {h.text}
@@ -367,7 +339,7 @@ export function GroceryListHero({
                     </div>
                     <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-[12px] font-bold text-[var(--on-amber)]">
                       <RotateCcw className="size-3.5" />{" "}
-                      {t("Reorder", "फिर से मंगाएं")}
+                      {"Reorder"}
                     </span>
                   </button>
                 </li>

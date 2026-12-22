@@ -13,7 +13,6 @@ import { ShopDistance } from "@/components/shared/shop-distance";
 import { ItemPrice } from "@/components/shared/item-price";
 import { formatEta, formatRating, isRated } from "@/lib/utils/format";
 import { cn } from "@/lib/utils/cn";
-import { useT } from "@/components/providers/lang-provider";
 import { trackCampaign, useCampaignImpression } from "@/lib/marketing/track-client";
 
 /**
@@ -26,7 +25,6 @@ import { trackCampaign, useCampaignImpression } from "@/lib/marketing/track-clie
  */
 export function DishCard({ hit }: Readonly<{ hit: DishHit }>) {
   const { item, restaurant } = hit;
-  const t = useT();
   useCampaignImpression(item.sponsored?.campaignId);
 
   const lines = useCart((s) => s.lines);
@@ -67,12 +65,12 @@ export function DishCard({ hit }: Readonly<{ hit: DishHit }>) {
         >
           {item.popular || item.bestseller ? (
             <span className="pill-pop mb-1.5 inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[12px] font-semibold">
-              {t("Popular", "लोकप्रिय")}
+              Popular
             </span>
           ) : null}
           {item.sponsored ? (
             <span className="mb-1.5 inline-flex items-center rounded-md border border-line px-2 py-0.5 text-[12px] font-semibold text-muted">
-              {t("Sponsored", "प्रायोजित")}
+              Sponsored
             </span>
           ) : null}
           <div className="flex items-center gap-1.5">
@@ -80,7 +78,7 @@ export function DishCard({ hit }: Readonly<{ hit: DishHit }>) {
             <h3 className="text-[15px] font-bold leading-tight">{item.name}</h3>
           </div>
           <p className="mt-1.5 text-[14px] font-extrabold tracking-tight">
-            <ItemPrice item={item} fromLabel={t("from", "से शुरू")} />
+            <ItemPrice item={item} fromLabel="from" />
           </p>
         </button>
 
@@ -100,17 +98,14 @@ export function DishCard({ hit }: Readonly<{ hit: DishHit }>) {
               </span>
             ) : (
               <span className="shrink-0 text-[12px] font-semibold text-muted">
-                {t("New", "नया")}
+                New
               </span>
             )}
           </span>
           <span className="mt-0.5 flex items-center gap-2 text-[12px] font-medium text-muted">
             <span className="inline-flex items-center gap-1">
               <Clock className="size-3.5" />
-              {t(
-                formatEta(restaurant.etaMin, restaurant.etaMax),
-                `${restaurant.etaMin}–${restaurant.etaMax} मिनट`,
-              )}
+              {formatEta(restaurant.etaMin, restaurant.etaMax)}
             </span>
             <ShopDistance shop={restaurant} />
           </span>
@@ -136,10 +131,10 @@ export function DishCard({ hit }: Readonly<{ hit: DishHit }>) {
         {unavailable ? (
           <span className="absolute inset-x-0 bottom-0 rounded-b-lg bg-black/65 py-1 text-center text-[12px] font-semibold text-white">
             {!restaurant.open
-              ? t("Closed", "बंद")
+              ? "Closed"
               : item.soldOut
-                ? t("Sold out", "स्टॉक खत्म")
-                : t("Not now", "अभी नहीं")}
+                ? "Sold out"
+                : "Not now"}
           </span>
         ) : null}
         {!unavailable &&
@@ -151,20 +146,17 @@ export function DishCard({ hit }: Readonly<{ hit: DishHit }>) {
                   ? openSheet(item, restaurant)
                   : request(item, { slug: restaurant.slug, name: restaurant.name })
               }
-              aria-label={t(
-                `Add ${item.name} from ${restaurant.name}`,
-                `${restaurant.name} से ${item.name} जोड़ें`,
-              )}
+              aria-label={`Add ${item.name} from ${restaurant.name}`}
               className="tap-target press bolt-add"
             >
-              {qty > 0 ? `${t("Add", "जोड़ें")} · ${qty}` : t("Add", "जोड़ें")}
+              {qty > 0 ? `Add · ${qty}` : "Add"}
             </button>
           ) : (
             <div className="bolt-add-qty">
               <button
                 type="button"
                 onClick={() => setQty(item.id, qty - 1)}
-                aria-label={t("Remove one", "एक कम करें")}
+                aria-label="Remove one"
                 className="tap-target grid size-7 place-items-center rounded-md hover:bg-white/15"
               >
                 <Minus className="size-4" strokeWidth={2.75} />
@@ -175,7 +167,7 @@ export function DishCard({ hit }: Readonly<{ hit: DishHit }>) {
               <button
                 type="button"
                 onClick={() => setQty(item.id, qty + 1)}
-                aria-label={t("Add one", "एक और जोड़ें")}
+                aria-label="Add one"
                 className="tap-target grid size-7 place-items-center rounded-md hover:bg-white/15"
               >
                 <Plus className="size-4" strokeWidth={2.75} />

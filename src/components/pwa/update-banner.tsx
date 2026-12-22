@@ -2,7 +2,6 @@
 
 import { RefreshCw } from "lucide-react";
 import { applyUpdate } from "@/lib/pwa/service-worker";
-import type { T } from "@/lib/i18n/lang";
 
 /**
  * "A new version is ready." Shown only when a worker has finished installing
@@ -17,12 +16,10 @@ import type { T } from "@/lib/i18n/lang";
 export function UpdateBanner({
   registration,
   onDismiss,
-  t,
 }: Readonly<{
   registration: ServiceWorkerRegistration;
   onDismiss: () => void;
   /** From PwaProvider, which sits above the customer app's LangProvider. */
-  t: T;
 }>) {
   return (
     <div
@@ -32,13 +29,10 @@ export function UpdateBanner({
       style={{ bottom: "calc(5.5rem + env(safe-area-inset-bottom, 0px))" }}
     >
       <p className="text-[13px] font-semibold text-ink">
-        {t("New version available", "नया वर्ज़न आ गया है")}
+        New version available
       </p>
       <p className="mt-0.5 text-xs leading-snug text-muted">
-        {t(
-          "Reload to get the latest version of Deligro.",
-          "Deligro का नया वर्ज़न पाने के लिए दोबारा लोड करें।",
-        )}
+        Reload to get the latest version of Deligro.
       </p>
       <div className="mt-2.5 flex items-center gap-2">
         <button
@@ -47,14 +41,14 @@ export function UpdateBanner({
           className="press inline-flex items-center gap-1.5 rounded-lg bg-ink px-3 py-1.5 text-xs font-semibold text-[color:var(--surface)]"
         >
           <RefreshCw className="size-3.5" aria-hidden="true" />
-          {t("Reload", "दोबारा लोड करें")}
+          Reload
         </button>
         <button
           type="button"
           onClick={onDismiss}
           className="press rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted"
         >
-          {t("Later", "बाद में")}
+          Later
         </button>
       </div>
     </div>

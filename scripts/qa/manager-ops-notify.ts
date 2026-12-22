@@ -80,11 +80,11 @@ const events = readFileSync("src/lib/notifications/order-events.ts", "utf8");
 check("order-events.ts no longer pushes every manager by role", !/\.in\(\s*"role"\s*,\s*\[\s*"admin"\s*,\s*"manager"\s*\]\s*\)/.test(events));
 check("order-events.ts sends staff pushes through notifyStaff", /notifyStaff\(/.test(events));
 const notify = readFileSync("src/lib/notifications/ops-notify.ts", "utf8") + readFileSync("src/lib/notifications/staff-audience.ts", "utf8");
-check("the staff notifier carries no Devanagari", !/[ऀ-ॿ]/.test(notify));
+check("the staff notifier carries no Devanagari", !/[\u0900-\u097F]/.test(notify));
 // Every notifyOps call's English copy (the staff copy) is free of Devanagari.
 const opsCalls = events.match(/return (?:notifyOps|opsPush)\([\s\S]*?\n {2}\);/g) ?? [];
 check("found the staff push calls", opsCalls.length >= 8, String(opsCalls.length));
-check("no staff push text carries Devanagari", opsCalls.every((c) => !/[ऀ-ॿ]/.test(c)));
+check("no staff push text carries Devanagari", opsCalls.every((c) => !/[\u0900-\u097F]/.test(c)));
 check("no staff push sends a Hindi variant", opsCalls.every((c) => !/\bhi:\s*/.test(c)));
 
 console.log("\n── legacy ops notices open the right app screen (review #12) ──");

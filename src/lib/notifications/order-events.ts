@@ -34,8 +34,7 @@ import { smsVendorNewOrder } from "@/lib/data-access/vendor-order-sms";
  * trigger these — a driver advancing a delivery, a webhook, a vendor accepting
  * — cannot see the counterparty's push id under RLS.
  *
- * Copy is English + Hindi; OneSignal shows the one matching the device. Rider
- * copy is English only (owner decision for the rider side).
+ * Copy is English only (owner, 2026-12-22).
  *
  * ## Rider pushes go through `notifyUser` (Phase 7)
  *
@@ -237,8 +236,6 @@ async function opsPush(heading: PushText, message: PushText, url: string, opts: 
     let zone = zoneId ?? null;
     if (!zone && orderId) zone = await orderZoneId(orderId);
     if (!zone && riderId) zone = await riderZoneId(riderId);
-    // Operations staff read English only (owner's rule for the manager side):
-    // whatever a caller passes, no Hindi variant goes out.
     // The callers pass the website's path ("/manager", "/manager/support/<id>"); the
     // inbox row and the push carry the Manager app's path and the ids it routes on,
     // so a tap opens the order or the ticket (review #12).
@@ -330,11 +327,8 @@ export function notifyOrderPlaced(orderId: string): Promise<void> {
   const id = shortOrderId(orderId);
   return notifyCustomer(
     orderId,
-    { en: "Order sent 🧾", hi: "ऑर्डर भेजा गया 🧾" },
-    {
-      en: `Order #${id} is with the restaurant. We'll tell you the moment they accept.`,
-      hi: `ऑर्डर #${id} रेस्टोरेंट को भेज दिया गया है। जैसे ही वे स्वीकार करेंगे, हम आपको बताएंगे।`,
-    },
+    { en: "Order sent 🧾" },
+    { en: `Order #${id} is with the restaurant. We'll tell you the moment they accept.` },
     { card: orderProgressCard(ORDER_STEP.sent) }
   );
 }
@@ -346,16 +340,10 @@ export function notifyOrderAccepted(
   const id = shortOrderId(orderId);
   return notifyCustomer(
     orderId,
-    { en: "Order accepted 👨‍🍳", hi: "ऑर्डर स्वीकार हुआ 👨‍🍳" },
+    { en: "Order accepted 👨‍🍳" },
     restaurantName
-      ? {
-          en: `${restaurantName} accepted order #${id} and started cooking.`,
-          hi: `${restaurantName} ने ऑर्डर #${id} स्वीकार कर लिया है और खाना बनना शुरू हो गया है।`,
-        }
-      : {
-          en: `Order #${id} was accepted and is being cooked.`,
-          hi: `ऑर्डर #${id} स्वीकार हो गया है और खाना बन रहा है।`,
-        },
+      ? { en: `${restaurantName} accepted order #${id} and started cooking.` }
+      : { en: `Order #${id} was accepted and is being cooked.` },
     { card: orderProgressCard(ORDER_STEP.accepted) }
   );
 }
@@ -364,11 +352,8 @@ export function notifyOrderReady(orderId: string): Promise<void> {
   const id = shortOrderId(orderId);
   return notifyCustomer(
     orderId,
-    { en: "Food is ready 🍽️", hi: "खाना तैयार है 🍽️" },
-    {
-      en: `Order #${id} is packed and waiting for a rider.`,
-      hi: `ऑर्डर #${id} पैक हो गया है और राइडर का इंतज़ार कर रहा है।`,
-    },
+    { en: "Food is ready 🍽️" },
+    { en: `Order #${id} is packed and waiting for a rider.` },
     { card: orderProgressCard(ORDER_STEP.packed) }
   );
 }
@@ -377,11 +362,8 @@ export function notifyOnTheWay(orderId: string): Promise<void> {
   const id = shortOrderId(orderId);
   return notifyCustomer(
     orderId,
-    { en: "Your order is on the way 🛵", hi: "आपका ऑर्डर रास्ते में है 🛵" },
-    {
-      en: `Order #${id} has left the kitchen and is heading to you.`,
-      hi: `ऑर्डर #${id} किचन से निकल चुका है और आपकी ओर आ रहा है।`,
-    },
+    { en: "Your order is on the way 🛵" },
+    { en: `Order #${id} has left the kitchen and is heading to you.` },
     { card: orderProgressCard(ORDER_STEP.onTheWay) }
   );
 }
@@ -390,11 +372,8 @@ export function notifyDelivered(orderId: string): Promise<void> {
   const id = shortOrderId(orderId);
   return notifyCustomer(
     orderId,
-    { en: "Delivered ✅", hi: "डिलीवर हो गया ✅" },
-    {
-      en: `Order #${id} was delivered. Enjoy your meal!`,
-      hi: `ऑर्डर #${id} डिलीवर हो गया। खाने का आनंद लें!`,
-    },
+    { en: "Delivered ✅" },
+    { en: `Order #${id} was delivered. Enjoy your meal!` },
     { card: orderProgressCard(ORDER_STEP.delivered, { done: true }) }
   );
 }
@@ -404,11 +383,8 @@ export function notifyWalletChangeAdded(orderId: string, change: number): Promis
   const id = shortOrderId(orderId);
   return notifyCustomer(
     orderId,
-    { en: `₹${change} added to your wallet`, hi: `₹${change} आपके वॉलेट में जुड़े` },
-    {
-      en: `The change from order #${id} is now in your wallet as ${change} points. Use them on your next order.`,
-      hi: `ऑर्डर #${id} के बचे पैसे अब आपके वॉलेट में ${change} पॉइंट के रूप में हैं। अगले ऑर्डर में इस्तेमाल करें।`,
-    },
+    { en: `₹${change} added to your wallet` },
+    { en: `The change from order #${id} is now in your wallet as ${change} points. Use them on your next order.` },
     { collapseId: `wallet-${orderId}` }
   );
 }
@@ -426,17 +402,11 @@ export function notifyOrderCancelled(
   return notifyCustomer(
     orderId,
     opts.byVendor
-      ? { en: "Order declined", hi: "ऑर्डर अस्वीकार हुआ" }
-      : { en: "Order cancelled", hi: "ऑर्डर रद्द हुआ" },
+      ? { en: "Order declined" }
+      : { en: "Order cancelled" },
     opts.byVendor
-      ? {
-          en: `The restaurant couldn't take order #${id}. Deligro will contact you.`,
-          hi: `रेस्टोरेंट ऑर्डर #${id} नहीं ले सका। Deligro आपसे संपर्क करेगा।`,
-        }
-      : {
-          en: `Order #${id} was cancelled.`,
-          hi: `ऑर्डर #${id} रद्द कर दिया गया।`,
-        },
+      ? { en: `The restaurant couldn't take order #${id}. Deligro will contact you.` }
+      : { en: `Order #${id} was cancelled.` },
     { card: { tone: "red" } }
   );
 }
@@ -445,11 +415,8 @@ export function notifyPaymentFailed(orderId: string): Promise<void> {
   const id = shortOrderId(orderId);
   return notifyCustomer(
     orderId,
-    { en: "Payment didn't go through", hi: "भुगतान नहीं हो पाया" },
-    {
-      en: `Order #${id} is saved but unpaid. Open it to try again.`,
-      hi: `ऑर्डर #${id} सेव है लेकिन भुगतान बाकी है। दोबारा कोशिश करने के लिए इसे खोलें।`,
-    },
+    { en: "Payment didn't go through" },
+    { en: `Order #${id} is saved but unpaid. Open it to try again.` },
     { card: { tone: "amber" } }
   );
 }
@@ -567,16 +534,10 @@ export async function notifyDriverReassignedAway(
   const id = shortOrderId(opts.orderId);
   return notifyDriver(
     driverId,
-    { en: "Order moved to another rider", hi: "ऑर्डर दूसरे राइडर को दिया गया" },
+    { en: "Order moved to another rider" },
     opts.pickedUp
-      ? {
-          en: `Order #${id} has been given to another rider. Hand the food to them when they reach you.`,
-          hi: `ऑर्डर #${id} दूसरे राइडर को दिया गया है। उनके पहुँचने पर खाना उन्हें सौंप दें।`,
-        }
-      : {
-          en: `Order #${id} has been given to another rider. You don't need to pick it up.`,
-          hi: `ऑर्डर #${id} दूसरे राइडर को दिया गया है। आपको इसे पिकअप नहीं करना है।`,
-        }
+      ? { en: `Order #${id} has been given to another rider. Hand the food to them when they reach you.` }
+      : { en: `Order #${id} has been given to another rider. You don't need to pick it up.` }
   );
 }
 
@@ -592,11 +553,8 @@ export function notifyVendorRiderChanged(
   const name = riderName?.trim();
   return notifyVendor(
     orderId,
-    { en: "Rider changed 🛵", hi: "राइडर बदला गया 🛵" },
-    {
-      en: `${name || "A new rider"} will now pick up order #${id}.`,
-      hi: `अब ${name || "एक नए राइडर"} ऑर्डर #${id} लेने आएंगे।`,
-    }
+    { en: "Rider changed 🛵" },
+    { en: `${name || "A new rider"} will now pick up order #${id}.` }
   );
 }
 
@@ -642,11 +600,8 @@ export async function notifyRiderArriving(orderId: string, riderName?: string | 
   const name = riderName?.trim();
   return notifyCustomer(
     orderId,
-    { en: "Your rider is here 🛵", hi: "आपका राइडर पहुँच गया 🛵" },
-    {
-      en: `${name || "Your rider"} has reached your place with order #${id}.`,
-      hi: `${name || "आपके राइडर"} ऑर्डर #${id} लेकर आपके पते पर पहुँच गए हैं।`,
-    },
+    { en: "Your rider is here 🛵" },
+    { en: `${name || "Your rider"} has reached your place with order #${id}.` },
     { card: { tone: "dark" } }
   );
 }
@@ -662,11 +617,8 @@ export async function notifyRiderArrived(orderId: string, riderName?: string | n
   const name = riderName?.trim();
   return notifyCustomer(
     orderId,
-    { en: "Your rider has arrived 🛵", hi: "आपका राइडर पहुँच गया है 🛵" },
-    {
-      en: `${name || "Your rider"} is at your door with order #${id}.`,
-      hi: `${name || "आपके राइडर"} ऑर्डर #${id} लेकर आपके दरवाज़े पर हैं।`,
-    },
+    { en: "Your rider has arrived 🛵" },
+    { en: `${name || "Your rider"} is at your door with order #${id}.` },
     { card: { tone: "dark" } }
   );
 }
@@ -889,14 +841,10 @@ function pushVendorNewOrder(orderId: string, itemCount?: number): Promise<void> 
   const hasCount = typeof itemCount === "number" && itemCount > 0;
   let itemsEn = "";
   if (hasCount) itemsEn = ` · ${itemCount} item${itemCount > 1 ? "s" : ""}`;
-  const itemsHi = hasCount ? ` · ${itemCount} आइटम` : "";
   return notifyVendor(
     orderId,
-    { en: "New order 🔔", hi: "नया ऑर्डर 🔔" },
-    {
-      en: `Order #${id}${itemsEn} is waiting for you to accept.`,
-      hi: `ऑर्डर #${id}${itemsHi} आपके स्वीकार करने का इंतज़ार कर रहा है।`,
-    },
+    { en: "New order 🔔" },
+    { en: `Order #${id}${itemsEn} is waiting for you to accept.` },
     {
       ...vendorRing(orderId),
       card: {
@@ -923,12 +871,9 @@ export async function notifyVendorOrderCancelled(
   return notifyVendor(
     orderId,
     opts.byAdmin
-      ? { en: "Order cancelled by support", hi: "सपोर्ट ने ऑर्डर रद्द किया" }
-      : { en: "Order cancelled by customer", hi: "ग्राहक ने ऑर्डर रद्द किया" },
-    {
-      en: `Order #${id} was cancelled. Stop preparing it.`,
-      hi: `ऑर्डर #${id} रद्द हो गया है। इसे बनाना बंद करें।`,
-    },
+      ? { en: "Order cancelled by support" }
+      : { en: "Order cancelled by customer" },
+    { en: `Order #${id} was cancelled. Stop preparing it.` },
     { card: { tone: "red" } }
   );
 }
@@ -942,11 +887,8 @@ export function notifyVendorRiderAssigned(
   const name = riderName?.trim();
   return notifyVendor(
     orderId,
-    { en: "Rider on the way to you 🛵", hi: "राइडर आ रहा है 🛵" },
-    {
-      en: `${name || "A rider"} is picking up order #${id}.`,
-      hi: `${name || "एक राइडर"} ऑर्डर #${id} लेने आ रहे हैं।`,
-    },
+    { en: "Rider on the way to you 🛵" },
+    { en: `${name || "A rider"} is picking up order #${id}.` },
     { card: { tone: "blue" } }
   );
 }
@@ -979,11 +921,8 @@ export function notifyVendorStillWaiting(orderId: string, minutes: number): Prom
   const id = shortOrderId(orderId);
   return notifyVendor(
     orderId,
-    { en: "Order still waiting ⏱️", hi: "ऑर्डर अभी इंतज़ार में ⏱️" },
-    {
-      en: `Order #${id} has waited ${minutes} min. Open it now.`,
-      hi: `ऑर्डर #${id} ${minutes} मिनट से इंतज़ार में है। अभी खोलें।`,
-    },
+    { en: "Order still waiting ⏱️" },
+    { en: `Order #${id} has waited ${minutes} min. Open it now.` },
     { ...vendorRing(orderId), card: { tone: "red", tile: { v: String(minutes), u: "min", tone: "red" } } },
     "pending_orders"
   );
@@ -1001,8 +940,7 @@ export function notifyVendorLowStock(
   const first = items[0];
   const more = items.length - 1;
   const en = more > 0 ? `${first.name} (${first.left} left) and ${more} more are running low.` : `${first.name} is running low — ${first.left} left.`;
-  const hi = more > 0 ? `${first.name} (${first.left} बचे) और ${more} और कम हो रहे हैं।` : `${first.name} कम हो रहा है — ${first.left} बचे।`;
-  return notifyVendor(orderId, { en: "Low stock 📦", hi: "स्टॉक कम 📦" }, { en, hi }, { data: { kind: "low_stock" }, card: { tone: "amber", tile: { v: String(first.left), u: "left", tone: "amber" } } }, "low_stock");
+  return notifyVendor(orderId, { en: "Low stock 📦" }, { en }, { data: { kind: "low_stock" }, card: { tone: "amber", tile: { v: String(first.left), u: "left", tone: "amber" } } }, "low_stock");
 }
 
 export function notifyOpsStuck(

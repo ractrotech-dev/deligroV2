@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { Loader2, ArrowDown } from "lucide-react";
 import { PortalToShell } from "@/components/shared/portal-to-shell";
 import { cn } from "@/lib/utils/cn";
-import { useT } from "@/components/providers/lang-provider";
 
 /** How far the finger has to travel before letting go actually refreshes. */
 const THRESHOLD = 68;
@@ -35,7 +34,6 @@ const SLOP = 6;
 export function PullToRefresh() {
   const anchor = useRef<HTMLDivElement>(null);
   const router = useRouter();
-  const t = useT();
   const [pending, startTransition] = useTransition();
   const [pull, setPull] = useState(0);
 
@@ -141,7 +139,7 @@ export function PullToRefresh() {
             {busy ? (
               <>
                 <Loader2 className="size-3.5 animate-spin" />
-                {t("Refreshing", "रिफ़्रेश हो रहा है")}
+                Refreshing
               </>
             ) : (
               <>
@@ -152,8 +150,8 @@ export function PullToRefresh() {
                   )}
                 />
                 {armed
-                  ? t("Release to refresh", "रिफ़्रेश के लिए छोड़ें")
-                  : t("Pull to refresh", "रिफ़्रेश के लिए नीचे खींचें")}
+                  ? "Release to refresh"
+                  : "Pull to refresh"}
               </>
             )}
           </span>

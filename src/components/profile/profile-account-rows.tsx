@@ -4,7 +4,6 @@ import { useState } from "react";
 import { Phone, User } from "lucide-react";
 import type { ProfileSummary } from "@/lib/data-access/profile";
 import { ProfileEditSheet } from "@/components/profile/profile-edit-sheet";
-import { useT } from "@/components/providers/lang-provider";
 
 export function ProfileAccountRows({
   summary,
@@ -15,7 +14,6 @@ export function ProfileAccountRows({
   readOnly?: boolean;
 }>) {
   const [editField, setEditField] = useState<"name" | "phone" | null>(null);
-  const t = useT();
 
   return (
     <div className="relative">
@@ -37,7 +35,7 @@ export function ProfileAccountRows({
           <EditRow
             icon={<Phone className="size-[18px]" />}
             tone="bg-green/12 text-green"
-            value={t("Add phone number", "फ़ोन नंबर जोड़ें")}
+            value="Add phone number"
             muted
             onEdit={readOnly ? undefined : () => setEditField("phone")}
           />
@@ -73,7 +71,6 @@ function EditRow({
   onEdit?: () => void;
   muted?: boolean;
 }>) {
-  const t = useT();
   return (
     <button
       type="button"
@@ -95,7 +92,7 @@ function EditRow({
       </span>
       {onEdit ? (
         <span className="text-sm font-bold text-accent-ink">
-          {t("Edit", "बदलें")}
+          Edit
         </span>
       ) : null}
     </button>

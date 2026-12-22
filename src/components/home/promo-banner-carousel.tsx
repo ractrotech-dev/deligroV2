@@ -6,7 +6,6 @@ import type { Banner } from "@/types";
 import { bannerHref, bannerIsExternal } from "@/lib/banner-href";
 import { PhotoTile } from "@/components/shared/photo-tile";
 import { cn } from "@/lib/utils/cn";
-import { useT } from "@/components/providers/lang-provider";
 
 const MIN_MS = 3000;
 const MAX_MS = 8000;
@@ -60,7 +59,6 @@ export function PromoBannerCarousel({
   /** Set false for admin previews — renders identically, records nothing. */
   analytics?: boolean;
 }>) {
-  const t = useT();
   const scroller = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   // Suspends auto-advance while the user is touching or hovering the carousel.
@@ -160,10 +158,7 @@ export function PromoBannerCarousel({
               <button
                 key={b.id}
                 type="button"
-                aria-label={t(
-                  `Go to slide ${i + 1}`,
-                  `स्लाइड ${i + 1} पर जाएं`,
-                )}
+                aria-label={`Go to slide ${i + 1}`}
                 onClick={() => goTo(i)}
                 className={cn(
                   "tap-target pointer-events-auto h-1.5 rounded-full bg-white/60 transition-colors duration-300",
@@ -190,7 +185,6 @@ function BannerSlide({
   const href = bannerHref(banner);
   const external = bannerIsExternal(banner);
   const sponsored = banner.kind === "sponsored";
-  const t = useT();
 
   return (
     <div className="w-full shrink-0 snap-start snap-always">
@@ -220,7 +214,7 @@ function BannerSlide({
 
         {sponsored ? (
           <span className="absolute right-3 top-3 rounded-full bg-black/45 px-2 py-0.5 text-[12px] font-semibold text-white/90 backdrop-blur-sm">
-            {t("Sponsored", "प्रायोजित")}
+            {"Sponsored"}
             {banner.sponsorName ? ` · ${banner.sponsorName}` : ""}
           </span>
         ) : null}

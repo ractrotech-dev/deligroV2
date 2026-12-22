@@ -1,4 +1,3 @@
-import { translator, type Lang } from "@/lib/i18n/lang";
 
 /**
  * What to tell someone whose browser has blocked location for this site.
@@ -12,8 +11,7 @@ import { translator, type Lang } from "@/lib/i18n/lang";
  * Client-only (reads `navigator`); safe to call during render of a client
  * component because it is only used after a denial has happened.
  */
-export function locationSettingsSteps(lang: Lang = "en"): string[] {
-  const t = translator(lang);
+export function locationSettingsSteps(): string[] {
   const ua = typeof navigator === "undefined" ? "" : navigator.userAgent;
   const ios =
     /iPhone|iPad|iPod/i.test(ua) ||
@@ -24,41 +22,17 @@ export function locationSettingsSteps(lang: Lang = "en"): string[] {
 
   if (ios) {
     return [
-      t(
-        "Open iPhone Settings → Privacy & Security → Location Services. Turn it On.",
-        "iPhone की Settings खोलें → Privacy & Security → Location Services. इसे चालू करें।",
-      ),
-      t(
-        'In the same list, tap your browser (Safari, Chrome or Brave) → choose "While Using the App".',
-        'उसी सूची में अपना ब्राउज़र (Safari, Chrome या Brave) दबाएं → "While Using the App" चुनें।',
-      ),
-      t(
-        "Back in the browser, tap the aA / site-settings icon in the address bar and allow Location for this site.",
-        "ब्राउज़र में वापस जाकर, ऊपर पते वाली पट्टी में aA / साइट सेटिंग का निशान दबाएं और इस साइट के लिए लोकेशन की अनुमति दें।",
-      ),
-      t(
-        'Reload this page, then tap "Use my current location" again.',
-        'यह पेज फिर से खोलें, फिर "मेरी अभी की लोकेशन लें" दोबारा दबाएं।',
-      ),
+      "Open iPhone Settings → Privacy & Security → Location Services. Turn it On.",
+      'In the same list, tap your browser (Safari, Chrome or Brave) → choose "While Using the App".',
+      "Back in the browser, tap the aA / site-settings icon in the address bar and allow Location for this site.",
+      'Reload this page, then tap "Use my current location" again.',
     ];
   }
 
   return [
-    t(
-      "Tap the lock / settings icon next to the web address at the top.",
-      "ऊपर वेब पते के पास ताले / सेटिंग वाला निशान दबाएं।",
-    ),
-    t(
-      'Open Permissions → Location and choose "Allow".',
-      'Permissions → Location खोलें और "Allow" चुनें।',
-    ),
-    t(
-      "Make sure your phone's Location (GPS) is switched on.",
-      "देखें कि फ़ोन की लोकेशन (GPS) चालू है।",
-    ),
-    t(
-      'Reload this page, then tap "Use my current location" again.',
-      'यह पेज फिर से खोलें, फिर "मेरी अभी की लोकेशन लें" दोबारा दबाएं।',
-    ),
+    "Tap the lock / settings icon next to the web address at the top.",
+    'Open Permissions → Location and choose "Allow".',
+    "Make sure your phone's Location (GPS) is switched on.",
+    'Reload this page, then tap "Use my current location" again.',
   ];
 }

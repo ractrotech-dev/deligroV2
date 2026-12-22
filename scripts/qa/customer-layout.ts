@@ -37,7 +37,7 @@ const pushBody = src.slice(pushStart, layoutStart);
 
 console.log("\n═══ the layout's own awaits ═══");
 check("the layout body does not call getProfile", layoutBody.includes("getProfile("), false);
-check("it still reads settings and language together", layoutBody.includes("Promise.all([getSettings(), getLang()])"), true);
+check("it still reads the settings", layoutBody.includes("await getSettings()"), true);
 
 console.log("\n═══ push registration ═══");
 check("PushRegistration reads the profile", pushBody.includes("await getProfile()"), true);

@@ -334,7 +334,7 @@ export type ShopImportScope = "bemetara" | "active" | "approved";
 
 const BEMETARA_LOCATION_ID = "1";
 const BEMETARA_TEXT =
-  /bemetara|बेमेतरा|491335|raipur\s*road|kobiya|bhimbhori|berla/i;
+  /bemetara|\u092c\u0947\u092e\u0947\u0924\u0930\u093e|491335|raipur\s*road|kobiya|bhimbhori|berla/i;
 
 /** True when the shop belongs to the Bemetara service area. */
 export function isBemetaraShop(shop: LegacyShop): boolean {

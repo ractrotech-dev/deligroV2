@@ -23,7 +23,6 @@ import { PromoBannerCarousel } from "@/components/home/promo-banner-carousel";
 import { DishCard } from "@/components/search/dish-card";
 import { RestaurantCard } from "@/components/shared/restaurant-card";
 import { EmptyState } from "@/components/shared/empty-state";
-import { useT } from "@/components/providers/lang-provider";
 
 /** How much of the answer the home field shows before handing off to /search. */
 const HOME_DISH_LIMIT = 8;
@@ -57,7 +56,6 @@ export function HomeView({
    */
   rotationSeed?: string;
 }>) {
-  const t = useT();
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
   const typed = deferredQuery.trim();
@@ -136,13 +134,13 @@ export function HomeView({
 
           <section className="space-y-3">
             <h2 className="px-4 text-heading">
-              {t("Categories", "श्रेणियाँ")}
+              Categories
             </h2>
             <CategoryStrip categories={categories} />
           </section>
 
           <Section
-            title={t("Popular right now", "अभी लोकप्रिय")}
+            title="Popular right now"
             href="/search"
           >
             <div className="no-scrollbar flex gap-4 overflow-x-auto px-4">
@@ -167,10 +165,7 @@ export function HomeView({
             <div className="mx-4 flex items-start gap-2.5 rounded-2xl border border-deal/30 bg-deal-soft px-3 py-2.5 text-sm font-medium text-deal">
               <TriangleAlert className="mt-0.5 size-4 shrink-0" />
               <span>
-                {t(
-                  "We couldn't load stores just now — this is a problem on our side, not an empty neighbourhood. Pull to refresh in a moment.",
-                  "अभी दुकानें नहीं दिख पाईं — गड़बड़ी हमारी तरफ़ से है, आपके इलाके में दुकानें हैं। थोड़ी देर बाद नीचे खींचकर फिर देखें।",
-                )}
+                {"We couldn't load stores just now — this is a problem on our side, not an empty neighbourhood. Pull to refresh in a moment."}
               </span>
             </div>
           ) : null}
@@ -179,19 +174,16 @@ export function HomeView({
             <div className="bolt-section-head px-4">
               <div>
                 <h2 className="text-heading">
-                  {t("Restaurants near you", "पास के रेस्टोरेंट")}
+                  Restaurants near you
                 </h2>
                 <p className="text-xs font-medium text-muted">
                   {anyPinned
-                    ? t("Nearest first", "सबसे पास वाले पहले")
-                    : t(
-                        "Fastest delivery first",
-                        "सबसे जल्दी डिलीवरी वाले पहले",
-                      )}
+                    ? "Nearest first"
+                    : "Fastest delivery first"}
                 </p>
               </div>
               <Link href="/search" className="tap-target bolt-section-link">
-                {t("See all", "सभी देखें")}
+                See all
               </Link>
             </div>
 
@@ -203,7 +195,7 @@ export function HomeView({
           </section>
 
           <p className="px-4 pb-2 pt-2 text-center text-xs text-muted">
-            {t("Freshly made, delivered warm.", "ताज़ा बना, गरम पहुंचाया।")}
+            Freshly made, delivered warm.
           </p>
         </div>
       )}
@@ -223,19 +215,15 @@ function HomeSearchResults({
   shops: ShopHit[];
   correction: string | null;
 }>) {
-  const t = useT();
   return (
     <div className="px-4 pt-3">
       <p className="text-sm font-medium text-muted">
-        {t(
-          `${dishes.length} ${dishes.length === 1 ? "dish" : "dishes"} · ${shops.length} ${shops.length === 1 ? "restaurant" : "restaurants"} for “${query.trim()}”`,
-          `“${query.trim()}” के लिए ${dishes.length} व्यंजन · ${shops.length} रेस्टोरेंट`,
-        )}
+        {`${dishes.length} ${dishes.length === 1 ? "dish" : "dishes"} · ${shops.length} ${shops.length === 1 ? "restaurant" : "restaurants"} for “${query.trim()}”`}
       </p>
 
       {correction ? (
         <p className="mt-1 text-[13px] font-medium leading-snug text-muted">
-          {t("Showing results for", "इसके नतीजे दिखा रहे हैं:")}{" "}
+          {"Showing results for"}{" "}
           <span className="font-bold text-ink">
             &ldquo;{correction}&rdquo;
           </span>
@@ -244,10 +232,7 @@ function HomeSearchResults({
 
       {dishes[0]?.partial ? (
         <p className="mt-1 text-[13px] font-medium leading-snug text-muted">
-          {t(
-            "Nothing is called that exactly — these are the closest dishes.",
-            "ठीक इस नाम का कुछ नहीं मिला — ये सबसे मिलते-जुलते व्यंजन हैं।",
-          )}
+          Nothing is called that exactly — these are the closest dishes.
         </p>
       ) : null}
 
@@ -263,10 +248,7 @@ function HomeSearchResults({
               href={`/search?q=${encodeURIComponent(query.trim())}`}
               className="press tap-target bolt-section-link mt-1 inline-flex"
             >
-              {t(
-                `See all ${dishes.length} dishes`,
-                `सभी ${dishes.length} व्यंजन देखें`,
-              )}
+              {`See all ${dishes.length} dishes`}
             </Link>
           ) : null}
         </>
@@ -275,7 +257,7 @@ function HomeSearchResults({
       {shops.length ? (
         <section className="mt-6 space-y-3">
           <h2 className="text-heading">
-            {t("Restaurants serving this", "ये बनाने वाले रेस्टोरेंट")}
+            Restaurants serving this
           </h2>
           <div className="space-y-4">
             {shops.slice(0, HOME_SHOP_LIMIT).map((shop) => (
@@ -292,14 +274,8 @@ function HomeSearchResults({
         <EmptyState
           className="mt-6"
           icon={<Search className="size-7" />}
-          title={t(
-            `Nothing called “${query.trim()}” yet`,
-            `“${query.trim()}” अभी नहीं मिला`,
-          )}
-          description={t(
-            "No kitchen near you is cooking that right now. Try a shorter word — “paneer” finds more than “paneer tikka masala”.",
-            "अभी पास में कोई रसोई यह नहीं बना रही। छोटा शब्द लिखकर देखें — “पनीर” लिखने से “पनीर टिक्का मसाला” से ज़्यादा मिलेगा।",
-          )}
+          title={`Nothing called “${query.trim()}” yet`}
+          description="No kitchen near you is cooking that right now. Try a shorter word — “paneer” finds more than “paneer tikka masala”."
         />
       ) : null}
     </div>
@@ -315,13 +291,12 @@ function Section({
   href: string;
   children: React.ReactNode;
 }>) {
-  const t = useT();
   return (
     <section className="space-y-3">
       <div className="bolt-section-head px-4">
         <h2 className="text-heading">{title}</h2>
         <Link href={href} className="tap-target bolt-section-link">
-          {t("See all", "सभी देखें")}
+          See all
         </Link>
       </div>
       {children}

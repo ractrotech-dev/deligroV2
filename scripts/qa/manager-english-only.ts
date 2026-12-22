@@ -29,7 +29,7 @@ function ok(name: string, cond: boolean, detail?: unknown) {
 
 const STRICT_TERMS = process.argv.includes("--strict-terms");
 const root = join(__dirname, "..", "..");
-const DEVANAGARI = /[ऀ-ॿ]/;
+const DEVANAGARI = /[\u0900-\u097F]/;
 
 /** Paths always use forward slashes, so prefix checks work on Windows too. */
 function walk(dir: string): string[] {

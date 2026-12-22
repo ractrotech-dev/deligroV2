@@ -19,8 +19,6 @@ import { isMapsConfigured } from "@/lib/maps/config";
 import { loadGoogleMaps } from "@/lib/maps/loader";
 import { locationSettingsSteps } from "@/lib/location/permission-help";
 import { addressLocality } from "@/lib/utils/address-locality";
-import { useLang } from "@/components/providers/lang-provider";
-import { pick, type T } from "@/lib/i18n/lang";
 
 /**
  * Delivery-location picker.
@@ -35,7 +33,6 @@ import { pick, type T } from "@/lib/i18n/lang";
  */
 export default function LocationPage() {
   const router = useRouter();
-  const { lang, t } = useLang();
 
   const status = useLocation((s) => s.status);
   const label = useLocation((s) => s.label);
@@ -79,7 +76,7 @@ export default function LocationPage() {
             label:
               place.name ??
               place.formatted_address ??
-              t("Selected location", "चुनी गई जगह"),
+              "Selected location",
             sublabel: place.formatted_address ?? null,
             coords: { lat: loc.lat(), lng: loc.lng() },
           };
@@ -100,7 +97,7 @@ export default function LocationPage() {
     return () => {
       cancelled = true;
     };
-  }, [router, setPlace, t]);
+  }, [router, setPlace]);
 
   // Leave as soon as the device gives us a fix.
   const detectedRef = useRef(status);
@@ -165,13 +162,13 @@ export default function LocationPage() {
         <button
           type="button"
           onClick={() => router.back()}
-          aria-label={t("Back", "वापस")}
+          aria-label="Back"
           className="press tap-target grid size-10 shrink-0 place-items-center rounded-full bg-surface-2 text-ink"
         >
           <ChevronLeft className="size-5" />
         </button>
         <h1 className="min-w-0 flex-1 text-[17px] font-extrabold tracking-tight">
-          {t("Delivery location", "डिलीवरी की जगह")}
+          Delivery location
         </h1>
       </header>
 
@@ -181,14 +178,8 @@ export default function LocationPage() {
           <input
             ref={searchEl}
             type="search"
-            placeholder={t(
-              "Search for an area, street or landmark",
-              "मोहल्ला, गली या पास की जगह खोजें",
-            )}
-            aria-label={t(
-              "Search for a delivery location",
-              "डिलीवरी की जगह खोजें",
-            )}
+            placeholder="Search for an area, street or landmark"
+            aria-label="Search for a delivery location"
           />
         </div>
 
@@ -209,13 +200,13 @@ export default function LocationPage() {
             <span className="min-w-0 flex-1">
               <span className="block text-[15px] font-bold text-accent-ink">
                 {detecting
-                  ? t("Locating…", "लोकेशन ढूंढ रहे हैं…")
-                  : t("Use my current location", "मेरी अभी की लोकेशन लें")}
+                  ? "Locating…"
+                  : "Use my current location"}
               </span>
               <span className="mt-0.5 block truncate text-[13px] text-muted">
                 {status === "granted" && label && !savedActive
                   ? label
-                  : t("Detected from your device", "आपके फ़ोन से पता चलेगी")}
+                  : "Detected from your device"}
               </span>
             </span>
           </button>
@@ -229,7 +220,7 @@ export default function LocationPage() {
               <Plus className="size-5" />
             </span>
             <span className="text-[15px] font-bold">
-              {t("Add a new address", "नया पता जोड़ें")}
+              Add a new address
             </span>
           </Link>
           ) : null}
@@ -250,12 +241,9 @@ export default function LocationPage() {
             >
               <RotateCw className="mt-0.5 size-4 shrink-0" />
               <span>
-                {pick(lang, error)}
+                {error}
                 <span className="mt-1 block text-[13px] font-bold underline">
-                  {t(
-                    "Tap here to try again",
-                    "फिर से कोशिश करने के लिए यहां दबाएं",
-                  )}
+                  Tap here to try again
                 </span>
               </span>
             </button>
@@ -263,10 +251,10 @@ export default function LocationPage() {
             {blocked ? (
               <div className="mt-3 border-t border-line pt-3">
                 <p className="text-[13px] font-bold text-ink">
-                  {t("How to turn location on:", "लोकेशन कैसे चालू करें:")}
+                  How to turn location on:
                 </p>
                 <ol className="mt-1.5 list-decimal space-y-1 pl-5 text-[13px] leading-snug text-ink">
-                  {locationSettingsSteps(lang).map((step) => (
+                  {locationSettingsSteps().map((step) => (
                     <li key={step}>{step}</li>
                   ))}
                 </ol>
@@ -275,7 +263,7 @@ export default function LocationPage() {
                   onClick={() => window.location.reload()}
                   className="press mt-3 min-h-11 w-full rounded-full border border-accent py-2 text-[14px] font-bold text-accent-ink"
                 >
-                  {t("Reload page", "पेज फिर से खोलें")}
+                  Reload page
                 </button>
               </div>
             ) : null}
@@ -290,13 +278,12 @@ export default function LocationPage() {
             confirmFailed={confirmFailed}
             onConfirm={() => void confirmCandidate()}
             onDismiss={clearCandidate}
-            t={t}
           />
         ) : null}
 
         {addressBookOn ? (
         <h2 className="pb-1 pt-6 text-[15px] font-bold text-ink">
-          {t("Saved addresses", "सेव पते")}
+          Saved addresses
         </h2>
         ) : null}
 
@@ -313,16 +300,13 @@ export default function LocationPage() {
               </div>
             ))}
             <span className="sr-only">
-              {t("Loading addresses…", "पते लोड हो रहे हैं…")}
+              Loading addresses…
             </span>
           </div>
         ) : null}
         {!loading && addresses.length === 0 && addressBookOn ? (
           <p className="py-6 text-sm text-muted">
-            {t(
-              "Nothing saved yet. Add an address and it’ll show up here.",
-              "अभी कोई पता सेव नहीं है। पता जोड़ें, वह यहां दिखेगा।",
-            )}
+            Nothing saved yet. Add an address and it’ll show up here.
           </p>
         ) : null}
         {!loading && addresses.length > 0 ? (
@@ -348,7 +332,7 @@ export default function LocationPage() {
                       {a.label}
                       {a.isDefault ? (
                         <span className="rounded-full bg-surface-2 px-1.5 py-0.5 text-[12px] font-semibold text-muted">
-                          {t("Default", "डिफ़ॉल्ट")}
+                          Default
                         </span>
                       ) : null}
                     </span>
@@ -374,7 +358,6 @@ function CandidateCard({
   confirmFailed,
   onConfirm,
   onDismiss,
-  t,
 }: Readonly<{
   label: string;
   sublabel: string | null;
@@ -382,29 +365,22 @@ function CandidateCard({
   confirmFailed: boolean;
   onConfirm: () => void;
   onDismiss: () => void;
-  t: T;
 }>) {
   return (
     <div className="mt-3 rounded-xl border border-line bg-surface-2 p-3">
       <p className="text-[13px] font-semibold text-muted">
-        {t("Use this location?", "Use this location?")}
+        Use this location?
       </p>
       <p className="mt-1 text-[15px] font-extrabold">{label}</p>
       {sublabel ? (
         <p className="text-[13px] text-muted">{sublabel}</p>
       ) : null}
       <p className="mt-2 text-[13px] text-muted">
-        {t(
-          "Your delivery address stays on your saved address until you confirm.",
-          "Your delivery address stays on your saved address until you confirm.",
-        )}
+        Your delivery address stays on your saved address until you confirm.
       </p>
       {confirmFailed ? (
         <p role="alert" className="mt-2 text-[13px] font-semibold text-accent-ink">
-          {t(
-            "Could not save it. Try again.",
-            "Could not save it. Try again.",
-          )}
+          Could not save it. Try again.
         </p>
       ) : null}
       <div className="mt-3 flex gap-2">
@@ -415,8 +391,8 @@ function CandidateCard({
           className="press min-h-11 flex-1 rounded-full bg-accent py-2.5 text-[14px] font-bold text-[var(--on-accent)] disabled:cursor-not-allowed disabled:opacity-55"
         >
           {confirming
-            ? t("Saving…", "Saving…")
-            : t("Save and deliver here", "Save and deliver here")}
+            ? "Saving…"
+            : "Save and deliver here"}
         </button>
         <button
           type="button"
@@ -424,7 +400,7 @@ function CandidateCard({
           disabled={confirming}
           className="press min-h-11 rounded-full border border-line px-4 py-2.5 text-[14px] font-bold disabled:cursor-not-allowed disabled:opacity-55"
         >
-          {t("Not now", "Not now")}
+          Not now
         </button>
       </div>
     </div>

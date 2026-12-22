@@ -3,8 +3,6 @@
 import Link from "next/link";
 import { CategoryIcon } from "./category-icon";
 import type { Category } from "@/types";
-import { categoryLabel } from "@/lib/taxonomy";
-import { useLang } from "@/components/providers/lang-provider";
 
 /**
  * The Home cuisine strip.
@@ -15,7 +13,6 @@ import { useLang } from "@/components/providers/lang-provider";
  * it lays them out.
  */
 export function CategoryStrip({ categories }: Readonly<{ categories: Category[] }>) {
-  const { lang } = useLang();
   return (
     <div className="no-scrollbar flex gap-2 overflow-x-auto px-4">
       {categories.map((c) => (
@@ -30,11 +27,11 @@ export function CategoryStrip({ categories }: Readonly<{ categories: Category[] 
               image={c.image}
               tint={c.tint}
               emoji={c.emoji}
-              label={categoryLabel(lang, c)}
+              label={c.label}
             />
           </span>
           <span className="line-clamp-2 w-full text-center text-[12px] font-semibold leading-tight text-ink">
-            {categoryLabel(lang, c)}
+            {c.label}
           </span>
         </Link>
       ))}

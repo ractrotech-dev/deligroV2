@@ -102,7 +102,7 @@
     "test:release-hardening": "tsx scripts/qa/release-hardening.ts",
     "test:role-manifest": "tsx scripts/qa/role-manifest.ts",
     "test:native-bridge": "tsx scripts/qa/native-bridge.ts",
-    "test:customer-language": "tsx scripts/qa/customer-language.ts",
+    "test:english-only": "tsx scripts/qa/english-only.ts",
     "test:otp-limits": "tsx scripts/qa/otp-limits.ts",
     "test:ring": "tsx scripts/qa/ring-protocol.ts",
     "test:redirect": "tsx scripts/qa/safe-next-path.ts",

@@ -42,19 +42,19 @@ console.log("\n═══ Closed-shop messages ═══");
 check("clock label", clockLabel("09:30:00"), "9:30 AM");
 check("clock label afternoon", clockLabel("18:05:00"), "6:05 PM");
 check("midnight", clockLabel("00:00:00"), "12:00 AM");
-check("outside hours names the opening time", closedMessage("outside_hours", "11:00:00", "en"), "This shop is closed right now. It opens at 11:00 AM.");
-check("holiday", closedMessage("holiday", null, "en"), "This shop is closed today for a holiday.");
-check("in Hindi too", closedMessage("weekly_off", null, "hi"), "यह दुकान आज बंद रहती है।");
+check("outside hours names the opening time", closedMessage("outside_hours", "11:00:00"), "This shop is closed right now. It opens at 11:00 AM.");
+check("holiday", closedMessage("holiday", null), "This shop is closed today for a holiday.");
+check("weekly off", closedMessage("weekly_off", null), "This shop is closed today.");
 
 console.log("\n═══ Guard refusals → reasons ═══");
-check("closed", refusalFromItemError("order_items: restaurant_closed (holiday)", "en")?.code, "restaurant_closed");
-check("stock, with the dish and count", refusalFromItemError("order_items: only 2 left of Paneer Tikka", "en"), {
+check("closed", refusalFromItemError("order_items: restaurant_closed (holiday)")?.code, "restaurant_closed");
+check("stock, with the dish and count", refusalFromItemError("order_items: only 2 left of Paneer Tikka"), {
   code: "out_of_stock",
   message: "Only 2 left of Paneer Tikka. Lower the quantity.",
 });
-check("schedule", refusalFromItemError("order_items: Breakfast Thali is not available right now", "en")?.message, "Breakfast Thali isn't available right now.");
-check("options", refusalFromItemError("order_items: choose a size (variant) for Pizza", "en")?.code, "invalid_options");
-check("a real fault is not dressed up", refusalFromItemError("duplicate key value", "en"), null);
+check("schedule", refusalFromItemError("order_items: Breakfast Thali is not available right now")?.message, "Breakfast Thali isn't available right now.");
+check("options", refusalFromItemError("order_items: choose a size (variant) for Pizza")?.code, "invalid_options");
+check("a real fault is not dressed up", refusalFromItemError("duplicate key value"), null);
 
 console.log("\n═══ Basket shape with options ═══");
 check("plain line", areValidOrderLines([{ itemId: "e1", qty: 1 }]), true);

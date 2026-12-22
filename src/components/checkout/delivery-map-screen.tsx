@@ -3,7 +3,6 @@
 import { useEffect } from "react";
 import { AlertTriangle, ChevronLeft, Loader2, MapPin } from "lucide-react";
 import { MapPicker, type PickedLocation } from "@/components/location/map-picker";
-import { useLang } from "@/components/providers/lang-provider";
 import {
   blocksOrder,
   outOfRangeMessage,
@@ -55,7 +54,6 @@ export function DeliveryMapScreen({
   onSwitch: () => void;
   onClose: () => void;
 }>) {
-  const { lang, t } = useLang();
 
   useEffect(() => {
     if (!open) return;
@@ -76,51 +74,45 @@ export function DeliveryMapScreen({
     areaNote = (
       <p className="flex items-start gap-2 text-sm font-medium text-deal">
         <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-        {outOfRangeMessage(area, lang)}
+        {outOfRangeMessage(area)}
       </p>
     );
   } else if (unpinned) {
     areaNote = (
       <p className="text-sm font-medium text-deal">
-        {t(
-          "Drop the pin on the map so we can check we deliver here.",
-          "नक्शे पर पिन लगाएं ताकि हम देख सकें कि यहां डिलीवरी होती है।",
-        )}
+        Drop the pin on the map so we can check we deliver here.
       </p>
     );
   } else if (km) {
     areaNote = (
       <p className="text-sm font-semibold text-green">
-        {t(
-          `✓ ${km} km away, inside our delivery area`,
-          `✓ ${km} किमी दूर, हमारे डिलीवरी क्षेत्र में`,
-        )}
+        {`✓ ${km} km away, inside our delivery area`}
       </p>
     );
   }
 
   const pinSaveLabel = pinSaved
-    ? t("Pin saved to address", "पिन पते में सेव हो गया")
-    : t("Save pin to this address", "इस पते में पिन सेव करें");
+    ? "Pin saved to address"
+    : "Save pin to this address";
 
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={t("Confirm delivery location", "डिलीवरी की जगह पक्की करें")}
+      aria-label="Confirm delivery location"
       className="fixed inset-0 z-50 flex flex-col bg-surface"
     >
       <header className="flex items-center gap-3 px-4 py-3">
         <button
           type="button"
           onClick={onClose}
-          aria-label={t("Go back", "वापस जाएं")}
+          aria-label="Go back"
           className="press tap-target grid size-10 shrink-0 place-items-center rounded-full border border-line bg-surface text-ink"
         >
           <ChevronLeft className="size-5" />
         </button>
         <h2 className="min-w-0 flex-1 truncate text-center text-[17px] font-extrabold tracking-tight">
-          {t("Confirm delivery location", "डिलीवरी की जगह पक्की करें")}
+          Confirm delivery location
         </h2>
         <span className="size-10 shrink-0" aria-hidden />
       </header>
@@ -136,10 +128,7 @@ export function DeliveryMapScreen({
 
       <div className="space-y-3 border-t border-line bg-surface px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4">
         <p className="text-xs font-semibold text-muted">
-          {t(
-            "Move the pin to your exact spot. Your order is delivered there.",
-            "पिन को अपनी सही जगह पर रखें। ऑर्डर वहीं पहुंचेगा।",
-          )}
+          Move the pin to your exact spot. Your order is delivered there.
         </p>
 
         <div className="flex items-start gap-3">
@@ -158,7 +147,7 @@ export function DeliveryMapScreen({
             onClick={onSwitch}
             className="press shrink-0 px-1 py-1 text-sm font-bold text-accent-ink"
           >
-            {t("Switch address", "पता बदलें")}
+            Switch address
           </button>
         </div>
 
@@ -184,7 +173,7 @@ export function DeliveryMapScreen({
           onClick={onClose}
           className="press flex h-12 w-full items-center justify-center rounded-full bg-accent text-[16px] font-bold text-[var(--on-accent)] shadow-[var(--glow-accent)]"
         >
-          {t("Confirm location", "जगह पक्की करें")}
+          Confirm location
         </button>
       </div>
     </div>

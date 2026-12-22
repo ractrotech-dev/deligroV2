@@ -59,7 +59,6 @@ const REFRESHING = [
   "src/components/profile/profile-avatar.tsx",
   "src/components/profile/profile-edit-sheet.tsx",
   "src/components/restaurant/restaurant-actions.tsx",
-  "src/components/providers/lang-provider.tsx",
   "src/hooks/use-saved-addresses.ts",
 ];
 for (const f of REFRESHING) {

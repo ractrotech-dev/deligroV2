@@ -95,12 +95,12 @@ export default async function PublicHelpPage() {
               aria-labelledby={`topic-${topic.id}`}
             >
               <div className="landing-container">
-                <h2 id={`topic-${topic.id}`}>{topic.title.en}</h2>
+                <h2 id={`topic-${topic.id}`}>{topic.title}</h2>
                 <dl className="landing-faq">
                   {items.map((f) => (
                     <div key={f.id} id={f.id}>
-                      <dt>{f.q.en}</dt>
-                      <dd>{f.a.en}</dd>
+                      <dt>{f.q}</dt>
+                      <dd>{f.a}</dd>
                     </div>
                   ))}
                 </dl>

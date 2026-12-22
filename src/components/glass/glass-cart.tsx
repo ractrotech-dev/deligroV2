@@ -13,13 +13,11 @@ import { formatINR } from "@/lib/utils/format";
 import { computeChargesWith } from "@/lib/pricing";
 import { useChargesConfig } from "@/components/providers/charges-config-provider";
 import { cn } from "@/lib/utils/cn";
-import { useT } from "@/components/providers/lang-provider";
 
 const HIDDEN_ON = new Set(["/checkout"]);
 
 export function GlassCart() {
   const pathname = usePathname();
-  const t = useT();
 
   const lines = useCart((s) => s.lines);
   const restaurantName = useCart((s) => s.restaurantName);
@@ -68,7 +66,7 @@ export function GlassCart() {
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-bold">
-                {t("View basket", "टोकरी देखें")}
+                View basket
               </span>
               <span className="block truncate text-xs font-semibold">
                 {restaurantName} · {formatINR(subtotal)}
@@ -84,7 +82,7 @@ export function GlassCart() {
               empty the basket by accident. */}
           <button
             onClick={clear}
-            aria-label={t("Clear basket", "टोकरी खाली करें")}
+            aria-label="Clear basket"
             className="press absolute -right-2 -top-2 grid size-[22px] place-items-center rounded-full border border-line bg-surface text-muted shadow-[var(--shadow-sm)] before:absolute before:-left-2 before:-right-3 before:-top-3 before:bottom-0 before:content-['']"
           >
             <X className="size-3" strokeWidth={3} />
@@ -95,7 +93,7 @@ export function GlassCart() {
       {cartOpen && (
         <div className="absolute inset-0 z-40">
           <button
-            aria-label={t("Close basket", "टोकरी बंद करें")}
+            aria-label="Close basket"
             onClick={closeCart}
             className="animate-fade-in absolute inset-0 bg-ink/40"
           />
@@ -104,13 +102,13 @@ export function GlassCart() {
             <div className="flex items-center justify-between px-5 pb-2 pt-3">
               <div>
                 <h2 className="text-heading">
-                  {t("Your basket", "आपकी टोकरी")}
+                  Your basket
                 </h2>
                 <p className="text-sm text-muted">{restaurantName}</p>
               </div>
               <button
                 onClick={closeCart}
-                aria-label={t("Close", "बंद करें")}
+                aria-label="Close"
                 className="press tap-target grid size-9 place-items-center rounded-full bg-surface-2 text-muted"
               >
                 <X className="size-5" />
@@ -124,7 +122,7 @@ export function GlassCart() {
                   onClick={() => closeCart()}
                   className="tap-target bolt-section-link"
                 >
-                  {t("Add more items", "और सामान जोड़ें")}
+                  Add more items
                 </Link>
               </div>
             ) : null}
@@ -161,7 +159,7 @@ export function GlassCart() {
 
               <div className="mt-1 space-y-2 border-t border-dashed border-line py-4 text-[15px]">
                 <Row
-                  label={t("Subtotal", "सामान का दाम")}
+                  label="Subtotal"
                   value={formatINR(subtotal)}
                   muted
                 />
@@ -169,20 +167,20 @@ export function GlassCart() {
                     free-delivery threshold is the one case this row exists to
                     tell the customer about. */}
                 <Row
-                  label={t("Delivery", "डिलीवरी")}
+                  label="Delivery"
                   value={
                     deliveryFee === 0
-                      ? t("Free", "मुफ़्त")
+                      ? "Free"
                       : formatINR(deliveryFee)
                   }
                   muted
                 />
                 <Row
-                  label={t("Taxes", "टैक्स")}
+                  label="Taxes"
                   value={formatINR(taxes)}
                   muted
                 />
-                <Row label={t("Total", "कुल")} value={formatINR(total)} bold />
+                <Row label="Total" value={formatINR(total)} bold />
               </div>
             </div>
 
@@ -192,7 +190,7 @@ export function GlassCart() {
                 onClick={() => closeCart()}
                 className="press flex h-12 items-center justify-between rounded-full bg-accent px-5 font-bold text-[var(--on-accent)] shadow-[var(--glow-accent)]"
               >
-                <span>{t("Go to checkout", "ऑर्डर करने जाएं")}</span>
+                <span>Go to checkout</span>
                 <span className="flex items-center gap-1">
                   {formatINR(total)} <ChevronRight className="size-5" />
                 </span>

@@ -1,8 +1,6 @@
 import Link from "next/link";
 import { LayoutGrid } from "lucide-react";
-import { STORE_CATEGORIES, categoryLabel } from "@/lib/taxonomy";
-import { getLang } from "@/lib/i18n/server";
-import { translator } from "@/lib/i18n/lang";
+import { STORE_CATEGORIES } from "@/lib/taxonomy";
 import { cn } from "@/lib/utils/cn";
 
 /**
@@ -30,8 +28,6 @@ export async function StoreCategoryStrip({
    */
   counts?: Map<string, { shops: number; hasOwnScreen: boolean }>;
 }>) {
-  const lang = await getLang();
-  const t = translator(lang);
   return (
     /*
      * `py-1 -my-1` is not spacing, it is the fix for a clipped ring.
@@ -47,7 +43,7 @@ export async function StoreCategoryStrip({
       <Tile
         href="/stores"
         active={!active}
-        label={t("All stores", "सभी दुकानें")}
+        label="All stores"
         icon={
           <LayoutGrid
             className={cn("size-7", !active ? "text-accent-ink" : "text-ink")}
@@ -66,7 +62,7 @@ export async function StoreCategoryStrip({
             key={c.id}
             href={isActive ? "/stores" : `/stores?category=${c.id}`}
             active={isActive}
-            label={categoryLabel(lang, c)}
+            label={c.label}
             empty={empty}
             icon={
               /* A representative photo per storefront type, same source and
@@ -87,7 +83,7 @@ export async function StoreCategoryStrip({
                 <span
                   className="text-4xl"
                   role="img"
-                  aria-label={categoryLabel(lang, c)}
+                  aria-label={c.label}
                 >
                   {c.emoji}
                 </span>

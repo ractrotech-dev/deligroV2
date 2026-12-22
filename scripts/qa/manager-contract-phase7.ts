@@ -290,7 +290,7 @@ async function main(): Promise<void> {
   }
   const blob = JSON.stringify(files);
   if (blob.includes("9876543210") || blob.includes("9811122233")) fail("no raw customer phone number in any Phase 7 answer");
-  if (/[ऀ-ॿ]/.test(blob) || blob.includes("labelHi")) fail("no Hindi in any Phase 7 answer");
+  if (/[\u0900-\u097F]/.test(blob) || blob.includes("labelHi")) fail("no Hindi in any Phase 7 answer");
 
   const out = join(process.cwd(), "apps/manager/test/fixtures/api/generated/phase7");
   mkdirSync(out, { recursive: true });

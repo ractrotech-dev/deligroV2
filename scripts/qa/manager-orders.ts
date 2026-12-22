@@ -73,7 +73,7 @@ r = P("q=3f2");
 check("fewer than 4 characters is too short for a code, so it is a name", r.ok && r.query.q?.kind === "text");
 const searched = (s: string) => { const x = P(`q=${encodeURIComponent(s)}`); return x.ok ? x.query.q : null; };
 check("a name is a text search", JSON.stringify(searched("hello")) === JSON.stringify({ kind: "text", text: "hello" }));
-check("a name with a space and another script is kept", JSON.stringify(searched("  Asha  देवी ")) === JSON.stringify({ kind: "text", text: "Asha देवी" }));
+check("a name with a space and another script is kept", JSON.stringify(searched("  Asha  தேவி ")) === JSON.stringify({ kind: "text", text: "Asha தேவி" }));
 check("one letter is too little → field q", (() => { const x = P("q=a"); return !x.ok && x.field === "q"; })());
 check("over 60 characters → field q", (() => { const x = P(`q=${"a".repeat(61)}`); return !x.ok && x.field === "q"; })());
 check("a hex-letter word is a name and may be a code", JSON.stringify(searched("cafe")) === JSON.stringify({ kind: "text", text: "cafe", codePrefix: "CAFE" }));

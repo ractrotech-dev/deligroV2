@@ -8,7 +8,6 @@ import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { ringId, ringStartData, ringStopData, RING_TIMEOUT_SEC, RING_KEYS, RING_HELD_KEY, riderRingPush, vendorRingEnds, staleOfferee } from "../../src/lib/alerts/ring";
 import { pushBody } from "../../src/lib/notifications/push-body";
-import { HINDI_ENABLED } from "../../src/lib/i18n/lang";
 
 let passed = 0;
 let failed = 0;
@@ -63,11 +62,9 @@ check("a rider ring is high priority", heldRing.priority === 10);
 
 // --- the OneSignal request body a ring rides on ---
 const T = { include_aliases: { external_id: ["p1"] }, target_channel: "push" };
-const H = { en: "New order 🔔", hi: "नया ऑर्डर 🔔" };
-const M = { en: "Order #3F2A9C1E is waiting.", hi: "ऑर्डर #3F2A9C1E इंतज़ार कर रहा है।" };
-// Hindi copy rides the push only while the language switch is on (push-body.ts).
-const sameText = (got: unknown, want: { en: string; hi?: string }) =>
-  JSON.stringify(got) === JSON.stringify(HINDI_ENABLED ? want : { en: want.en });
+const H = { en: "New order 🔔" };
+const M = { en: "Order #3F2A9C1E is waiting." };
+const sameText = (got: unknown, want: { en: string }) => JSON.stringify(got) === JSON.stringify(want);
 const normal = pushBody("app", T, H, M, { url: "/vendor" }, "chan");
 check("normal push keeps title, text, url and channel",
   sameText(normal.headings, H) && sameText(normal.contents, M) && normal.url === "/vendor" && normal.android_channel_id === "chan" && !("content_available" in normal));

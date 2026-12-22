@@ -45,7 +45,6 @@ import {
 } from "@/lib/data-access/schema-probe";
 import type { PaymentMethod, PaymentStatus } from "@/types";
 import { deferNotify } from "@/lib/notifications/defer";
-import { translator, type Lang } from "@/lib/i18n/lang";
 import { normalizeInstructions } from "@/lib/orders/instructions";
 import { saveOrderInstructions } from "@/lib/data-access/order-instructions";
 import { readWalletBalance, spendOnOrder, walletIsOnFor } from "@/lib/data-access/wallet";
@@ -378,33 +377,10 @@ export class PaymentRefused extends Error {
   constructor(
     public readonly reason: PaymentRefusalCode,
     rules: VendorPaymentRules,
-    lang?: Lang,
   ) {
     super(reason);
     this.name = "PaymentRefused";
-    this.customerMessage =
-      lang === "hi"
-        ? hindiRefusalMessage(reason, rules)
-        : refusalMessage(reason, rules);
-  }
-}
-
-/** `refusalMessage`, in Hindi, for a customer who reads the app in Hindi. */
-function hindiRefusalMessage(
-  code: PaymentRefusalCode,
-  rules: VendorPaymentRules,
-): string {
-  switch (code) {
-    case "cod_limit_exceeded":
-      return rules.acceptOnline
-        ? `${formatINR(Math.round(rules.codMaxOrder))} से ज़्यादा के ऑर्डर का भुगतान ऑनलाइन करना होगा।`
-        : `${formatINR(Math.round(rules.codMaxOrder))} से ज़्यादा के ऑर्डर अभी नहीं हो सकते। ऑर्डर करने के लिए कुछ आइटम हटाएं।`;
-    case "cod_not_available":
-      return "यह दुकान सिर्फ़ ऑनलाइन भुगतान लेती है।";
-    case "online_not_available":
-      return "इस दुकान पर ऑनलाइन भुगतान नहीं है — कृपया डिलीवरी पर नकद दें।";
-    case "no_payment_method":
-      return "यह दुकान अभी भुगतान नहीं ले पा रही है। थोड़ी देर बाद फिर कोशिश करें।";
+    this.customerMessage = refusalMessage(reason, rules);
   }
 }
 
@@ -497,15 +473,10 @@ async function discardHalfMadeOrder(
 
 /**
  * Place an order — prices validated server-side from menu_items, never trusted from client.
- *
- * `lang` is the customer's language, for the refusal sentences they will read.
- * Without it they are English (the out-of-area one is English / Hindi).
  */
 export async function createOrder(
   input: CreateOrderInput,
-  lang?: Lang,
 ): Promise<Order> {
-  const t = translator(lang ?? "en");
 
   // The cheapest check first, before any query: a note that can never be stored
   // must not be discovered after the order row exists.
@@ -590,10 +561,7 @@ export async function createOrder(
     throw new OrderRefused(
       "orders_paused",
       settings.maintenanceMessage.trim() ||
-        t(
-          "We're not accepting orders right now. Please try again shortly.",
-          "अभी ऑर्डर नहीं लिए जा रहे हैं। कृपया थोड़ी देर बाद कोशिश करें।",
-        ),
+        "We're not accepting orders right now. Please try again shortly.",
     );
   }
 
@@ -611,7 +579,7 @@ export async function createOrder(
   // in the customer's language. The order-line guard enforces the same rule.
   const status = await shopStatusNow(supabase, restaurant.id);
   if (status && status !== "open") {
-    throw new OrderRefused("restaurant_closed", closedMessage(status, restaurant.opening_time ?? null, lang ?? "en"));
+    throw new OrderRefused("restaurant_closed", closedMessage(status, restaurant.opening_time ?? null));
   }
 
   if (!input.lines.length) throw new Error("empty_cart");
@@ -631,7 +599,7 @@ export async function createOrder(
   if (blocksOrder(area)) {
     throw new OrderRefused(
       "outside_delivery_area",
-      outOfRangeMessage(area, lang),
+      outOfRangeMessage(area),
     );
   }
 
@@ -694,14 +662,9 @@ export async function createOrder(
   if (settings.minOrder > 0 && itemSubtotal < settings.minOrder) {
     throw new OrderRefused(
       "below_minimum",
-      t(
-        `Orders start at ${formatINR(settings.minOrder)} — add ${formatINR(
+      `Orders start at ${formatINR(settings.minOrder)} — add ${formatINR(
           settings.minOrder - itemSubtotal,
         )} more to place this one.`,
-        `कम से कम ${formatINR(settings.minOrder)} का ऑर्डर ज़रूरी है — ${formatINR(
-          settings.minOrder - itemSubtotal,
-        )} का और जोड़ें।`,
-      ),
     );
   }
 
@@ -797,7 +760,7 @@ export async function createOrder(
 
   // The cash limit is judged on the cash the rider will actually collect (0194, 0198).
   const refusal = refusePayment(rules, paymentMethod, cashDue(payable, walletPoints));
-  if (refusal) throw new PaymentRefused(refusal, rules, lang);
+  if (refusal) throw new PaymentRefused(refusal, rules);
 
   // The last moment nothing has been written: the customer sees the real total
   // before it becomes an order.
@@ -943,7 +906,7 @@ export async function createOrder(
     await discardHalfMadeOrder(order.id);
     // The guard's refusals (0062: shop closed, stock, schedule, options) are
     // the customer's to act on; anything else is a fault.
-    const refusal = refusalFromItemError(String(itemsError.message ?? ""), lang ?? "en");
+    const refusal = refusalFromItemError(String(itemsError.message ?? ""));
     if (refusal) throw new OrderRefused(refusal.code, refusal.message);
     throw itemsError;
   }

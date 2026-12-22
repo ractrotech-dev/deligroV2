@@ -4,8 +4,6 @@ import { ProfileSubpage } from "@/components/profile/profile-subpage";
 import { requireUser } from "@/lib/auth";
 import { getSettings } from "@/lib/settings";
 import { onlinePaymentsEnabled } from "@/lib/payments/availability";
-import { getLang } from "@/lib/i18n/server";
-import { pick, translator } from "@/lib/i18n/lang";
 import { customerFaq, pickFaq } from "@/lib/help/customer-faq";
 import { waMeNumber } from "@/lib/utils/phone";
 
@@ -24,24 +22,20 @@ export default async function HelpPage() {
   // customer can actually pay with depends on the admin switch AND the gateway
   // keys, and answering from the switch alone would promise a method the order
   // API would refuse.
-  const [s, onlinePayments, lang] = await Promise.all([
+  const [s, onlinePayments] = await Promise.all([
     getSettings(),
     onlinePaymentsEnabled(),
-    getLang(),
   ]);
-  const t = translator(lang);
 
   // One help library for this page, /help and /welcome (lib/help/customer-faq.ts),
   // answered from the live settings. The full list is on the public /help page;
   // here the questions people ask about an order come first.
-  const faq = pickFaq(customerFaq({ settings: s, onlinePayments }), PROFILE_FAQ_IDS).map(
-    (f) => ({ q: pick(lang, f.q), a: pick(lang, f.a) }),
-  );
+  const faq = pickFaq(customerFaq({ settings: s, onlinePayments }), PROFILE_FAQ_IDS);
 
   const channels = [
     s.supportPhone && {
       icon: Phone,
-      label: t("Call us", "कॉल करें"),
+      label: "Call us",
       value: s.supportPhone,
       href: `tel:${digits(s.supportPhone)}`,
       tone: "bg-blue/12 text-blue",
@@ -55,7 +49,7 @@ export default async function HelpPage() {
     },
     s.supportEmail && {
       icon: Mail,
-      label: t("Email", "ईमेल"),
+      label: "Email",
       value: s.supportEmail,
       href: `mailto:${s.supportEmail}`,
       tone: "bg-accent/12 text-accent",
@@ -69,7 +63,7 @@ export default async function HelpPage() {
   }[];
 
   return (
-    <ProfileSubpage title={t("Help & support", "मदद और सहायता")}>
+    <ProfileSubpage title={"Help & support"}>
       <div className="space-y-3">
         {faq.map((item) => (
           <div key={item.q} className="card p-4">
@@ -82,10 +76,7 @@ export default async function HelpPage() {
       {channels.length ? (
         <div className="mt-6 space-y-2">
           <p className="text-[13px] font-semibold text-muted">
-            {t(
-              `Contact ${s.businessName} support`,
-              `${s.businessName} सहायता से संपर्क करें`,
-            )}
+            {`Contact ${s.businessName} support`}
           </p>
           {channels.map((c) => {
             const Icon = c.icon;
@@ -112,10 +103,7 @@ export default async function HelpPage() {
         </div>
       ) : (
         <p className="mt-6 text-center text-sm text-muted">
-          {t(
-            "Still need help? Reach us from the Orders screen.",
-            "अब भी मदद चाहिए? ऑर्डर पेज से हमसे संपर्क करें।",
-          )}
+          Still need help? Reach us from the Orders screen.
         </p>
       )}
 
@@ -123,14 +111,14 @@ export default async function HelpPage() {
         href="/help"
         className="press mt-4 flex w-full items-center justify-center rounded-full border border-line bg-surface py-3.5 text-sm font-bold"
       >
-        {t("All questions", "सभी सवाल")}
+        All questions
       </Link>
 
       <Link
         href="/orders"
         className="press mt-4 flex w-full items-center justify-center rounded-full border border-line bg-surface py-3.5 text-sm font-bold"
       >
-        {t("View my orders", "मेरे ऑर्डर देखें")}
+        View my orders
       </Link>
     </ProfileSubpage>
   );

@@ -5,7 +5,6 @@ import { useIsClient } from "@/lib/pwa/use-is-client";
 import { Bell, BellOff, BellRing } from "lucide-react";
 import { requestPushOptIn } from "@/components/notifications/onesignal-init";
 import { pushSupport } from "@/lib/native/bridge";
-import { useT } from "@/components/providers/lang-provider";
 
 /**
  * The notification opt-in control.
@@ -60,7 +59,6 @@ export function PushOptIn({ ask = false }: Readonly<{ ask?: boolean }> = {}) {
   const isClient = useIsClient();
   const [busy, setBusy] = useState(false);
   const [dismissed, setDismissed] = useState(askDismissed);
-  const t = useT();
 
   const enable = useCallback(async () => {
     if (pushSupport() === "native") {
@@ -98,14 +96,8 @@ export function PushOptIn({ ask = false }: Readonly<{ ask?: boolean }> = {}) {
     return (
       <Row
         icon={<BellOff className="size-4" aria-hidden="true" />}
-        title={t(
-          "Not supported on this browser",
-          "इस ब्राउज़र में यह सुविधा नहीं है",
-        )}
-        description={t(
-          "Order updates will still appear on the Orders screen whenever you open the app.",
-          "ऐप खोलने पर ऑर्डर की जानकारी ऑर्डर वाले पेज पर फिर भी दिखेगी।",
-        )}
+        title="Not supported on this browser"
+        description="Order updates will still appear on the Orders screen whenever you open the app."
       />
     );
   }
@@ -114,14 +106,8 @@ export function PushOptIn({ ask = false }: Readonly<{ ask?: boolean }> = {}) {
     return (
       <Row
         icon={<BellRing className="size-4 text-green" aria-hidden="true" />}
-        title={t(
-          "Allow notifications in the prompt",
-          "पूछे जाने पर नोटिफ़िकेशन की अनुमति दें",
-        )}
-        description={t(
-          "If nothing appeared, turn them on in Android Settings → Apps → Deligro → Notifications.",
-          "अगर कुछ नहीं दिखा, तो फ़ोन की सेटिंग → ऐप्स → Deligro → नोटिफ़िकेशन में जाकर चालू करें।",
-        )}
+        title="Allow notifications in the prompt"
+        description="If nothing appeared, turn them on in Android Settings → Apps → Deligro → Notifications."
       />
     );
   }
@@ -130,11 +116,8 @@ export function PushOptIn({ ask = false }: Readonly<{ ask?: boolean }> = {}) {
     return (
       <Row
         icon={<BellRing className="size-4 text-green" aria-hidden="true" />}
-        title={t("Order updates are on", "ऑर्डर की सूचनाएं चालू हैं")}
-        description={t(
-          "We'll notify you when a shop accepts your order and when your rider is on the way. Turn them off in your browser or device settings.",
-          "दुकान के ऑर्डर लेने पर और राइडर के निकलने पर हम आपको बताएंगे। बंद करने के लिए ब्राउज़र या फ़ोन की सेटिंग में जाएं।",
-        )}
+        title="Order updates are on"
+        description="We'll notify you when a shop accepts your order and when your rider is on the way. Turn them off in your browser or device settings."
       />
     );
   }
@@ -143,11 +126,8 @@ export function PushOptIn({ ask = false }: Readonly<{ ask?: boolean }> = {}) {
     return (
       <Row
         icon={<BellOff className="size-4" aria-hidden="true" />}
-        title={t("Notifications are blocked", "नोटिफ़िकेशन बंद हैं")}
-        description={t(
-          "Your browser is blocking them for this site. You can allow them again from the padlock or site-settings menu in the address bar.",
-          "आपका ब्राउज़र इस साइट के नोटिफ़िकेशन रोक रहा है। पता लिखने वाली जगह पर ताले के निशान या साइट सेटिंग से फिर चालू कर सकते हैं।",
-        )}
+        title="Notifications are blocked"
+        description="Your browser is blocking them for this site. You can allow them again from the padlock or site-settings menu in the address bar."
       />
     );
   }
@@ -160,13 +140,10 @@ export function PushOptIn({ ask = false }: Readonly<{ ask?: boolean }> = {}) {
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-[13px] font-semibold text-ink">
-            {t("Get notified about your order", "अपने ऑर्डर की सूचना पाएं")}
+            Get notified about your order
           </p>
           <p className="mt-0.5 text-xs leading-relaxed text-muted">
-            {t(
-              "One notification when the kitchen accepts, one when your rider sets off, one on delivery. Nothing else — no offers, no marketing.",
-              "एक सूचना जब रसोई ऑर्डर ले, एक जब राइडर निकले, और एक डिलीवरी पर। इसके अलावा कुछ नहीं — कोई ऑफ़र या विज्ञापन नहीं।",
-            )}
+            One notification when the kitchen accepts, one when your rider sets off, one on delivery. Nothing else — no offers, no marketing.
           </p>
           <div className="mt-2.5 flex items-center gap-3">
             <button
@@ -176,8 +153,8 @@ export function PushOptIn({ ask = false }: Readonly<{ ask?: boolean }> = {}) {
               className="press inline-flex rounded-lg bg-ink px-3 py-1.5 text-xs font-semibold text-[color:var(--surface)] disabled:opacity-50"
             >
               {busy
-                ? t("Waiting…", "रुकिए…")
-                : t("Turn on notifications", "नोटिफ़िकेशन चालू करें")}
+                ? "Waiting…"
+                : "Turn on notifications"}
             </button>
             {ask ? (
               <button
@@ -192,7 +169,7 @@ export function PushOptIn({ ask = false }: Readonly<{ ask?: boolean }> = {}) {
                 }}
                 className="text-xs font-semibold text-muted hover:text-ink"
               >
-                {t("Not now", "अभी नहीं")}
+                Not now
               </button>
             ) : null}
           </div>

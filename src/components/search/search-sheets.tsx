@@ -4,9 +4,6 @@ import { Check, X } from "lucide-react";
 import { FOOD_CATEGORIES, type DishSort } from "@/lib/search/dishes";
 import { formatINR } from "@/lib/utils/format";
 import { cn } from "@/lib/utils/cn";
-import { pick, type Bi, type Lang } from "@/lib/i18n/lang";
-import { categoryLabel } from "@/lib/taxonomy";
-import { useLang, useT } from "@/components/providers/lang-provider";
 
 /**
  * Where the search controls went.
@@ -37,74 +34,71 @@ export const BUDGET_PRICE = 200;
 
 /** The groups, in the order somebody narrows a food search. */
 const FILTER_GROUPS: {
-  heading: Bi;
-  options: { id: string; label: Bi }[];
+  heading: string;
+  options: { id: string; label: string }[];
 }[] = [
   {
-    heading: { en: "Dietary", hi: "खान-पान" },
-    options: [{ id: "veg", label: { en: "Pure Veg", hi: "शुद्ध शाकाहारी" } }],
+    heading: "Dietary",
+    options: [{ id: "veg", label: "Pure Veg" }],
   },
   {
-    heading: { en: "Price & speed", hi: "दाम और समय" },
+    heading: "Price & speed",
     options: [
       {
         id: "cheap",
-        label: {
-          en: `Under ${formatINR(BUDGET_PRICE)}`,
-          hi: `${formatINR(BUDGET_PRICE)} से कम`,
-        },
+        label: `Under ${formatINR(BUDGET_PRICE)}`,
       },
-      { id: "fast", label: { en: "Under 25 min", hi: "25 मिनट से कम" } },
+      { id: "fast", label: "Under 25 min" },
     ],
   },
   {
-    heading: { en: "Worth a look", hi: "ज़रूर देखें" },
+    heading: "Worth a look",
     options: [
       {
         id: "popular",
-        label: { en: "Bestsellers", hi: "सबसे ज़्यादा बिकने वाले" },
+        label: "Bestsellers",
       },
-      { id: "rating", label: { en: "Rating 4.5+", hi: "रेटिंग 4.5+" } },
-      { id: "offers", label: { en: "Offers", hi: "ऑफ़र" } },
+      { id: "rating", label: "Rating 4.5+" },
+      { id: "offers", label: "Offers" },
     ],
   },
 ];
 
 /** Label for an id, for the removable tokens on the screen behind. */
-export function filterLabel(id: string, lang: Lang): string {
+export function filterLabel(id: string ): string {
   for (const g of FILTER_GROUPS) {
     const hit = g.options.find((o) => o.id === id);
-    if (hit) return pick(lang, hit.label);
+    if (hit) return hit.label;
   }
   return id;
 }
 
-const SORTS: { id: DishSort; label: Bi; hint: Bi }[] = [
+const SORTS: { id: DishSort; label: string; hint: string }[] = [
   {
     id: "relevance",
-    label: { en: "Best match", hi: "सबसे सही" },
-    hint: { en: "What fits your search", hi: "आपकी खोज से सबसे मेल खाते" },
+    label: "Best match",
+    hint: "What fits your search",
   },
   {
     id: "price",
-    label: { en: "Price", hi: "दाम" },
-    hint: { en: "Cheapest first", hi: "सबसे सस्ते पहले" },
+    label: "Price",
+    hint: "Cheapest first",
   },
   {
     id: "eta",
-    label: { en: "Fastest", hi: "सबसे जल्दी" },
-    hint: { en: "Shortest delivery time", hi: "सबसे कम डिलीवरी समय" },
+    label: "Fastest",
+    hint: "Shortest delivery time",
   },
   {
     id: "rating",
-    label: { en: "Top rated", hi: "सबसे अच्छी रेटिंग" },
-    hint: { en: "Best-reviewed kitchens", hi: "सबसे अच्छे रिव्यू वाली रसोई" },
+    label: "Top rated",
+    hint: "Best-reviewed kitchens",
   },
 ];
 
-export function sortLabel(sort: DishSort, lang: Lang): string {
+export function sortLabel(sort: DishSort ): string {
   const hit = SORTS.find((s) => s.id === sort);
-  return hit ? pick(lang, hit.label) : pick(lang, SORTS[0].label);
+  return hit ? hit.label : SORTS[0].label;
 }
 
 /** The sheet chrome both of these share. `fixed`, so it covers the phone. */
@@ -121,12 +115,11 @@ function Sheet({
   children: React.ReactNode;
   footer?: React.ReactNode;
 }>) {
-  const t = useT();
   return (
     <div className="fixed inset-0 z-50">
       <button
         type="button"
-        aria-label={t("Close", "बंद करें")}
+        aria-label="Close"
         onClick={onClose}
         className="animate-fade-in absolute inset-0 bg-ink/40"
       />
@@ -142,7 +135,7 @@ function Sheet({
           <button
             type="button"
             onClick={onClose}
-            aria-label={t("Close", "बंद करें")}
+            aria-label="Close"
             className="press tap-target grid size-9 place-items-center rounded-full bg-surface-2 text-muted"
           >
             <X className="size-5" />
@@ -181,23 +174,19 @@ export function SearchFilterSheet({
   onClearAll: () => void;
   onClose: () => void;
 }>) {
-  const { lang, t } = useLang();
   const active = chips.size + (category ? 1 : 0);
   const one = resultCount === 1;
   const dishNoun = one ? "dish" : "dishes";
   const restaurantNoun = one ? "restaurant" : "restaurants";
   const showLabel =
     resultKind === "dish"
-      ? t(`Show ${resultCount} ${dishNoun}`, `${resultCount} व्यंजन दिखाएं`)
-      : t(
-          `Show ${resultCount} ${restaurantNoun}`,
-          `${resultCount} रेस्टोरेंट दिखाएं`,
-        );
+      ? `Show ${resultCount} ${dishNoun}`
+      : `Show ${resultCount} ${restaurantNoun}`;
 
   return (
     <Sheet
-      label={t("Filter results", "नतीजे छांटें")}
-      title={t("Filters", "फ़िल्टर")}
+      label="Filter results"
+      title="Filters"
       onClose={onClose}
       footer={
         <div className="flex items-center gap-3">
@@ -207,7 +196,7 @@ export function SearchFilterSheet({
             disabled={active === 0}
             className="press shrink-0 rounded-full border border-line bg-surface px-4 py-3 text-sm font-bold text-ink disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {t("Clear all", "सब हटाएं")}
+            Clear all
           </button>
           <button
             type="button"
@@ -223,9 +212,9 @@ export function SearchFilterSheet({
       }
     >
       {FILTER_GROUPS.map((group) => (
-        <section key={group.heading.en} className="border-b border-line py-3.5">
+        <section key={group.heading} className="border-b border-line py-3.5">
           <h3 className="text-[14px] font-bold text-ink">
-            {pick(lang, group.heading)}
+            {group.heading}
           </h3>
           <div className="mt-2.5 flex flex-wrap gap-2">
             {group.options.map((o) => (
@@ -239,7 +228,7 @@ export function SearchFilterSheet({
                   chips.has(o.id) && "bolt-chip-on",
                 )}
               >
-                {pick(lang, o.label)}
+                {o.label}
               </button>
             ))}
           </div>
@@ -248,11 +237,11 @@ export function SearchFilterSheet({
 
       <section className="py-3.5">
         <h3 className="flex items-baseline gap-2 text-[14px] font-bold text-ink">
-          {t("Category", "श्रेणी")}
+          {"Category"}
           {/* Said out loud, because the shape does not say it: every other
               control in this sheet is a toggle and this one is a choice. */}
           <span className="font-medium normal-case tracking-normal">
-            {t("pick one", "कोई एक चुनें")}
+            pick one
           </span>
         </h3>
         <div className="mt-2.5 flex flex-wrap gap-2 pb-2">
@@ -267,7 +256,7 @@ export function SearchFilterSheet({
                 category === c.id && "bolt-chip-on",
               )}
             >
-              {categoryLabel(lang, c)}
+              {c.label}
             </button>
           ))}
         </div>
@@ -285,11 +274,10 @@ export function SearchSortSheet({
   onPick: (sort: DishSort) => void;
   onClose: () => void;
 }>) {
-  const { lang, t } = useLang();
   return (
     <Sheet
-      label={t("Sort results", "नतीजों का क्रम")}
-      title={t("Sort by", "क्रम चुनें")}
+      label="Sort results"
+      title="Sort by"
       onClose={onClose}
     >
       <ul className="divide-y divide-line pb-3">
@@ -313,10 +301,10 @@ export function SearchSortSheet({
                       on ? "font-extrabold" : "font-semibold",
                     )}
                   >
-                    {pick(lang, s.label)}
+                    {s.label}
                   </span>
                   <span className="mt-0.5 block text-[13px] text-muted">
-                    {pick(lang, s.hint)}
+                    {s.hint}
                   </span>
                 </span>
                 {on ? (

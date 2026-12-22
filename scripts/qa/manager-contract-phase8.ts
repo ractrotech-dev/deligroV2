@@ -227,7 +227,7 @@ async function main(): Promise<void> {
   if (typeof entry?.entry.id !== "number") fail("the audit id is a number");
   if (JSON.stringify(entry?.entry.before).includes("9876543210")) fail("the audit entry redacts a phone number");
   const blob = JSON.stringify(files);
-  if (/[ऀ-ॿ]/.test(blob) || blob.includes("labelHi")) fail("no Hindi in any Phase 8 answer");
+  if (/[\u0900-\u097F]/.test(blob) || blob.includes("labelHi")) fail("no Hindi in any Phase 8 answer");
 
   const out = join(process.cwd(), "apps/manager/test/fixtures/api/generated/phase8");
   mkdirSync(out, { recursive: true });

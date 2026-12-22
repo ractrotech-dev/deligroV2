@@ -347,7 +347,7 @@ export function fuzzyVariants(token: string, vocabulary: Set<string>): string[] 
 
 /**
  * Edit distance is the wrong ruler for transliterated Hindi. There is no one
- * right way to write पनीर in Latin letters, so "panir" and "paneer" are the
+ * right way to spell the Indian word in Latin letters, so "panir" and "paneer" are the
  * same word written by two people — yet they are two edits apart, and at five
  * letters `maxEdits` allows one. "chaumin" is three edits from "chowmein".
  * "safran" is two from "Saffron". Each of those searches used to show zero.

@@ -197,7 +197,7 @@ const everything = run(facts({
   marketingPending: [{ id: "mr1", number: 7, zoneId: ZA, vendorName: "Spice Hub" }],
 }));
 const text = [...everything.values()].flat().map((a) => a.title + " " + a.body).join(" ");
-check("alert text is English only (no Devanagari)", text.length > 0 && !/[ऀ-ॿ]/.test(text));
+check("alert text is English only (no Devanagari)", text.length > 0 && !/[\u0900-\u097F]/.test(text));
 
 console.log("\n── link data ──");
 const data = (x: Map<string, DesiredAlert[]>, kind: string) => alertData(of(x, kind)[0]);

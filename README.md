@@ -107,7 +107,6 @@ actually remains is:
 
 - **Supabase Realtime.** Boards poll. The CSP already permits `wss://*.supabase.co`,
   so only the migration and the subscription are missing.
-- **Hindi.** The UI is English-only, which is the wrong default for this city.
 - **The AI ordering assistant.** Still a stub, still unscheduled.
 - **Offline handling** beyond the tracking screen's staleness indicator.
 

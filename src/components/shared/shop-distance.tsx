@@ -3,7 +3,6 @@
 import { useLocation } from "@/stores/location-store";
 import { PINNED_LOCATION } from "@/lib/location/pinned";
 import { distanceToShop, formatDistance } from "@/lib/geo/distance";
-import { useT } from "@/components/providers/lang-provider";
 
 /**
  * Only the pin. `distanceKm` used to be declared here too, described as the
@@ -45,7 +44,6 @@ function useShopDistance(shop: Shop): string | null {
 export function ShopDistance({ shop }: Readonly<{ shop: Shop }>) {
   const distance = useShopDistance(shop);
   const stale = useLocation((s) => s.status === "stale");
-  const t = useT();
   if (!distance) return null;
 
   return (
@@ -54,10 +52,7 @@ export function ShopDistance({ shop }: Readonly<{ shop: Shop }>) {
       <span
         title={
           stale
-            ? t(
-                "Measured from your last known location",
-                "आपकी पिछली पता चली लोकेशन से नापा गया",
-              )
+            ? "Measured from your last known location"
             : undefined
         }
       >

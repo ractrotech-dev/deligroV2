@@ -99,7 +99,7 @@ async function pureTier(): Promise<void> {
     assert.deepEqual(r.parseRiderRating({ rating: 4, comment: "x".repeat(301) }), { ok: false, error: "comment_too_long" });
     assert.equal(r.parseRiderRating({ rating: 4, comment: "\u{1F600}".repeat(300) }).ok, true, "300 emoji are 300 characters (600 UTF-16 units)");
     assert.deepEqual(r.parseRiderRating({ rating: 4, comment: "\u{1F600}".repeat(301) }), { ok: false, error: "comment_too_long" });
-    assert.equal(r.parseRiderRating({ rating: 4, comment: "नमस्ते ".repeat(40) }).ok, true, "a Hindi comment is a comment (customers write in their own language)");
+    assert.equal(r.parseRiderRating({ rating: 4, comment: "நன்றி ".repeat(40) }).ok, true, "a Tamil comment is a comment (customers write in their own language)");
     assert.deepEqual(r.parseRiderRating({ rating: 4, comment: 12 }), { ok: false, error: "invalid_body" });
     assert.deepEqual(r.parseRiderRating({ rating: 0, comment: "x".repeat(400) }), { ok: false, error: "invalid_rating" }, "the rating is judged first");
   });

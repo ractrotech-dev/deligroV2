@@ -2460,7 +2460,7 @@ a.c-metric:hover {
 }
 
 /* An order card's action row. Was a fixed two-column grid, which in a narrow
-   kanban column broke "Reject · मना करें" across two lines inside its button.
+   kanban column broke a long "Reject" label across two lines inside its button.
    Now the buttons share the row when both fit and stack when they don't; the
    label never wraps. */
 .order-actions {

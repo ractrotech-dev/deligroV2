@@ -1,7 +1,6 @@
 "use client";
 
 import { cn } from "@/lib/utils/cn";
-import { useT } from "@/components/providers/lang-provider";
 
 /**
  * The familiar veg / non-veg square used across Indian food apps.
@@ -17,14 +16,13 @@ export function VegMark({
   veg?: boolean;
   className?: string;
 }>) {
-  const t = useT();
   if (typeof veg !== "boolean") return null;
 
   const color = veg ? "var(--green)" : "var(--accent)";
   return (
     <span
       aria-label={
-        veg ? t("Vegetarian", "शाकाहारी") : t("Non-vegetarian", "मांसाहारी")
+        veg ? "Vegetarian" : "Non-vegetarian"
       }
       className={cn(
         "inline-grid place-items-center rounded-[3px] border",

@@ -7,7 +7,6 @@ import { isMapsConfigured, DEFAULT_CENTER } from "@/lib/maps/config";
 import type { TrackPoint } from "@/lib/tracking/rider-position";
 import { pointAlongPath, progressAlongLine } from "@/lib/tracking/route-path";
 import { cn } from "@/lib/utils/cn";
-import { useT } from "@/components/providers/lang-provider";
 
 /** What the one route lookup told us about the trip. */
 export interface RoadRoute {
@@ -73,7 +72,6 @@ export function TrackingMap({
    */
   bottomInset?: number;
 }>) {
-  const t = useT();
   const mapEl = useRef<HTMLDivElement>(null);
   const mapObj = useRef<google.maps.Map | null>(null);
   const restaurantMarker = useRef<google.maps.Marker | null>(null);
@@ -121,7 +119,7 @@ export function TrackingMap({
           restaurantMarker.current = new google.maps.Marker({
             map,
             position: restaurant,
-            title: t("Restaurant", "रेस्टोरेंट"),
+            title: "Restaurant",
           });
           routeLine.current = new google.maps.Polyline({
             map,
@@ -134,14 +132,14 @@ export function TrackingMap({
         destMarker.current = new google.maps.Marker({
           map,
           position: destination,
-          title: t("Your location", "आपकी लोकेशन"),
+          title: "Your location",
         });
 
         if (showRider && rider) {
           riderMarker.current = new google.maps.Marker({
             map,
             position: rider,
-            title: t("Courier", "राइडर"),
+            title: "Courier",
             icon: {
               path: google.maps.SymbolPath.CIRCLE,
               scale: 10,
@@ -242,7 +240,7 @@ export function TrackingMap({
         riderMarker.current = new google.maps.Marker({
           map: mapObj.current,
           position: riderPoint,
-          title: t("Courier", "राइडर"),
+          title: "Courier",
           icon: {
             path: google.maps.SymbolPath.CIRCLE,
             scale: 10,
@@ -259,15 +257,7 @@ export function TrackingMap({
     } else {
       riderMarker.current?.setMap(null);
     }
-  }, [
-    restaurant,
-    destination,
-    riderPoint,
-    showRider,
-    status,
-    routePath,
-    t,
-  ]);
+  }, [restaurant, destination, riderPoint, showRider, status, routePath]);
 
   /**
    * Frame everything that matters, again whenever the frame would change: the road
@@ -337,10 +327,7 @@ export function TrackingMap({
           style={{ bottom: bottomInset }}
           className="absolute inset-x-0 bg-surface/85 px-3 py-1.5 text-[11px] font-medium leading-snug text-muted"
         >
-          {t(
-            "The road route isn't available right now.",
-            "अभी सड़क का रास्ता नहीं मिल रहा।",
-          )}
+          {"The road route isn't available right now."}
         </p>
       ) : null}
     </div>
@@ -413,7 +400,6 @@ function TrackingMapFallback({
   className?: string;
   bottomInset?: number;
 }>) {
-  const t = useT();
   const courier = showRider && rider ? rider : null;
   const place = placer([
     ...(restaurant ? [restaurant] : []),
@@ -462,21 +448,21 @@ function TrackingMapFallback({
         </svg>
 
         {shop ? (
-          <Marker at={shop} label={t("Restaurant", "रेस्टोरेंट")}>
+          <Marker at={shop} label="Restaurant">
             <span className="grid size-7 place-items-center rounded-full bg-surface text-ink ring-4 ring-white/70">
               <Store className="size-3.5" />
             </span>
           </Marker>
         ) : null}
 
-        <Marker at={home} label={t("Your location", "आपकी लोकेशन")}>
+        <Marker at={home} label="Your location">
           <span className="grid size-7 place-items-center rounded-full bg-ink text-bg ring-4 ring-white/70">
             <span className="size-2 rounded-full bg-bg" />
           </span>
         </Marker>
 
         {bike ? (
-          <Marker at={bike} label={t("Courier", "राइडर")}>
+          <Marker at={bike} label="Courier">
             <span className="grid size-8 place-items-center rounded-full bg-accent text-[var(--on-accent)] ring-4 ring-white/70">
               <Bike className="size-4" />
             </span>
@@ -488,10 +474,7 @@ function TrackingMapFallback({
         style={{ bottom: bottomInset }}
         className="absolute inset-x-0 bg-surface/85 px-3 py-1.5 text-[11px] font-medium leading-snug text-muted"
       >
-        {t(
-          "No map available — positions shown in a straight line, not along roads.",
-          "मैप उपलब्ध नहीं है — जगहें सीधी लाइन में दिखाई गई हैं, सड़क के रास्ते नहीं।",
-        )}
+        No map available — positions shown in a straight line, not along roads.
       </p>
     </div>
   );

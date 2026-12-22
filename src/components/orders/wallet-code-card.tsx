@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { Coins, Loader2 } from "lucide-react";
-import { useLang } from "@/components/providers/lang-provider";
 
 /**
  * During a cash delivery: if the rider has no change, the customer reads out a code and
@@ -10,7 +9,6 @@ import { useLang } from "@/components/providers/lang-provider";
  * this request, so it lives in this screen's state; asking again makes a new one.
  */
 export function WalletCodeCard({ orderId }: Readonly<{ orderId: string }>) {
-  const { t } = useLang();
   const [code, setCode] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -25,10 +23,10 @@ export function WalletCodeCard({ orderId }: Readonly<{ orderId: string }>) {
         setCode(data.code);
       } else {
         setCode(null);
-        setError(data.message ?? t("Couldn't get a code. Please try again.", "कोड नहीं मिल पाया। कृपया फिर कोशिश करें।"));
+        setError(data.message ?? "Couldn't get a code. Please try again.");
       }
     } catch {
-      setError(t("Couldn't get a code. Check your internet and try again.", "कोड नहीं मिल पाया। इंटरनेट देखकर फिर कोशिश करें।"));
+      setError("Couldn't get a code. Check your internet and try again.");
     } finally {
       setBusy(false);
     }
@@ -41,19 +39,16 @@ export function WalletCodeCard({ orderId }: Readonly<{ orderId: string }>) {
           <Coins className="size-[18px]" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[15px] font-bold">{t("Rider has no change?", "राइडर के पास छुट्टे नहीं हैं?")}</p>
+          <p className="text-[15px] font-bold">Rider has no change?</p>
           <p className="mt-0.5 text-[13px] leading-snug text-muted">
-            {t(
-              "Tell the rider this code. Your change goes to your wallet as points, to use on your next order.",
-              "राइडर को यह कोड बताएं। आपके बचे पैसे वॉलेट में पॉइंट बनकर जुड़ जाएंगे, जिन्हें अगले ऑर्डर में इस्तेमाल कर सकते हैं।",
-            )}
+            Tell the rider this code. Your change goes to your wallet as points, to use on your next order.
           </p>
         </div>
       </div>
       {code ? (
         <div className="mt-3 rounded-xl bg-surface-2 px-3 py-3 text-center">
           <p className="text-data text-[28px] font-extrabold tracking-[0.3em]">{code}</p>
-          <p className="mt-1 text-xs text-muted">{t("Works for 10 minutes.", "10 मिनट तक चलेगा।")}</p>
+          <p className="mt-1 text-xs text-muted">Works for 10 minutes.</p>
         </div>
       ) : null}
       {error ? (
@@ -68,7 +63,7 @@ export function WalletCodeCard({ orderId }: Readonly<{ orderId: string }>) {
         className="press mt-3 flex w-full items-center justify-center gap-2 rounded-full border border-line bg-surface py-3 text-sm font-bold disabled:opacity-60"
       >
         {busy ? <Loader2 className="size-4 animate-spin" /> : null}
-        {code ? t("Get a new code", "नया कोड लें") : t("Get code", "कोड लें")}
+        {code ? "Get a new code" : "Get code"}
       </button>
     </div>
   );

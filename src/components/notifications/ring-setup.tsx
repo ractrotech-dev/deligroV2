@@ -18,10 +18,10 @@ import {
  * user comes back from Settings.
  */
 const LABEL: Record<RingSetting, string> = {
-  notifications: "सूचनाएं चालू करें · Allow notifications",
-  battery: "बैटरी सेवर से हटाएं · Remove from battery saver",
-  fullScreen: "लॉक स्क्रीन पर दिखाएं · Show on lock screen",
-  autostart: "ऑटोस्टार्ट चालू करें · Turn on Autostart",
+  notifications: "Allow notifications",
+  battery: "Remove from battery saver",
+  fullScreen: "Show on lock screen",
+  autostart: "Turn on Autostart",
 };
 
 /** Autostart cannot be read back, so a tap on its button is taken as "done". */
@@ -62,11 +62,10 @@ export function RingSetup() {
     <div className="rounded-xl border border-deal/30 bg-deal-soft p-3">
       <p className="flex items-center gap-2 text-base font-bold">
         <BellRing className="size-5 shrink-0 text-deal" />
-        फ़ोन बंद होने पर भी घंटी बजे
+        Hear orders even when the phone is locked
       </p>
       <p className="mt-1 text-sm text-muted">
-        नीचे दी गई सेटिंग चालू करें, नहीं तो ऑर्डर की घंटी नहीं बजेगी। · Turn
-        these on or the order ring may not reach you.
+        Turn these on or the order ring may not reach you.
       </p>
       <div className="mt-3 grid gap-2">
         {missing.map((which) => (
@@ -91,8 +90,7 @@ export function RingSetup() {
       </div>
       {missing.includes("autostart") ? (
         <p className="mt-2 text-xs text-muted">
-          खुलने वाली स्क्रीन में Deligro के आगे <b>Autostart</b> चालू करें। · In
-          the screen that opens, switch Autostart on for Deligro.
+          In the screen that opens, switch Autostart on for Deligro.
         </p>
       ) : null}
     </div>

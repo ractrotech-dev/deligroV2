@@ -18,7 +18,7 @@ const ok = (c: boolean, m: string, extra = "") => {
 };
 const read = (p: string) => readFileSync(p, "utf8").replace(/\r\n/g, "\n");
 const answer = (list: ReturnType<typeof customerFaq>, id: string) =>
-  list.find((e) => e.id === id)?.a.en ?? "";
+  list.find((e) => e.id === id)?.a ?? "";
 
 const base = { ...DEFAULT_SETTINGS, featureWallet: true };
 const cashOnly = customerFaq({ settings: base, onlinePayments: false });
@@ -69,7 +69,7 @@ ok(read("src/app/help/page.tsx").includes('tips: features["customer.tips"]'), "/
 // Shape.
 const ids = cashOnly.map((e) => e.id);
 ok(new Set(ids).size === ids.length, "ids are unique");
-ok(cashOnly.every((e) => e.q.en && e.a.en && e.q.hi && e.a.hi), "every entry has English and Hindi");
+ok(cashOnly.every((e) => e.q && e.a), "every entry has a question and an answer");
 ok(cashOnly.every((e) => FAQ_TOPICS.some((t) => t.id === e.topic)), "every entry has a listed topic");
 ok(pickFaq(cashOnly, WELCOME_FAQ_IDS).length === WELCOME_FAQ_IDS.length, "every /welcome question exists");
 

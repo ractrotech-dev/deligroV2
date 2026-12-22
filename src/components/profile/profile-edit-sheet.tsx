@@ -4,54 +4,34 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useT } from "@/components/providers/lang-provider";
-import type { T } from "@/lib/i18n/lang";
 
 /** Why the server wouldn't text a code to the new number. */
-function codeRequestError(t: T, error?: string): string {
+function codeRequestError(error?: string): string {
   switch (error) {
     case "invalid_phone":
-      return t("Enter a valid phone number.", "सही फ़ोन नंबर डालें।");
+      return "Enter a valid phone number.";
     case "daily_limit":
-      return t(
-        "This number has reached today's OTP limit. Try again tomorrow.",
-        "इस नंबर पर आज के ओटीपी की सीमा पूरी हो गई। कल फिर कोशिश करें।",
-      );
+      return "This number has reached today's OTP limit. Try again tomorrow.";
     case "cooldown":
     case "too_many":
     case "rate_limited":
-      return t(
-        "Too many codes requested. Wait a moment and try again.",
-        "बहुत बार कोड मांगा गया। थोड़ा रुककर फिर कोशिश करें।",
-      );
+      return "Too many codes requested. Wait a moment and try again.";
     default:
-      return t(
-        "Couldn't send a code. Try again.",
-        "कोड नहीं भेज पाए। फिर कोशिश करें।",
-      );
+      return "Couldn't send a code. Try again.";
   }
 }
 
 /** Why the profile change was refused. */
-function saveError(t: T, error?: string): string {
+function saveError(error?: string): string {
   switch (error) {
     case "invalid_phone":
-      return t("Enter a valid phone number.", "सही फ़ोन नंबर डालें।");
+      return "Enter a valid phone number.";
     case "otp_invalid":
-      return t(
-        "That code isn't right. Check it and try again.",
-        "यह कोड सही नहीं है। जांचकर फिर कोशिश करें।",
-      );
+      return "That code isn't right. Check it and try again.";
     case "phone_taken":
-      return t(
-        "This number is already linked to another account. Sign in to that account, or use a different number.",
-        "यह नंबर पहले से किसी दूसरे खाते से जुड़ा है। उस खाते से लॉग इन करें, या दूसरा नंबर डालें।",
-      );
+      return "This number is already linked to another account. Sign in to that account, or use a different number.";
     default:
-      return t(
-        "Could not save. Try again.",
-        "सेव नहीं हो पाया। फिर कोशिश करें।",
-      );
+      return "Could not save. Try again.";
   }
 }
 
@@ -67,7 +47,6 @@ export function ProfileEditSheet({
   onClose: () => void;
 }>) {
   const router = useRouter();
-  const t = useT();
   const [draft, setDraft] = useState(value);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -96,13 +75,13 @@ export function ProfileEditSheet({
 
   const title =
     field === "name"
-      ? t("Edit name", "नाम बदलें")
-      : t("Edit phone", "फ़ोन नंबर बदलें");
+      ? "Edit name"
+      : "Edit phone";
   const placeholder =
-    field === "name" ? t("Your full name", "आपका पूरा नाम") : "+91 98765 43210";
+    field === "name" ? "Your full name" : "+91 98765 43210";
   const saveLabel = otpSent
-    ? t("Verify & save", "जांचें और सेव करें")
-    : t("Save", "सेव करें");
+    ? "Verify & save"
+    : "Save";
 
   /** Ask the server to text a code to the number being claimed. */
   async function requestCode() {
@@ -116,7 +95,7 @@ export function ProfileEditSheet({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(codeRequestError(t, data.error));
+        setError(codeRequestError(data.error));
         return;
       }
       setOtpSent(true);
@@ -147,7 +126,7 @@ export function ProfileEditSheet({
           await requestCode();
           return;
         }
-        setError(saveError(t, data.error));
+        setError(saveError(data.error));
         return;
       }
       onClose();
@@ -161,7 +140,7 @@ export function ProfileEditSheet({
     <div className="fixed inset-0 z-50">
       <button
         type="button"
-        aria-label={t("Close", "बंद करें")}
+        aria-label="Close"
         onClick={onClose}
         className="absolute inset-0 bg-ink/40"
       />
@@ -202,10 +181,7 @@ export function ProfileEditSheet({
               htmlFor="phone-otp"
               className="text-xs font-semibold text-muted"
             >
-              {t(
-                `Enter the 6-digit code sent to ${draft}`,
-                `${draft} पर भेजा गया 6 अंकों का कोड डालें`,
-              )}
+              {`Enter the 6-digit code sent to ${draft}`}
             </label>
             <input
               id="phone-otp"
@@ -224,7 +200,7 @@ export function ProfileEditSheet({
               disabled={busy}
               className="press text-xs font-bold text-accent disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {t("Resend code", "कोड फिर से भेजें")}
+              Resend code
             </button>
           </div>
         ) : null}

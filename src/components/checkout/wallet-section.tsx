@@ -2,7 +2,6 @@
 
 import { Coins } from "lucide-react";
 import { formatINR } from "@/lib/utils/format";
-import type { T } from "@/lib/i18n/lang";
 
 /**
  * "Use my wallet" at checkout. 1 point = ₹1. The customer picks any whole amount up to
@@ -16,7 +15,6 @@ export function WalletSection({
   amount,
   cashDue,
   online,
-  t,
   onUse,
   onAmount,
 }: Readonly<{
@@ -30,7 +28,6 @@ export function WalletSection({
   cashDue: number;
   /** Paying online: points don't combine with the gateway yet. */
   online: boolean;
-  t: T;
   onUse: (use: boolean) => void;
   onAmount: (amount: string) => void;
 }>) {
@@ -41,15 +38,15 @@ export function WalletSection({
           <Coins className="size-[18px]" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[15px] font-bold">{t("Use my wallet", "मेरा वॉलेट इस्तेमाल करें")}</p>
+          <p className="text-[15px] font-bold">Use my wallet</p>
           <p className="text-xs text-muted">
-            {t(`You have ${Math.floor(balance)} points (1 point = ₹1)`, `आपके पास ${Math.floor(balance)} पॉइंट हैं (1 पॉइंट = ₹1)`)}
+            {`You have ${Math.floor(balance)} points (1 point = ₹1)`}
           </p>
         </div>
         <input
           type="checkbox"
           role="switch"
-          aria-label={t("Use my wallet", "मेरा वॉलेट इस्तेमाल करें")}
+          aria-label="Use my wallet"
           checked={use && !online}
           disabled={online}
           onChange={(e) => onUse(e.target.checked)}
@@ -58,13 +55,13 @@ export function WalletSection({
       </div>
       {online ? (
         <p className="mt-2 text-xs text-muted">
-          {t("Points can only be used on cash orders for now.", "अभी पॉइंट सिर्फ़ नकद ऑर्डर पर इस्तेमाल हो सकते हैं।")}
+          Points can only be used on cash orders for now.
         </p>
       ) : null}
       {use && !online ? (
         <div className="mt-3 space-y-2 border-t border-line pt-3">
           <label className="flex items-center justify-between gap-3 text-sm font-semibold">
-            {t("Points to use", "कितने पॉइंट")}
+            Points to use
             <input
               inputMode="numeric"
               value={amount}
@@ -75,12 +72,12 @@ export function WalletSection({
             />
           </label>
           <p id="wallet-points-max" className="text-xs text-muted">
-            {t(`You can use up to ${max} on this order.`, `इस ऑर्डर पर ${max} तक इस्तेमाल कर सकते हैं।`)}
+            {`You can use up to ${max} on this order.`}
           </p>
           <p className="text-[13px] font-semibold">
             {cashDue > 0
-              ? t(`Pay the rider ${formatINR(cashDue)} in cash.`, `राइडर को ${formatINR(cashDue)} नकद दें।`)
-              : t("Your points cover this order. Nothing to pay the rider.", "आपके पॉइंट से पूरा ऑर्डर हो गया। राइडर को कुछ नहीं देना।")}
+              ? `Pay the rider ${formatINR(cashDue)} in cash.`
+              : "Your points cover this order. Nothing to pay the rider."}
           </p>
         </div>
       ) : null}

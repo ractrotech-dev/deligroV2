@@ -5,7 +5,6 @@
  * would pop up as a blank notification on every web-push and old-APK device.
  */
 
-import { HINDI_ENABLED } from "@/lib/i18n/lang";
 import { sanitizeCard, type PushCard } from "./push-card";
 
 export interface PushOptions {
@@ -37,14 +36,9 @@ export interface PushOptions {
   collapseId?: string;
 }
 
-/**
- * Notification copy. OneSignal requires `en` and picks the entry matching the
- * device language, so a Hindi phone reads `hi` and everything else falls back
- * to English. Most of this app's customers, riders and kitchens are Hindi-first.
- */
+/** Notification copy, in the shape OneSignal takes: keyed by language, `en` required. Deligro is English only. */
 export interface PushText {
   en: string;
-  hi?: string;
 }
 
 /**
@@ -77,10 +71,8 @@ export function pushBody(
     body.isAnyWeb = false;
     body.isIos = false;
   } else {
-    // Hindi is switched off app-wide (lib/i18n/lang.ts), so a Hindi-language
-    // phone must not get the Hindi copy either.
-    body.headings = HINDI_ENABLED ? heading : { en: heading.en };
-    body.contents = HINDI_ENABLED ? message : { en: message.en };
+    body.headings = { en: heading.en };
+    body.contents = { en: message.en };
     if (channelId) body.android_channel_id = channelId;
     if (opts.url) body.url = opts.url;
     if (opts.collapseId) body.collapse_id = opts.collapseId;

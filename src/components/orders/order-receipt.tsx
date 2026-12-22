@@ -5,8 +5,6 @@ import type { UiOrder } from "@/lib/utils/order-map";
 import { shortOrderId } from "@/lib/utils/order-map";
 import { formatINR } from "@/lib/utils/format";
 import { cashDue } from "@/lib/wallet/money";
-import { useT } from "@/components/providers/lang-provider";
-import type { T } from "@/lib/i18n/lang";
 
 /**
  * What the customer paid, itemised, on a page that survives leaving the screen.
@@ -33,9 +31,8 @@ export function OrderReceipt({
    */
   placedOn: string;
 }>) {
-  const t = useT();
   const charges = order.charges;
-  const paidWith = paidWithLabel(order, t);
+  const paidWith = paidWithLabel(order);
 
   return (
     <div className="admin-measure mx-auto px-4 pb-8">
@@ -46,7 +43,7 @@ export function OrderReceipt({
               Deligro
             </p>
             <h1 className="mt-1 text-[22px] font-extrabold tracking-tight">
-              {t("Receipt", "रसीद")}
+              Receipt
             </h1>
           </div>
           <div className="text-right">
@@ -59,13 +56,13 @@ export function OrderReceipt({
 
         <dl className="mt-4 space-y-1.5 border-t border-line pt-4 text-[13px]">
           <div className="flex justify-between gap-4">
-            <dt className="text-muted">{t("Restaurant", "रेस्टोरेंट")}</dt>
+            <dt className="text-muted">Restaurant</dt>
             <dd className="text-right font-semibold">{order.restaurantName}</dd>
           </div>
           {order.address?.line ? (
             <div className="flex justify-between gap-4">
               <dt className="shrink-0 text-muted">
-                {t("Delivered to", "डिलीवरी का पता")}
+                Delivered to
               </dt>
               <dd className="text-right font-semibold">
                 {order.address.label ? `${order.address.label} — ` : ""}
@@ -74,7 +71,7 @@ export function OrderReceipt({
             </div>
           ) : null}
           <div className="flex justify-between gap-4">
-            <dt className="text-muted">{t("Payment", "भुगतान")}</dt>
+            <dt className="text-muted">Payment</dt>
             <dd className="text-right font-semibold">{paidWith}</dd>
           </div>
         </dl>
@@ -82,12 +79,12 @@ export function OrderReceipt({
         <table className="mt-5 w-full text-[14px]">
           <thead>
             <tr className="border-b border-line text-[12px] text-muted">
-              <th className="pb-2 text-left font-semibold">{t("Item", "आइटम")}</th>
+              <th className="pb-2 text-left font-semibold">Item</th>
               <th className="pb-2 text-right font-semibold">
-                {t("Qty", "मात्रा")}
+                Qty
               </th>
               <th className="pb-2 text-right font-semibold">
-                {t("Amount", "रकम")}
+                Amount
               </th>
             </tr>
           </thead>
@@ -115,27 +112,24 @@ export function OrderReceipt({
             inventing the parts. */}
         {charges ? (
           <dl className="mt-4 space-y-1.5 text-[14px]">
-            <Row label={t("Subtotal", "कुल सामान")} value={charges.subtotal} />
+            <Row label="Subtotal" value={charges.subtotal} />
             {charges.discount > 0 ? (
               <Row
                 label={
                   charges.couponCode
-                    ? t(
-                        `Discount (${charges.couponCode})`,
-                        `छूट (${charges.couponCode})`,
-                      )
-                    : t("Discount", "छूट")
+                    ? `Discount (${charges.couponCode})`
+                    : "Discount"
                 }
                 value={-charges.discount}
               />
             ) : null}
-            <Row label={t("Delivery", "डिलीवरी")} value={charges.deliveryFee} />
+            <Row label="Delivery" value={charges.deliveryFee} />
             {charges.tax > 0 ? (
-              <Row label={t("Taxes", "टैक्स")} value={charges.tax} />
+              <Row label="Taxes" value={charges.tax} />
             ) : null}
             {charges.tip > 0 ? (
               <Row
-                label={t("Tip for the rider", "राइडर के लिए टिप")}
+                label="Tip for the rider"
                 value={charges.tip}
               />
             ) : null}
@@ -144,7 +138,7 @@ export function OrderReceipt({
 
         <div className="mt-3 flex justify-between border-t border-line pt-3">
           <span className="text-[15px] font-extrabold">
-            {t("Total", "कुल")}
+            Total
           </span>
           <span className="text-data text-[17px] font-extrabold">
             {formatINR(order.total)}
@@ -152,16 +146,13 @@ export function OrderReceipt({
         </div>
         {(order.pointsUsed ?? 0) > 0 ? (
           <dl className="mt-2 space-y-1 text-sm">
-            <Row label={t("Paid with points", "पॉइंट से भुगतान")} value={order.pointsUsed ?? 0} />
-            <Row label={t("Paid in cash", "नकद दिया")} value={cashDue(order.total, order.pointsUsed)} />
+            <Row label="Paid with points" value={order.pointsUsed ?? 0} />
+            <Row label="Paid in cash" value={cashDue(order.total, order.pointsUsed)} />
           </dl>
         ) : null}
 
         <p className="mt-5 border-t border-line pt-3 text-[11px] leading-relaxed text-muted">
-          {t(
-            "This is a customer receipt for an order placed through Deligro. Prices are in Indian rupees and include any taxes shown above.",
-            "यह Deligro से किए गए ऑर्डर की ग्राहक रसीद है। सभी दाम भारतीय रुपये में हैं और ऊपर दिखाए गए टैक्स इनमें शामिल हैं।",
-          )}
+          This is a customer receipt for an order placed through Deligro. Prices are in Indian rupees and include any taxes shown above.
         </p>
       </div>
 
@@ -172,25 +163,25 @@ export function OrderReceipt({
         className="press mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-accent py-3.5 text-sm font-bold text-[var(--on-accent)] shadow-[var(--glow-accent)]"
       >
         <Printer className="size-4" />
-        {t("Print or save as PDF", "प्रिंट करें या पीडीएफ़ सेव करें")}
+        Print or save as PDF
       </button>
     </div>
   );
 }
 
 /** How the order was paid, as the receipt words it. */
-function paidWithLabel(order: UiOrder, t: T): string {
+function paidWithLabel(order: UiOrder ): string {
   if ((order.pointsUsed ?? 0) > 0) {
     return cashDue(order.total, order.pointsUsed) > 0
-      ? t("Points and cash", "पॉइंट और नकद")
-      : t("Wallet points", "वॉलेट पॉइंट");
+      ? "Points and cash"
+      : "Wallet points";
   }
   if (order.paymentMethod !== "online") {
-    return t("Cash on delivery", "डिलीवरी पर नकद");
+    return "Cash on delivery";
   }
   return order.paymentStatus === "paid"
-    ? t("Paid online", "ऑनलाइन भुगतान हो गया")
-    : t("Online payment", "ऑनलाइन भुगतान");
+    ? "Paid online"
+    : "Online payment";
 }
 
 function Row({ label, value }: Readonly<{ label: string; value: number }>) {

@@ -258,7 +258,7 @@ async function main(): Promise<void> {
   const req = (files.payment_requests_settlement as { items: Record<string, unknown>[] }).items[0];
   if (!req || !("settlementId" in req) || !("selfApproved" in req)) fail("a vendor settlement request carries settlementId and selfApproved");
   const blob = JSON.stringify(files);
-  if (/[ऀ-ॿ]/.test(blob) || blob.includes("labelHi")) fail("no Hindi in any Phase 6 answer");
+  if (/[\u0900-\u097F]/.test(blob) || blob.includes("labelHi")) fail("no Hindi in any Phase 6 answer");
 
   const out = join(process.cwd(), "apps/manager/test/fixtures/api/generated/phase6");
   mkdirSync(out, { recursive: true });

@@ -20,8 +20,6 @@ import {
 import { shortOrderId } from "@/lib/utils/order-map";
 import { cn } from "@/lib/utils/cn";
 import { formatIst } from "@/lib/utils/ist-time";
-import { getT } from "@/lib/i18n/server";
-import type { T } from "@/lib/i18n/lang";
 
 export const dynamic = "force-dynamic";
 
@@ -32,52 +30,51 @@ export const dynamic = "force-dynamic";
  */
 const LOOK: Record<
   ActivityKind,
-  { icon: typeof Check; title: (shop: string, t: T) => string; tone: string }
+  { icon: typeof Check; title: (shop: string ) => string; tone: string }
 > = {
   placed: {
     icon: Receipt,
-    title: (s, t) => t(`Order sent to ${s}`, `ऑर्डर ${s} को भेजा गया`),
+    title: (s) => `Order sent to ${s}`,
     tone: "bg-surface-2 text-muted",
   },
   accepted: {
     icon: ChefHat,
-    title: (s, t) => t(`${s} started cooking`, `${s} ने खाना बनाना शुरू किया`),
+    title: (s) => `${s} started cooking`,
     tone: "bg-accent/12 text-accent",
   },
   ready: {
     icon: Package,
-    title: (_s, t) =>
-      t("Packed and waiting for a rider", "पैक हो गया, राइडर का इंतज़ार है"),
+    title: () => "Packed and waiting for a rider",
     tone: "bg-blue/12 text-blue",
   },
   on_the_way: {
     icon: Bike,
-    title: (_s, t) => t("On the way to you", "आपके पास आ रहा है"),
+    title: () => "On the way to you",
     tone: "bg-accent/12 text-accent",
   },
   delivered: {
     icon: Check,
-    title: (_s, t) => t("Delivered", "डिलीवर हो गया"),
+    title: () => "Delivered",
     tone: "bg-green/12 text-green",
   },
   cancelled: {
     icon: XCircle,
-    title: (_s, t) => t("Order cancelled", "ऑर्डर रद्द हुआ"),
+    title: () => "Order cancelled",
     tone: "bg-deal/12 text-deal",
   },
 };
 
 /** "3 min ago" / "Yesterday" / "12 Aug" — precise near, coarse far. */
-function ago(iso: string, t: T): string {
+function ago(iso: string ): string {
   const then = new Date(iso);
   const mins = Math.round((Date.now() - then.getTime()) / 60_000);
-  if (mins < 1) return t("Just now", "अभी-अभी");
-  if (mins < 60) return t(`${mins} min ago`, `${mins} मिनट पहले`);
+  if (mins < 1) return "Just now";
+  if (mins < 60) return `${mins} min ago`;
   const hours = Math.round(mins / 60);
-  if (hours < 24) return t(`${hours} hr ago`, `${hours} घंटे पहले`);
+  if (hours < 24) return `${hours} hr ago`;
   const days = Math.round(hours / 24);
-  if (days === 1) return t("Yesterday", "कल");
-  if (days < 7) return t(`${days} days ago`, `${days} दिन पहले`);
+  if (days === 1) return "Yesterday";
+  if (days < 7) return `${days} days ago`;
   // IST: this is a server component, and the server clock is UTC.
   return formatIst(then, { day: "numeric", month: "short" });
 }
@@ -85,18 +82,13 @@ function ago(iso: string, t: T): string {
 /** The feed itself: a failed read, nothing yet, or the list of events. */
 function ActivityFeed({
   activity,
-  t,
 }: Readonly<{
   activity: ActivityEvent[] | null;
-  t: T;
 }>) {
   if (activity === null) {
     return (
       <p className="card mb-6 p-4 text-sm font-medium text-deal">
-        {t(
-          "We couldn't load your activity just now. This is a problem on our side — nothing is missing from your account.",
-          "अभी आपकी जानकारी लोड नहीं हो पाई। यह हमारी तरफ़ की दिक्कत है — आपके खाते से कुछ भी गायब नहीं हुआ है।",
-        )}
+        {"We couldn't load your activity just now. This is a problem on our side — nothing is missing from your account."}
       </p>
     );
   }
@@ -107,13 +99,10 @@ function ActivityFeed({
           <BellRing className="size-6" />
         </span>
         <p className="text-[15px] font-bold">
-          {t("Nothing yet", "अभी कुछ नहीं")}
+          Nothing yet
         </p>
         <p className="max-w-[34ch] text-[13px] leading-snug text-muted">
-          {t(
-            "Updates about your orders — accepted, packed, on the way — will appear here as they happen.",
-            "आपके ऑर्डर की हर खबर — ऑर्डर लिया गया, पैक हुआ, रास्ते में है — यहाँ दिखेगी।",
-          )}
+          Updates about your orders — accepted, packed, on the way — will appear here as they happen.
         </p>
       </div>
     );
@@ -143,10 +132,10 @@ function ActivityFeed({
               <span className="min-w-0 flex-1">
                 <span className="flex items-baseline justify-between gap-2">
                   <span className="truncate text-[15px] font-semibold">
-                    {look.title(e.restaurantName, t)}
+                    {look.title(e.restaurantName)}
                   </span>
                   <span className="shrink-0 text-[12px] text-muted">
-                    {ago(e.at, t)}
+                    {ago(e.at)}
                   </span>
                 </span>
                 <span className="text-data mt-0.5 block text-[12px] font-semibold text-muted">
@@ -168,7 +157,6 @@ function ActivityFeed({
 
 export default async function NotificationsPage() {
   await requireUser();
-  const t = await getT();
 
   /*
    * A failed read must not render as "you have no notifications" — the same
@@ -181,7 +169,7 @@ export default async function NotificationsPage() {
   }
 
   return (
-    <ProfileSubpage title={t("Notifications", "सूचनाएं")}>
+    <ProfileSubpage title="Notifications">
       {/*
         The bell in the header points here, so this had to become what a bell
         means. It was a settings screen: a permission switch and two rows of
@@ -193,10 +181,10 @@ export default async function NotificationsPage() {
         already keeps. See `notifications-feed.ts` for what that buys and what
         it costs.
       */}
-      <ActivityFeed activity={activity} t={t} />
+      <ActivityFeed activity={activity} />
 
       <h2 className="mb-2 px-1 text-[15px] font-bold text-ink">
-        {t("Settings", "सेटिंग")}
+        Settings
       </h2>
 
       {/* The permission control, above the list it governs. Renders nothing at
@@ -213,25 +201,16 @@ export default async function NotificationsPage() {
           they have it, the page says what is actually true. */}
       <div className="card divide-y divide-line">
         <NotifyRow
-          title={t("Order updates", "ऑर्डर की जानकारी")}
-          description={t(
-            "Status changes, rider on the way, and delivery alerts.",
-            "ऑर्डर की स्थिति, राइडर के निकलने और डिलीवरी की सूचना।",
-          )}
+          title="Order updates"
+          description="Status changes, rider on the way, and delivery alerts."
         />
         <NotifyRow
-          title={t("Account & security", "खाता और सुरक्षा")}
-          description={t(
-            "Sign-in activity and important account notices.",
-            "लॉग इन की जानकारी और खाते से जुड़ी ज़रूरी सूचनाएं।",
-          )}
+          title={"Account & security"}
+          description="Sign-in activity and important account notices."
         />
       </div>
       <p className="mt-4 text-xs text-muted">
-        {t(
-          "These two categories are always sent together — per-category preferences aren't available yet. Turning notifications off in your browser or device settings stops both.",
-          "ये दोनों तरह की सूचनाएं हमेशा साथ आती हैं — अलग-अलग चुनने की सुविधा अभी नहीं है। ब्राउज़र या फ़ोन की सेटिंग में नोटिफ़िकेशन बंद करने से दोनों बंद हो जाएंगी।",
-        )}
+        {"These two categories are always sent together — per-category preferences aren't available yet. Turning notifications off in your browser or device settings stops both."}
       </p>
     </ProfileSubpage>
   );

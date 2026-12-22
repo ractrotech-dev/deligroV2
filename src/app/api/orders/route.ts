@@ -12,8 +12,6 @@ import {
 } from "@/lib/data-access/orders";
 import { recordDomain } from "@/lib/obs/emit";
 import { obsRequestContext } from "@/lib/obs/request";
-import { getLang } from "@/lib/i18n/server";
-import { translator } from "@/lib/i18n/lang";
 import { FeatureDisabledError } from "@/lib/features/flags.server";
 import { featureDef } from "@/lib/features/catalog";
 
@@ -148,12 +146,9 @@ export async function POST(request: Request) {
   // that announces it. The webhook cannot carry this header, so it rejoins the
   // trace through `payments.provider_order_id`.
   const obs = { ...(await obsRequestContext()), actorId: user.id };
-  // The customer's language, for the refusal sentences returned below.
-  const lang = await getLang();
-  const t = translator(lang);
 
   try {
-    const order = await createOrder(body, lang);
+    const order = await createOrder(body);
     // The series `volume_drop` alerts on. Its absence is the signal — an
     // ordering platform that stops creating orders produces no errors at all,
     // which is why "nothing is wrong" and "nothing is happening" have to be
@@ -168,7 +163,7 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({ order }, { status: 201 });
   } catch (err) {
-    return orderFailure(err, { obs, t, body });
+    return orderFailure(err, { obs, body });
   }
 }
 
@@ -180,11 +175,9 @@ function orderFailure(
   err: unknown,
   {
     obs,
-    t,
     body,
   }: {
     obs: Awaited<ReturnType<typeof obsRequestContext>> & { actorId: string };
-    t: ReturnType<typeof translator>;
     body: CreateOrderInput;
   },
 ): NextResponse {
@@ -263,10 +256,7 @@ function orderFailure(
     return NextResponse.json(
       {
         error: "account_restricted",
-        message: t(
-          "Your account can't place orders right now. Contact Deligro support for help.",
-          "आपका अकाउंट अभी ऑर्डर नहीं कर सकता। मदद के लिए Deligro सहायता से संपर्क करें।",
-        ),
+        message: "Your account can't place orders right now. Contact Deligro support for help.",
       },
       { status: 403 },
     );
@@ -285,10 +275,7 @@ function orderFailure(
     return NextResponse.json(
       {
         error: "not_a_customer",
-        message: t(
-          "This account can't place orders. Sign in with your customer account and try again.",
-          "इस अकाउंट से ऑर्डर नहीं हो सकता। अपने ग्राहक अकाउंट से लॉगिन करके फिर कोशिश करें।",
-        ),
+        message: "This account can't place orders. Sign in with your customer account and try again.",
       },
       { status: 403 },
     );

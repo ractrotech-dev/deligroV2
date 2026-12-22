@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { ProfileSubpage } from "@/components/profile/profile-subpage";
 import { requireUser } from "@/lib/auth";
-import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -54,10 +53,9 @@ const orgJsonLd = {
 
 export default async function AboutPage() {
   await requireUser();
-  const t = await getT();
 
   return (
-    <ProfileSubpage title={t("About Deligro", "Deligro के बारे में")}>
+    <ProfileSubpage title="About Deligro">
       <script
         type="application/ld+json"
         // JSON-LD is trusted, static content built above — safe to inline.
@@ -66,40 +64,31 @@ export default async function AboutPage() {
       <div className="card space-y-4 p-5">
         <p className="text-[15px] leading-relaxed">
           <span className="font-semibold text-ink">Deligro Delivery</span>
-          {t(
-            " is a local food and grocery delivery platform developed by ",
-            " खाने और किराने की लोकल डिलीवरी सेवा है, जिसे ",
-          )}
+          {" is a local food and grocery delivery platform developed by "}
           <span className="font-semibold text-ink">
             Phoxera Solutions Private Limited
           </span>
-          {t(
-            ". Operating in Bemetara only, Deligro connects you with nearby restaurants and grocery stores for fast, reliable doorstep delivery.",
-            " ने बनाया है। Deligro सिर्फ़ बेमेतरा में चलता है और आपको पास के रेस्टोरेंट और किराना दुकानों से जोड़ता है, ताकि सामान जल्दी और भरोसे से आपके दरवाज़े तक पहुंचे।",
-          )}
+          . Operating in Bemetara only, Deligro connects you with nearby restaurants and grocery stores for fast, reliable doorstep delivery.
         </p>
         <p className="text-[15px] leading-relaxed text-muted">
-          {t(
-            "From hot, freshly cooked meals to everyday grocery essentials, order online and track every delivery from store to your door — warm, fresh, and on time across Bemetara.",
-            "गरम, ताज़े खाने से लेकर रोज़ के किराने के सामान तक — ऑनलाइन ऑर्डर करें और दुकान से आपके घर तक हर डिलीवरी को देखते रहें। पूरे बेमेतरा में गरम, ताज़ा और समय पर।",
-          )}
+          From hot, freshly cooked meals to everyday grocery essentials, order online and track every delivery from store to your door — warm, fresh, and on time across Bemetara.
         </p>
         <div className="space-y-2 text-sm text-muted">
           <p>
             <span className="font-semibold text-ink">
-              {t("Version", "वर्ज़न")}
+              Version
             </span>{" "}
             2.6.0
           </p>
           <p>
             <span className="font-semibold text-ink">
-              {t("Service area", "सेवा क्षेत्र")}
+              Service area
             </span>{" "}
-            {t("Bemetara", "बेमेतरा")}
+            {"Bemetara"}
           </p>
           <p>
             <span className="font-semibold text-ink">
-              {t("Developed by", "बनाने वाली कंपनी")}
+              Developed by
             </span>{" "}
             Phoxera Solutions Private Limited
           </p>
@@ -107,13 +96,13 @@ export default async function AboutPage() {
       </div>
       <div className="mt-4 card divide-y divide-line text-sm">
         <a href="/profile/help" className="press block px-4 py-3.5 font-medium">
-          {t("Help & support", "मदद और सहायता")}
+          {"Help & support"}
         </a>
         <a
           href="mailto:support@deligro.app"
           className="press block px-4 py-3.5 font-medium"
         >
-          {t("Contact us", "हमसे संपर्क करें")}
+          Contact us
         </a>
       </div>
     </ProfileSubpage>

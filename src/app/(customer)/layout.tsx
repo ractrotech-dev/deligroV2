@@ -10,8 +10,6 @@ import { SplashScreen } from "@/components/shared/splash-screen";
 import { OneSignalInit } from "@/components/notifications/onesignal-init";
 import { ChargesConfigProvider } from "@/components/providers/charges-config-provider";
 import { DeliveryAreaProvider } from "@/components/providers/delivery-area-provider";
-import { LangProvider } from "@/components/providers/lang-provider";
-import { getLang } from "@/lib/i18n/server";
 import { getProfile } from "@/lib/auth";
 import { getSettings } from "@/lib/settings";
 import { pickRole } from "@/lib/features/catalog";
@@ -76,11 +74,10 @@ export default async function CustomerLayout({
   // needs neither, never throws, and waiting cost the shell a round trip whenever
   // its 15-second hold had lapsed.
   const flagsRead = getFeatures("customer", null);
-  const [settings, lang] = await Promise.all([getSettings(), getLang()]);
+  const settings = await getSettings();
   const everyone = pickRole("customer", await flagsRead);
 
   return (
-    <LangProvider initial={lang}>
       <CustomerFeaturesProvider everyone={everyone}>
       <ChargesConfigProvider
         config={{
@@ -117,6 +114,5 @@ export default async function CustomerLayout({
         </DeliveryAreaProvider>
       </ChargesConfigProvider>
       </CustomerFeaturesProvider>
-    </LangProvider>
   );
 }

@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
-import { useT } from "@/components/providers/lang-provider";
 
 export function PageHeader({
   title,
@@ -19,7 +18,6 @@ export function PageHeader({
   className?: string;
 }>) {
   const router = useRouter();
-  const t = useT();
   return (
     <header
       className={cn(
@@ -34,7 +32,7 @@ export function PageHeader({
     >
       <button
         onClick={() => router.back()}
-        aria-label={t("Go back", "वापस जाएं")}
+        aria-label="Go back"
         className="grid size-11 shrink-0 place-items-center rounded-full border border-line bg-surface text-ink"
       >
         <ChevronLeft className="size-5" />

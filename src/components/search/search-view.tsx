@@ -42,8 +42,6 @@ import { RestaurantCard } from "@/components/shared/restaurant-card";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils/cn";
-import { categoryLabel } from "@/lib/taxonomy";
-import { useLang, useT } from "@/components/providers/lang-provider";
 
 type Tab = "dishes" | "shops";
 
@@ -86,7 +84,6 @@ export function SearchView({
    */
   rotationSeed?: string;
 }>) {
-  const { lang, t } = useLang();
   const [query, setQuery] = useState(initialQuery ?? "");
   const [tab, setTab] = useState<Tab>("dishes");
   const [sort, setSort] = useState<DishSort>("relevance");
@@ -184,7 +181,7 @@ export function SearchView({
 
   const activeCategory = FOOD_CATEGORIES.find((c) => c.id === category) ?? null;
   const activeCategoryLabel = activeCategory
-    ? categoryLabel(lang, activeCategory)
+    ? activeCategory.label
     : null;
   // A chip nothing on any menu actually matches is being answered by the shops'
   // cuisine tags instead. Say so — otherwise "Rolls" quietly lists milkshakes.
@@ -253,7 +250,7 @@ export function SearchView({
                 href={`/restaurant/${shop.restaurant.slug}`}
                 className="press mt-1.5 block truncate px-0.5 text-[12px] font-medium text-muted"
               >
-                {t("Serves", "मिलता है:")}{" "}
+                {"Serves"}{" "}
                 <span className="font-semibold text-ink">
                   {shop.dishes
                     .slice(0, 3)
@@ -261,10 +258,7 @@ export function SearchView({
                     .join(", ")}
                 </span>
                 {shop.dishes.length > 3
-                  ? t(
-                      ` +${shop.dishes.length - 3} more`,
-                      ` +${shop.dishes.length - 3} और`,
-                    )
+                  ? ` +${shop.dishes.length - 3} more`
                   : ""}
               </Link>
             ) : null}
@@ -291,19 +285,13 @@ export function SearchView({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={t(
-              "Search for a dish, cuisine or restaurant",
-              "खाना या रेस्टोरेंट खोजें",
-            )}
-            aria-label={t(
-              "Search for a dish, cuisine or restaurant",
-              "खाना या रेस्टोरेंट खोजें",
-            )}
+            placeholder="Search for a dish, cuisine or restaurant"
+            aria-label="Search for a dish, cuisine or restaurant"
           />
           {query ? (
             <button
               onClick={() => setQuery("")}
-              aria-label={t("Clear", "मिटाएं")}
+              aria-label="Clear"
               className="press tap-target grid size-6 shrink-0 place-items-center rounded-full bg-surface text-muted"
             >
               <X className="size-4" />
@@ -342,7 +330,7 @@ export function SearchView({
             icon={<UtensilsCrossed className="size-4" />}
             count={dishes.length}
           >
-            {t("Dishes", "व्यंजन")}
+            Dishes
           </TabBtn>
           <TabBtn
             on={tab === "shops"}
@@ -350,7 +338,7 @@ export function SearchView({
             icon={<Store className="size-4" />}
             count={shops.length}
           >
-            {t("Restaurants", "रेस्टोरेंट")}
+            Restaurants
           </TabBtn>
         </div>
       </div>
@@ -360,10 +348,7 @@ export function SearchView({
           <div className="mb-3 flex items-start gap-2.5 rounded-2xl border border-deal/30 bg-deal-soft px-3 py-2.5 text-sm font-medium text-deal">
             <TriangleAlert className="mt-0.5 size-4 shrink-0" />
             <span>
-              {t(
-                "We couldn't load the catalog just now. This is a problem on our side — try again in a moment.",
-                "अभी सूची नहीं खुल पाई। गड़बड़ी हमारी तरफ़ से है — थोड़ी देर बाद फिर कोशिश करें।",
-              )}
+              {"We couldn't load the catalog just now. This is a problem on our side — try again in a moment."}
             </span>
           </div>
         ) : null}
@@ -376,14 +361,14 @@ export function SearchView({
           <div>
             <div className="flex items-baseline justify-between gap-3">
               <p className="text-[15px] font-bold text-ink">
-                {t("Recent", "हाल की खोज")}
+                Recent
               </p>
               <button
                 type="button"
                 onClick={clearHistory}
                 className="press text-[13px] font-bold text-muted underline"
               >
-                {t("Clear", "मिटाएं")}
+                Clear
               </button>
             </div>
             <ul className="mt-1 divide-y divide-line">
@@ -402,7 +387,7 @@ export function SearchView({
                   <button
                     type="button"
                     onClick={() => removeSearch(term)}
-                    aria-label={t(`Forget ${term}`, `${term} हटाएं`)}
+                    aria-label={`Forget ${term}`}
                     className="press tap-target grid size-8 shrink-0 place-items-center rounded-full text-muted"
                   >
                     <X className="size-4" />
@@ -447,7 +432,7 @@ export function SearchView({
           <div className="no-scrollbar -mx-4 mt-2 flex items-center gap-2 overflow-x-auto px-4">
             {[...chips].map((id) => (
               <Token key={id} onRemove={() => toggleChip(id)}>
-                {filterLabel(id, lang)}
+                {filterLabel(id)}
               </Token>
             ))}
             {activeCategoryLabel ? (
@@ -460,7 +445,7 @@ export function SearchView({
               onClick={clearFilters}
               className="press shrink-0 whitespace-nowrap px-1 text-[13px] font-bold text-muted underline"
             >
-              {t("Clear all", "सब हटाएं")}
+              Clear all
             </button>
           </div>
         ) : null}
@@ -514,28 +499,18 @@ function ResultCount({
   dishCount,
   shopCount,
 }: Readonly<{ tab: Tab; dishCount: number; shopCount: number }>) {
-  const t = useT();
   const restaurantsWord = shopCount === 1 ? "restaurant" : "restaurants";
   return (
     <p className="mt-4 text-sm font-medium text-muted">
       {tab === "dishes" ? (
         <>
-          {t(
-            `${dishCount.toLocaleString("en-IN")} ${dishCount === 1 ? "dish" : "dishes"}`,
-            `${dishCount.toLocaleString("en-IN")} व्यंजन`,
-          )}
+          {`${dishCount.toLocaleString("en-IN")} ${dishCount === 1 ? "dish" : "dishes"}`}
           {dishCount > DISH_LIMIT
-            ? t(
-                ` · showing top ${DISH_LIMIT}`,
-                ` · ऊपर के ${DISH_LIMIT} दिख रहे हैं`,
-              )
+            ? ` · showing top ${DISH_LIMIT}`
             : ""}
         </>
       ) : (
-        t(
-          `${shopCount} ${restaurantsWord}`,
-          `${shopCount} रेस्टोरेंट`,
-        )
+        `${shopCount} ${restaurantsWord}`
       )}
     </p>
   );
@@ -546,11 +521,10 @@ function SearchSuggestions({
   afterHistory,
   onPick,
 }: Readonly<{ afterHistory: boolean; onPick: (term: string) => void }>) {
-  const t = useT();
   return (
     <div className={afterHistory ? "mt-4" : ""}>
       <p className="text-[15px] font-bold text-ink">
-        {t("Try searching", "यह खोजें")}
+        Try searching
       </p>
       <div className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1">
         {SUGGESTIONS.map((term) => (
@@ -581,7 +555,6 @@ function FilterSortBar({
   sort: DishSort;
   onOpen: (sheet: "filters" | "sort") => void;
 }>) {
-  const { lang, t } = useLang();
   return (
     <div className={cn("flex items-center gap-2", spaced && "mt-5")}>
       <button
@@ -596,7 +569,7 @@ function FilterSortBar({
         )}
       >
         <SlidersHorizontal className="size-4" />
-        {t("Filters", "फ़िल्टर")}
+        {"Filters"}
         {activeCount ? (
           <span className="grid size-5 place-items-center rounded-full bg-bg text-[11px] text-ink">
             {activeCount}
@@ -611,7 +584,7 @@ function FilterSortBar({
         className="press flex min-w-0 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 py-2 text-[13px] font-bold text-ink"
       >
         <ArrowUpDown className="size-4 shrink-0" />
-        <span className="truncate">{sortLabel(sort, lang)}</span>
+        <span className="truncate">{sortLabel(sort)}</span>
         <ChevronDown className="size-4 shrink-0 text-muted" />
       </button>
     </div>
@@ -638,28 +611,24 @@ function ResultNotes({
   correction: string | null;
   partial: boolean;
 }>) {
-  const t = useT();
   return (
     <>
       {!typed && tab === "dishes" && shownCount ? (
         <h2 className="mt-4 text-[17px] font-extrabold tracking-tight">
           {activeCategoryLabel ??
-            t("Popular dishes near you", "पास के लोकप्रिय व्यंजन")}
+            "Popular dishes near you"}
         </h2>
       ) : null}
 
       {byCuisineOnly && activeCategory && activeCategoryLabel ? (
         <p className="mt-2 text-[13px] font-medium leading-snug text-muted">
-          {t(
-            `No dish near you is listed as ${activeCategory.label.toLowerCase()} yet — showing what these kitchens do serve.`,
-            `पास में अभी कोई व्यंजन "${activeCategoryLabel}" में नहीं है — ये रसोई जो बनाती हैं, वह दिखा रहे हैं।`,
-          )}
+          {`No dish near you is listed as ${activeCategory.label.toLowerCase()} yet — showing what these kitchens do serve.`}
         </p>
       ) : null}
 
       {correction ? (
         <p className="mt-3 text-[13px] font-medium leading-snug text-muted">
-          {t("Showing results for", "इसके नतीजे दिखा रहे हैं:")}{" "}
+          {"Showing results for"}{" "}
           <span className="font-bold text-ink">
             &ldquo;{correction}&rdquo;
           </span>
@@ -668,10 +637,7 @@ function ResultNotes({
 
       {partial ? (
         <p className="mt-3 text-[13px] font-medium leading-snug text-muted">
-          {t(
-            `Nothing is called “${typed}” exactly. These are the closest dishes.`,
-            `ठीक “${typed}” नाम का कुछ नहीं मिला। ये सबसे मिलते-जुलते व्यंजन हैं।`,
-          )}
+          {`Nothing is called “${typed}” exactly. These are the closest dishes.`}
         </p>
       ) : null}
     </>
@@ -749,29 +715,19 @@ function NoResults({
   // "nothing matches" next to a list of chips leaves someone to guess which one
   // to poke. Worth the extra sentence for a first-time smartphone user.
   const blockedByCategory = Boolean(categoryLabel) && elsewhere > 0;
-  const t = useT();
 
   if (blockedByCategory) {
     return (
       <EmptyState
         className="mt-6"
         icon={<Search className="size-7" />}
-        title={t(
-          `No ${categoryLabel} matches “${query}”`,
-          `“${query}” ${categoryLabel} में नहीं मिला`,
-        )}
-        description={t(
-          `But ${elsewhere} other ${
+        title={`No ${categoryLabel} matches “${query}”`}
+        description={`But ${elsewhere} other ${
             elsewhere === 1 ? "dish matches" : "dishes match"
-          } — they're just not ${categoryLabel}.`,
-          `पर ${elsewhere} दूसरे व्यंजन मिले — बस वे ${categoryLabel} में नहीं हैं।`,
-        )}
+          } — they're just not ${categoryLabel}.`}
         action={
           <Button onClick={onDropCategory}>
-            {t(
-              `Show all ${elsewhere} ${elsewhere === 1 ? "result" : "results"}`,
-              `सभी ${elsewhere} नतीजे दिखाएं`,
-            )}
+            {`Show all ${elsewhere} ${elsewhere === 1 ? "result" : "results"}`}
           </Button>
         }
       />
@@ -784,23 +740,17 @@ function NoResults({
       icon={<Search className="size-7" />}
       title={
         query
-          ? t(`Nothing called “${query}” yet`, `“${query}” अभी नहीं मिला`)
-          : t("Nothing matches — yet", "अभी कुछ नहीं मिला")
+          ? `Nothing called “${query}” yet`
+          : "Nothing matches — yet"
       }
       description={
         kind === "dish"
-          ? t(
-              "No kitchen near you is cooking that right now. Try a shorter word, or clear a filter.",
-              "अभी पास में कोई रसोई यह नहीं बना रही। छोटा शब्द लिखकर देखें, या कोई फ़िल्टर हटाएं।",
-            )
-          : t(
-              "No restaurant here fits these filters. Try a wider search or clear a filter.",
-              "इन फ़िल्टर से कोई रेस्टोरेंट नहीं मिला। कुछ और खोजें या कोई फ़िल्टर हटाएं।",
-            )
+          ? "No kitchen near you is cooking that right now. Try a shorter word, or clear a filter."
+          : "No restaurant here fits these filters. Try a wider search or clear a filter."
       }
       action={
         <Button variant="outline" onClick={onClear}>
-          {t("Clear filters", "फ़िल्टर हटाएं")}
+          Clear filters
         </Button>
       }
     />
@@ -855,7 +805,6 @@ function Token({
   children: React.ReactNode;
   onRemove: () => void;
 }>) {
-  const t = useT();
   return (
     /* Written out rather than built on `.bolt-chip`: that class is unlayered
        CSS with a `padding` shorthand, so a Tailwind utility in @layer
@@ -867,10 +816,7 @@ function Token({
       <button
         type="button"
         onClick={onRemove}
-        aria-label={t(
-          `Remove ${String(children)} filter`,
-          `${String(children)} फ़िल्टर हटाएं`,
-        )}
+        aria-label={`Remove ${String(children)} filter`}
         className="press grid size-5 place-items-center rounded-full bg-bg/25"
       >
         <X className="size-3.5" strokeWidth={3} />

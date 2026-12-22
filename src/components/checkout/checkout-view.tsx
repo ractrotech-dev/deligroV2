@@ -47,8 +47,6 @@ import {
   type PaymentAvailability,
   type VendorPaymentRules,
 } from "@/lib/payments/cod-rules";
-import { useLang, useT } from "@/components/providers/lang-provider";
-import type { T } from "@/lib/i18n/lang";
 import type { PaymentMethod } from "@/types";
 
 type CheckoutStatus = "ready" | "processing" | "paying" | "placed";
@@ -72,7 +70,6 @@ export interface CheckoutConfig {
 
 export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
   const router = useRouter();
-  const { lang, t } = useLang();
   const lines = useCart((s) => s.lines);
   const restaurantSlug = useCart((s) => s.restaurantSlug);
   const restaurantName = useCart((s) => s.restaurantName);
@@ -175,10 +172,7 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
   if (coupon && coupon.pricedAt !== subtotal) {
     setCoupon(null);
     setCouponError(
-      t(
-        "Your basket changed — apply the code again.",
-        "आपकी टोकरी बदल गई है — कोड फिर से लगाएं।",
-      ),
+      "Your basket changed — apply the code again.",
     );
   } else if (coupon && coupon.pricedFor !== restaurantSlug) {
     // Switching restaurants empties the basket, so this is nearly always
@@ -187,10 +181,7 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
     // otherwise be shown as applied at a shop that will refuse it.
     setCoupon(null);
     setCouponError(
-      t(
-        "You're ordering from a different restaurant — apply the code again.",
-        "आप दूसरे रेस्टोरेंट से ऑर्डर कर रहे हैं — कोड फिर से लगाएं।",
-      ),
+      "You're ordering from a different restaurant — apply the code again.",
     );
   }
 
@@ -274,12 +265,9 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
   // The same facts as `availability.notice` / `codHint`, in the customer's
   // language. The rules decide; these only word the outcome.
   const codLimit = formatINR(Math.max(0, Math.round(vendorRules.codMaxOrder)));
-  const paymentNotice = paymentNoticeText(availability, codLimit, t);
+  const paymentNotice = paymentNoticeText(availability, codLimit);
   const codHintText = codHint
-    ? t(
-        `Cash on delivery is available up to ${codLimit}.`,
-        `${codLimit} तक कैश ऑन डिलीवरी उपलब्ध है।`,
-      )
+    ? `Cash on delivery is available up to ${codLimit}.`
     : null;
 
   // The selection is a request; this is what it resolves to. Deriving it (rather
@@ -299,7 +287,7 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
     // as invalid input rather than saying why.
     if (!restaurantSlug) {
       setCouponError(
-        t("Add something to your basket first.", "पहले टोकरी में कुछ जोड़ें।"),
+        "Add something to your basket first.",
       );
       return;
     }
@@ -320,7 +308,7 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
-        setCouponError(couponMessage(t, data.error, data.minOrder));
+        setCouponError(couponMessage(data.error, data.minOrder));
         return;
       }
       setCoupon({
@@ -332,10 +320,7 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
       setCouponInput("");
     } catch {
       setCouponError(
-        t(
-          "Couldn't check that code. Try again.",
-          "कोड जांच नहीं पाए। फिर से कोशिश करें।",
-        ),
+        "Couldn't check that code. Try again.",
       );
     } finally {
       setCouponBusy(false);
@@ -379,9 +364,9 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
 
   const detailsSummary = [
     apartment,
-    floor && t(`Floor ${floor}`, `मंज़िल ${floor}`),
+    floor && `Floor ${floor}`,
     buildingName,
-    entryCode && t(`Gate ${entryCode}`, `गेट ${entryCode}`),
+    entryCode && `Gate ${entryCode}`,
     courierInstructions,
   ]
     .map((v) => (typeof v === "string" ? v.trim() : ""))
@@ -547,10 +532,7 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
       setPinSaved(true);
     } catch {
       setError(
-        t(
-          "Could not save pin to your address.",
-          "पिन आपके पते में सेव नहीं हो पाया।",
-        ),
+        "Could not save pin to your address.",
       );
     } finally {
       setPinBusy(false);
@@ -568,23 +550,15 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
     if (ordersClosed) {
       setError(
         config.maintenanceMessage.trim() ||
-          t(
-            "We're not accepting orders right now. Please try again shortly.",
-            "अभी ऑर्डर नहीं लिए जा रहे हैं। कृपया थोड़ी देर बाद कोशिश करें।",
-          ),
+          "We're not accepting orders right now. Please try again shortly.",
       );
       return;
     }
     if (belowMinimum) {
       setError(
-        t(
-          `Add ${formatINR(shortBy)} more to reach the ${formatINR(
+        `Add ${formatINR(shortBy)} more to reach the ${formatINR(
             config.minOrder,
           )} minimum order.`,
-          `कम से कम ${formatINR(config.minOrder)} का ऑर्डर ज़रूरी है — ${formatINR(
-            shortBy,
-          )} का और जोड़ें।`,
-        ),
       );
       return;
     }
@@ -593,24 +567,18 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
       return;
     }
     if (outOfArea && serviceArea) {
-      setError(outOfRangeMessage(serviceArea, lang));
+      setError(outOfRangeMessage(serviceArea));
       return;
     }
     if (addressUnpinned) {
       setError(
-        t(
-          'Put your address on the map first — drop a pin or tap "Use my location".',
-          'पहले अपना पता नक्शे पर लगाएं — पिन लगाएं या "मेरी लोकेशन लें" दबाएं।',
-        ),
+        'Put your address on the map first — drop a pin or tap "Use my location".',
       );
       return;
     }
     if (!selectedAddress) {
       setError(
-        t(
-          "Add a delivery address to continue.",
-          "आगे बढ़ने के लिए डिलीवरी का पता जोड़ें।",
-        ),
+        "Add a delivery address to continue.",
       );
       setAddFormRequested(true);
       return;
@@ -621,10 +589,7 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
     if (isSupabaseConfigured) {
       if (!restaurantSlug) {
         setError(
-          t(
-            "Missing restaurant — go back and add items again.",
-            "रेस्टोरेंट नहीं मिला — वापस जाकर आइटम फिर से जोड़ें।",
-          ),
+          "Missing restaurant — go back and add items again.",
         );
         setStatus("ready");
         return;
@@ -696,12 +661,9 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
           if (data.error?.startsWith("coupon_")) {
             const reason = data.error.slice("coupon_".length);
             setCoupon(null);
-            setCouponError(couponMessage(t, reason, config.minOrder));
+            setCouponError(couponMessage(reason, config.minOrder));
             setError(
-              t(
-                "Your promo code was refused. Check the total and try again.",
-                "आपका कूपन कोड नहीं लगा। कुल रकम देखकर फिर से कोशिश करें।",
-              ),
+              "Your promo code was refused. Check the total and try again.",
             );
             setStatus("ready");
             return;
@@ -717,7 +679,7 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
             setStatus("ready");
             return;
           }
-          setError(placeOrderErrorMessage(t, data.error));
+          setError(placeOrderErrorMessage(data.error));
           setStatus("ready");
           return;
         }
@@ -735,7 +697,6 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
           setStatus("paying");
           // Shared with the order screen's "Pay again" (lib/payments/pay-for-order.ts).
           const paid = await payForOrder(data.order.id, {
-            t,
             payeeName: restaurantName ?? "Deligro",
           }).catch(() => null);
           if (!paid?.ok) {
@@ -744,10 +705,7 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
             // here with the cart invited placing the same order a second time.
             setError(
               paid?.message ??
-                t(
-                  "The payment didn't go through. Your order is saved; tap Pay again on the order to retry.",
-                  "भुगतान नहीं हो पाया। आपका ऑर्डर सेव है; फिर कोशिश करने के लिए ऑर्डर पर ‘फिर से भुगतान करें’ दबाएं।",
-                ),
+                "The payment didn't go through. Your order is saved; tap Pay again on the order to retry.",
             );
             clear();
             router.push(`/orders/${data.order.id}`);
@@ -761,10 +719,7 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
         return;
       } catch {
         setError(
-          t(
-            "Network error — check your connection and try again.",
-            "नेटवर्क की दिक्कत — इंटरनेट देखकर फिर से कोशिश करें।",
-          ),
+          "Network error — check your connection and try again.",
         );
         setStatus("ready");
         return;
@@ -789,20 +744,17 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
     return (
       <>
         <CheckoutHeader
-          title={t("Checkout", "ऑर्डर पूरा करें")}
+          title="Checkout"
           onBack={() => router.back()}
         />
         <EmptyState
           className="mt-10"
           icon={<ShoppingBag className="size-7" />}
-          title={t("Your cart is empty", "आपकी टोकरी खाली है")}
-          description={t(
-            "Add a few dishes and they'll show up here, ready to check out.",
-            "कुछ खाना जोड़ें, वह यहां दिखेगा और आप ऑर्डर कर पाएंगे।",
-          )}
+          title="Your cart is empty"
+          description="Add a few dishes and they'll show up here, ready to check out."
           action={
             <Link href="/">
-              <Button>{t("Browse restaurants", "रेस्टोरेंट देखें")}</Button>
+              <Button>Browse restaurants</Button>
             </Link>
           }
         />
@@ -824,7 +776,7 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
             <span className="block h-3 w-2/3 rounded bg-surface-2" />
           </span>
           <span className="sr-only">
-            {t("Loading your addresses…", "आपके पते लोड हो रहे हैं…")}
+            Loading your addresses…
           </span>
         </div>
       );
@@ -835,14 +787,11 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
           <div className="border-b border-line px-4 py-3">
             <h2 className="text-[15px] font-bold">
               {addresses.length
-                ? t("Add delivery address", "डिलीवरी का पता जोड़ें")
-                : t("Set delivery address", "डिलीवरी का पता डालें")}
+                ? "Add delivery address"
+                : "Set delivery address"}
             </h2>
             <p className="mt-0.5 text-xs text-muted">
-              {t(
-                "Search on the map or enter your full address.",
-                "नक्शे पर खोजें या अपना पूरा पता लिखें।",
-              )}
+              Search on the map or enter your full address.
             </p>
           </div>
           <AddAddressForm
@@ -865,10 +814,7 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
             <div className="flex items-start gap-2.5 border-b border-line bg-green-soft px-4 py-3 text-sm font-medium text-ink">
               <MapPin className="mt-0.5 size-4 shrink-0 text-green" />
               <span>
-                {t(
-                  `Your default address is outside this shop's delivery area, so we picked your saved “${autoPicked}” address. Tap Change below to pick another.`,
-                  `आपका डिफ़ॉल्ट पता इस दुकान के डिलीवरी क्षेत्र से बाहर है, इसलिए आपका सेव पता “${autoPicked}” चुना गया। दूसरा चुनने के लिए नीचे “बदलें” दबाएं।`,
-                )}
+                {`Your default address is outside this shop's delivery area, so we picked your saved “${autoPicked}” address. Tap Change below to pick another.`}
               </span>
             </div>
           ) : null}
@@ -885,15 +831,12 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
             <span className="min-w-0 flex-1">
               <span className="block text-[15px] font-bold">
                 {canAddNote
-                  ? t("Delivery instructions", "डिलीवरी के निर्देश")
-                  : t("Address details", "पते की जानकारी")}
+                  ? "Delivery instructions"
+                  : "Address details"}
               </span>
               <span className="block truncate text-xs text-muted">
                 {detailsSummary ||
-                  t(
-                    "Flat, floor, landmark. Optional.",
-                    "मकान, मंज़िल, पास की पहचान। ज़रूरी नहीं।",
-                  )}
+                  "Flat, floor, landmark. Optional."}
               </span>
             </span>
             <ChevronRight className="size-5 shrink-0 text-muted" />
@@ -910,7 +853,7 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
       return (
         <div className="flex items-start gap-2.5 border-b border-line bg-deal-soft px-4 py-3 text-sm font-medium text-deal">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-          <span>{outOfRangeMessage(serviceArea, lang)}</span>
+          <span>{outOfRangeMessage(serviceArea)}</span>
         </div>
       );
     }
@@ -919,16 +862,13 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
         <div className="flex items-start gap-2.5 border-b border-line bg-deal-soft px-4 py-3 text-sm font-medium text-deal">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" />
           <span>
-            {t(
-              "This address is not on the map yet, so we can't check we deliver there.",
-              "यह पता अभी नक्शे पर नहीं है, इसलिए हम देख नहीं पा रहे कि वहां डिलीवरी होती है या नहीं।",
-            )}{" "}
+            {"This address is not on the map yet, so we can't check we deliver there."}{" "}
             <button
               type="button"
               onClick={() => setShowMap(true)}
               className="press font-bold underline"
             >
-              {t("Set pin", "पिन लगाएं")}
+              Set pin
             </button>
           </span>
         </div>
@@ -944,20 +884,14 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
         <p className="mb-2 flex items-center gap-1.5 text-center text-sm font-medium text-deal">
           <AlertTriangle className="size-4 shrink-0" />
           {config.maintenanceMessage.trim() ||
-            t(
-              "We're not accepting orders right now.",
-              "अभी ऑर्डर नहीं लिए जा रहे हैं।",
-            )}
+            "We're not accepting orders right now."}
         </p>
       );
     }
     if (belowMinimum) {
       return (
         <p className="mb-2 text-center text-sm font-medium text-muted">
-          {t(
-            `Add ${formatINR(shortBy)} more to reach the ${formatINR(config.minOrder)} minimum.`,
-            `कम से कम ${formatINR(config.minOrder)} का ऑर्डर ज़रूरी है — ${formatINR(shortBy)} का और जोड़ें।`,
-          )}
+          {`Add ${formatINR(shortBy)} more to reach the ${formatINR(config.minOrder)} minimum.`}
         </p>
       );
     }
@@ -966,14 +900,8 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
         <p className="mb-2 flex items-center gap-1.5 text-center text-sm font-medium text-deal">
           <AlertTriangle className="size-4 shrink-0" />
           {availability.codRefusal === "over_limit"
-            ? t(
-                `Orders above ${codLimit} can't be placed right now.`,
-                `${codLimit} से ज़्यादा के ऑर्डर अभी नहीं हो सकते।`,
-              )
-            : t(
-                "This shop cannot take payment right now.",
-                "यह दुकान अभी भुगतान नहीं ले पा रही है।",
-              )}
+            ? `Orders above ${codLimit} can't be placed right now.`
+            : "This shop cannot take payment right now."}
         </p>
       );
     }
@@ -981,10 +909,7 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
       return (
         <p className="mb-2 flex items-center justify-center gap-1.5 text-center text-sm font-medium text-deal">
           <AlertTriangle className="size-4 shrink-0" />
-          {t(
-            "We don't deliver to this address.",
-            "इस पते पर हम डिलीवरी नहीं करते।",
-          )}
+          {"We don't deliver to this address."}
         </p>
       );
     }
@@ -992,10 +917,7 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
       return (
         <p className="mb-2 flex items-center justify-center gap-1.5 text-center text-sm font-medium text-deal">
           <AlertTriangle className="size-4 shrink-0" />
-          {t(
-            "Set your address on the map to order.",
-            "ऑर्डर करने के लिए अपना पता नक्शे पर लगाएं।",
-          )}
+          Set your address on the map to order.
         </p>
       );
     }
@@ -1008,7 +930,7 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
       return (
         <span className="mx-auto flex items-center gap-2">
           <Loader2 className="size-5 animate-spin" />{" "}
-          {t("Placing order…", "ऑर्डर हो रहा है…")}
+          {"Placing order…"}
         </span>
       );
     }
@@ -1016,21 +938,21 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
       return (
         <span className="mx-auto flex items-center gap-2">
           <Loader2 className="size-5 animate-spin" />{" "}
-          {t("Waiting for payment…", "भुगतान का इंतज़ार…")}
+          {"Waiting for payment…"}
         </span>
       );
     }
     if (ordersClosed) {
       return (
         <span className="mx-auto">
-          {t("Orders paused", "ऑर्डर अभी बंद हैं")}
+          Orders paused
         </span>
       );
     }
     if (outOfArea) {
       return (
         <span className="mx-auto">
-          {t("Outside delivery area", "डिलीवरी क्षेत्र से बाहर")}
+          Outside delivery area
         </span>
       );
     }
@@ -1038,7 +960,7 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
       return (
         <span className="mx-auto flex items-center gap-2">
           <Loader2 className="size-5 animate-spin" />{" "}
-          {t("Checking delivery area…", "डिलीवरी क्षेत्र जांच रहे हैं…")}
+          {"Checking delivery area…"}
         </span>
       );
     }
@@ -1046,8 +968,8 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
       <>
         <span>
           {payOnline
-            ? t("Pay & place order", "भुगतान करें और ऑर्डर करें")
-            : t("Place order", "ऑर्डर करें")}
+            ? "Pay & place order"
+            : "Place order"}
         </span>
         <span>{formatINR(payOnline ? payTotal : cashToPay)}</span>
       </>
@@ -1057,7 +979,7 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
   return (
     <div className="relative flex min-h-full flex-1 flex-col">
       <CheckoutHeader
-        title={restaurantName ?? t("Checkout", "ऑर्डर पूरा करें")}
+        title={restaurantName ?? "Checkout"}
         onBack={() => router.back()}
         onClear={clearCart}
       />
@@ -1067,9 +989,9 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
 
         <section className="card overflow-hidden">
           <div className="border-b border-line px-4 py-3">
-            <h2 className="text-[15px] font-bold">{t("Payment", "भुगतान")}</h2>
+            <h2 className="text-[15px] font-bold">Payment</h2>
             <p className="mt-0.5 text-xs text-muted">
-              {paymentMethodsText(availability, t)}
+              {paymentMethodsText(availability)}
             </p>
           </div>
           <div className="space-y-2 p-4">
@@ -1085,33 +1007,27 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
             {availability.codRefusal === "over_limit" ? null : (
               <PaymentOption
                 icon={<Banknote className="size-5" />}
-                label={t("Cash on delivery", "डिलीवरी पर नकद")}
+                label="Cash on delivery"
                 desc={
                   pointsUsed > 0 && cashToPay === 0
-                    ? t("Your points cover this order.", "आपके पॉइंट से पूरा ऑर्डर हो गया।")
+                    ? "Your points cover this order."
                     : codHintText ??
-                      t(
-                        "Pay the courier when your order arrives.",
-                        "ऑर्डर आने पर डिलीवरी वाले को भुगतान करें।",
-                      )
+                      "Pay the courier when your order arrives."
                 }
                 selected={availability.cod && !payOnline}
                 // Genuinely disabled, not merely styled that way.
                 disabled={!availability.cod}
-                badge={codBadgeText(availability, t)}
+                badge={codBadgeText(availability)}
                 onSelect={() => setPaymentMethod("cod")}
               />
             )}
             <PaymentOption
               icon={<CreditCard className="size-5" />}
-              label={t("Pay online", "ऑनलाइन भुगतान")}
-              desc={t(
-                "UPI, cards, netbanking and wallets.",
-                "UPI, कार्ड, नेटबैंकिंग और वॉलेट।",
-              )}
+              label="Pay online"
+              desc="UPI, cards, netbanking and wallets."
               selected={payOnline}
               disabled={!availability.online}
-              badge={onlineBadgeText(availability, config.onlinePayments, t)}
+              badge={onlineBadgeText(availability, config.onlinePayments)}
               onSelect={() => setPaymentMethod("online")}
             />
           </div>
@@ -1125,7 +1041,6 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
             amount={walletAmount}
             cashDue={cashToPay}
             online={payOnline}
-            t={t}
             onUse={(on) => {
               setUseWallet(on);
               // Starts at the most they can use; they can type less.
@@ -1143,13 +1058,10 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
             </div>
             <div className="min-w-0 flex-1 pt-1">
               <h2 className="text-[17px] font-extrabold tracking-tight">
-                {t("Tip the courier?", "डिलीवरी वाले को टिप दें?")}
+                Tip the courier?
               </h2>
               <p className="mt-1 text-sm leading-snug text-muted">
-                {t(
-                  "The courier will get 100% of your tip. You can cancel the tip later.",
-                  "पूरी टिप डिलीवरी वाले को मिलेगी। आप बाद में टिप रद्द कर सकते हैं।",
-                )}
+                The courier will get 100% of your tip. You can cancel the tip later.
               </p>
             </div>
           </div>
@@ -1164,7 +1076,7 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
                   tip === amount && "bolt-chip-on",
                 )}
               >
-                {amount === 0 ? t("No tip", "कोई टिप नहीं") : formatINR(amount)}
+                {amount === 0 ? "No tip" : formatINR(amount)}
               </button>
             ))}
           </div>
@@ -1174,7 +1086,7 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
         <section className="card p-4">
           {canUseCode ? (
           <h2 className="text-[15px] font-bold">
-            {t("Have a code?", "कूपन कोड है?")}
+            Have a code?
           </h2>
           ) : null}
           {!canUseCode ? null : coupon ? (
@@ -1184,10 +1096,7 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
                   {coupon.code}
                 </p>
                 <p className="text-xs text-muted">
-                  {t(
-                    `${formatINR(coupon.discount)} off your food`,
-                    `खाने पर ${formatINR(coupon.discount)} की छूट`,
-                  )}
+                  {`${formatINR(coupon.discount)} off your food`}
                 </p>
               </div>
               <button
@@ -1198,7 +1107,7 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
                 }}
                 className="press shrink-0 text-sm font-semibold text-muted hover:text-ink"
               >
-                {t("Remove", "हटाएं")}
+                Remove
               </button>
             </div>
           ) : (
@@ -1212,11 +1121,11 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
                     void applyCoupon();
                   }
                 }}
-                placeholder={t("Promo code", "कूपन कोड")}
+                placeholder="Promo code"
                 autoCapitalize="characters"
                 autoComplete="off"
                 spellCheck={false}
-                aria-label={t("Promo code", "कूपन कोड")}
+                aria-label="Promo code"
                 className="text-data min-w-0 flex-1 rounded-xl bg-surface-2 px-3.5 py-3 text-[15px] uppercase tracking-wide text-ink outline-none focus:ring-2 focus:ring-accent/30"
               />
               <Button
@@ -1228,7 +1137,7 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
                 {couponBusy ? (
                   <Loader2 className="size-4 animate-spin" />
                 ) : null}
-                {t("Apply", "लगाएं")}
+                {"Apply"}
               </Button>
             </div>
           )}
@@ -1241,37 +1150,37 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
               indistinguishable from one that silently didn't. */}
           <div className="mt-4 space-y-1 border-t border-line pt-3 text-sm">
             <BillRow
-              label={t("Item total", "आइटम का कुल")}
+              label="Item total"
               value={charges.subtotal}
             />
             <BillRow
-              label={t("Delivery", "डिलीवरी")}
+              label="Delivery"
               value={charges.deliveryFee}
               free={charges.deliveryFee === 0}
             />
-            <BillRow label={t("Taxes", "टैक्स")} value={charges.taxes} />
+            <BillRow label="Taxes" value={charges.taxes} />
             {charges.tip > 0 ? (
               <BillRow
-                label={t("Courier tip", "डिलीवरी वाले की टिप")}
+                label="Courier tip"
                 value={charges.tip}
               />
             ) : null}
             {discount > 0 ? (
               <div className="flex justify-between font-medium text-green">
                 <span>
-                  {t("Discount", "छूट")} · {coupon?.code}
+                  {"Discount"} · {coupon?.code}
                 </span>
                 <span className="text-data">−{formatINR(discount)}</span>
               </div>
             ) : null}
             {pointsUsed > 0 ? (
               <div className="flex justify-between font-medium text-green">
-                <span>{t("Paid with points", "पॉइंट से भुगतान")}</span>
+                <span>Paid with points</span>
                 <span className="text-data">−{formatINR(pointsUsed)}</span>
               </div>
             ) : null}
             <div className="flex justify-between pt-1.5 text-[15px] font-bold text-ink">
-              <span>{pointsUsed > 0 ? t("Cash to pay", "नकद देना है") : t("To pay", "कुल भुगतान")}</span>
+              <span>{pointsUsed > 0 ? "Cash to pay" : "To pay"}</span>
               <span className="text-data">{formatINR(payOnline ? payTotal : cashToPay)}</span>
             </div>
           </div>
@@ -1294,7 +1203,7 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
             />
             <div className="min-w-0 flex-1">
               <p className="text-sm font-bold">
-                {t("Delivering to", "डिलीवरी का पता")} {selectedAddress.label}
+                {"Delivering to"} {selectedAddress.label}
               </p>
               <p className="truncate text-xs text-muted">
                 {pinMoved && pinLine ? pinLine : selectedAddress.line}
@@ -1305,7 +1214,7 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
               onClick={() => setShowMap(true)}
               className="press shrink-0 px-2 py-2 text-sm font-bold text-accent-ink"
             >
-              {t("Change", "बदलें")}
+              Change
             </button>
           </div>
         ) : null}
@@ -1386,141 +1295,85 @@ function BillRow({
   value: number;
   free?: boolean;
 }>) {
-  const t = useT();
   return (
     <div className="flex justify-between text-muted">
       <span>{label}</span>
       <span className={cn("text-data", free && "text-green")}>
-        {free ? t("Free", "मुफ़्त") : formatINR(value)}
+        {free ? "Free" : formatINR(value)}
       </span>
     </div>
   );
 }
 
-function couponMessage(t: T, error?: string, minOrder?: number): string {
+function couponMessage(error?: string, minOrder?: number): string {
   switch (error) {
     case "invalid":
-      return t("That code isn't recognised.", "यह कोड सही नहीं है।");
+      return "That code isn't recognised.";
     case "expired":
-      return t("That code has expired.", "इस कोड की तारीख निकल गई है।");
+      return "That code has expired.";
     case "not_started":
-      return t("That offer hasn't started yet.", "यह ऑफ़र अभी शुरू नहीं हुआ है।");
+      return "That offer hasn't started yet.";
     case "min_order":
       return minOrder
-        ? t(
-            `Spend ${formatINR(minOrder)} on food to use this code.`,
-            `यह कोड लगाने के लिए ${formatINR(minOrder)} का खाना लें।`,
-          )
-        : t(
-            "Your basket is below this code's minimum.",
-            "आपकी टोकरी इस कोड की न्यूनतम रकम से कम है।",
-          );
+        ? `Spend ${formatINR(minOrder)} on food to use this code.`
+        : "Your basket is below this code's minimum.";
     case "wrong_restaurant":
-      return t(
-        "That code doesn't work at this restaurant.",
-        "यह कोड इस रेस्टोरेंट पर नहीं चलता।",
-      );
+      return "That code doesn't work at this restaurant.";
     case "wrong_zone":
-      return t(
-        "That code doesn't work in your area.",
-        "यह कोड आपके इलाके में नहीं चलता।",
-      );
+      return "That code doesn't work in your area.";
     case "no_eligible_items":
-      return t(
-        "That code is for other dishes — add one to use it.",
-        "यह कोड दूसरे व्यंजनों के लिए है — उनमें से कोई जोड़ें।",
-      );
+      return "That code is for other dishes — add one to use it.";
     case "already_used":
-      return t(
-        "You've already used this code.",
-        "आप यह कोड पहले ही इस्तेमाल कर चुके हैं।",
-      );
+      return "You've already used this code.";
     case "exhausted":
-      return t(
-        "This code has been fully claimed.",
-        "यह कोड अब खत्म हो चुका है।",
-      );
+      return "This code has been fully claimed.";
     case "already_applied":
-      return t(
-        "A code is already applied to this order.",
-        "इस ऑर्डर पर पहले से एक कोड लगा है।",
-      );
+      return "A code is already applied to this order.";
     case "order_not_open":
-      return t(
-        "This order has moved on — the code can't be added now.",
-        "यह ऑर्डर आगे बढ़ चुका है — अब कोड नहीं लग सकता।",
-      );
+      return "This order has moved on — the code can't be added now.";
     case "empty":
-      return t("Enter a code first.", "पहले कोड लिखें।");
+      return "Enter a code first.";
     default:
-      return t("That code couldn't be applied.", "यह कोड नहीं लग पाया।");
+      return "That code couldn't be applied.";
   }
 }
 
 /** Why the order API refused a basket, for the codes it can send back. */
-function placeOrderErrorMessage(t: T, error?: string): string {
+function placeOrderErrorMessage(error?: string): string {
   switch (error) {
     case "invalid_items":
-      return t(
-        "Something in your cart is no longer available.",
-        "आपकी टोकरी का कोई आइटम अब उपलब्ध नहीं है।",
-      );
+      return "Something in your cart is no longer available.";
     case "tip_unsupported":
-      return t(
-        "Tipping isn't available right now — set the tip to “No tip” to place your order.",
-        "अभी टिप देने की सुविधा नहीं है — ऑर्डर करने के लिए “कोई टिप नहीं” चुनें।",
-      );
+      return "Tipping isn't available right now — set the tip to “No tip” to place your order.";
     case "instructions_too_long":
-      return t(
-        "Your delivery instructions are too long — keep them under 300 characters.",
-        "डिलीवरी के निर्देश बहुत लंबे हैं — 300 अक्षरों से कम रखें।",
-      );
+      return "Your delivery instructions are too long — keep them under 300 characters.";
     case "online_payments_unavailable":
-      return t(
-        "Online payment isn't available yet — switch to Cash on delivery to place your order.",
-        "ऑनलाइन भुगतान अभी उपलब्ध नहीं है — ऑर्डर करने के लिए कैश ऑन डिलीवरी चुनें।",
-      );
+      return "Online payment isn't available yet — switch to Cash on delivery to place your order.";
     default:
-      return t(
-        "Could not place the order. Try again.",
-        "ऑर्डर नहीं हो पाया। फिर से कोशिश करें।",
-      );
+      return "Could not place the order. Try again.";
   }
 }
 
 /** The line under "Payment": which methods this shop takes for this basket. */
-function paymentMethodsText(availability: PaymentAvailability, t: T): string {
+function paymentMethodsText(availability: PaymentAvailability ): string {
   if (availability.cod && availability.online) {
-    return t(
-      "Pay now by UPI or card, or pay the courier on delivery.",
-      "अभी UPI या कार्ड से भुगतान करें, या डिलीवरी पर नकद दें।",
-    );
+    return "Pay now by UPI or card, or pay the courier on delivery.";
   }
   if (availability.online) {
-    return t(
-      "Pay now by UPI, card, netbanking or wallet.",
-      "अभी UPI, कार्ड, नेटबैंकिंग या वॉलेट से भुगतान करें।",
-    );
+    return "Pay now by UPI, card, netbanking or wallet.";
   }
   if (availability.cod) {
-    return t(
-      "Pay the courier in cash when your order arrives.",
-      "ऑर्डर आने पर डिलीवरी वाले को नकद दें।",
-    );
+    return "Pay the courier in cash when your order arrives.";
   }
-  return t(
-    "Payment is not available for this order right now.",
-    "इस ऑर्डर के लिए अभी भुगतान की सुविधा नहीं है।",
-  );
+  return "Payment is not available for this order right now.";
 }
 
 /** The badge on the cash option, when cash is refused. */
 function codBadgeText(
   availability: PaymentAvailability,
-  t: T,
 ): string | undefined {
   if (availability.codRefusal === "cod_off") {
-    return t("Not accepted", "नहीं लेते");
+    return "Not accepted";
   }
   return undefined;
 }
@@ -1529,12 +1382,11 @@ function codBadgeText(
 function onlineBadgeText(
   availability: PaymentAvailability,
   onlinePayments: boolean,
-  t: T,
 ): string | undefined {
   if (availability.online) return undefined;
   return onlinePayments
-    ? t("Not accepted", "नहीं लेते")
-    : t("Available soon", "जल्द आ रहा है");
+    ? "Not accepted"
+    : "Available soon";
 }
 
 /**
@@ -1544,33 +1396,20 @@ function onlineBadgeText(
 function paymentNoticeText(
   availability: PaymentAvailability,
   codLimit: string,
-  t: T,
 ): string | null {
   if (!availability.notice) return null;
   // Before the general line below: above the limit with online off, the customer
   // can still order by removing items, so that is what they are told.
   if (availability.codRefusal === "over_limit") {
     return availability.online
-      ? t(
-          `Orders above ${codLimit} must be paid online.`,
-          `${codLimit} से ज़्यादा के ऑर्डर का भुगतान ऑनलाइन करना होगा।`,
-        )
-      : t(
-          `Orders above ${codLimit} can't be placed right now. Remove a few items to order.`,
-          `${codLimit} से ज़्यादा के ऑर्डर अभी नहीं हो सकते। ऑर्डर करने के लिए कुछ आइटम हटाएं।`,
-        );
+      ? `Orders above ${codLimit} must be paid online.`
+      : `Orders above ${codLimit} can't be placed right now. Remove a few items to order.`;
   }
   if (!availability.cod && !availability.online) {
-    return t(
-      "This shop cannot take payment right now. Please try again a little later.",
-      "यह दुकान अभी भुगतान नहीं ले पा रही है। थोड़ी देर बाद फिर कोशिश करें।",
-    );
+    return "This shop cannot take payment right now. Please try again a little later.";
   }
   if (availability.codRefusal === "cod_off") {
-    return t(
-      "This shop takes online payment only.",
-      "यह दुकान सिर्फ़ ऑनलाइन भुगतान लेती है।",
-    );
+    return "This shop takes online payment only.";
   }
   return availability.notice;
 }
@@ -1656,12 +1495,11 @@ function CheckoutHeader({
   onBack: () => void;
   onClear?: () => void;
 }>) {
-  const t = useT();
   return (
     <header className="app-header sticky top-0 z-20 flex items-center gap-3 px-4 py-3">
       <button
         onClick={onBack}
-        aria-label={t("Go back", "वापस जाएं")}
+        aria-label="Go back"
         className="press tap-target grid size-10 shrink-0 place-items-center rounded-full border border-line bg-surface text-ink"
       >
         <ChevronLeft className="size-5" />
@@ -1672,7 +1510,7 @@ function CheckoutHeader({
       {onClear ? (
         <button
           onClick={onClear}
-          aria-label={t("Clear cart", "टोकरी खाली करें")}
+          aria-label="Clear cart"
           className="press tap-target grid size-10 shrink-0 place-items-center rounded-full border border-line bg-surface text-ink"
         >
           <Trash2 className="size-[18px]" />
@@ -1713,7 +1551,6 @@ function DetailsSheet({
   courierInstructions: string;
   setCourierInstructions: (v: string) => void;
 }>) {
-  const t = useT();
   const canAddNote = useFeature("customer.delivery_notes");
   const canSaveAddresses = useFeature("customer.saved_addresses");
   useEffect(() => {
@@ -1731,25 +1568,25 @@ function DetailsSheet({
     <div className="fixed inset-0 z-50">
       <button
         type="button"
-        aria-label={t("Close", "बंद करें")}
+        aria-label="Close"
         onClick={onClose}
         className="animate-fade-in absolute inset-0 bg-ink/40"
       />
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={t("Delivery instructions", "डिलीवरी के निर्देश")}
+        aria-label="Delivery instructions"
         className="bolt-sheet animate-sheet-in absolute inset-x-0 bottom-0 max-h-[88%] overflow-hidden"
       >
         <div className="bolt-sheet-handle" />
         <div className="flex items-center justify-between px-5 pb-2 pt-3">
           <h2 className="text-heading">
-            {t("Delivery instructions", "डिलीवरी के निर्देश")}
+            Delivery instructions
           </h2>
           <button
             type="button"
             onClick={onClose}
-            aria-label={t("Close", "बंद करें")}
+            aria-label="Close"
             className="press tap-target grid size-9 place-items-center rounded-full bg-surface-2 text-muted"
           >
             <X className="size-5" />
@@ -1757,41 +1594,32 @@ function DetailsSheet({
         </div>
         <div className="no-scrollbar max-h-[60vh] space-y-3 overflow-y-auto px-5 pb-3">
           <CheckoutField
-            placeholder={t(
-              "Apartment, flat or suite number",
-              "मकान / फ्लैट नंबर",
-            )}
+            placeholder="Apartment, flat or suite number"
             value={apartment}
             onChange={setApartment}
           />
           <div className="grid grid-cols-2 gap-3">
             <CheckoutField
-              placeholder={t("Entry code", "गेट कोड")}
+              placeholder="Entry code"
               value={entryCode}
               onChange={setEntryCode}
             />
             <CheckoutField
-              placeholder={t("Floor", "मंज़िल")}
+              placeholder="Floor"
               value={floor}
               onChange={setFloor}
             />
           </div>
           <CheckoutField
-            label={t("Building name", "बिल्डिंग का नाम")}
-            placeholder={t("Building name", "बिल्डिंग का नाम")}
+            label="Building name"
+            placeholder="Building name"
             value={buildingName}
             onChange={setBuildingName}
           />
           {canAddNote ? (
           <CheckoutField
-            label={t(
-              "Instructions for the courier",
-              "डिलीवरी वाले के लिए निर्देश",
-            )}
-            placeholder={t(
-              "Instructions for the courier",
-              "डिलीवरी वाले के लिए निर्देश",
-            )}
+            label="Instructions for the courier"
+            placeholder="Instructions for the courier"
             value={courierInstructions}
             onChange={setCourierInstructions}
             maxLength={MAX_INSTRUCTIONS_LENGTH}
@@ -1802,7 +1630,7 @@ function DetailsSheet({
             href="/profile/addresses"
             className="block pt-1 text-center text-sm font-semibold text-accent-ink"
           >
-            {t("Manage saved addresses", "सेव पते बदलें")}
+            Manage saved addresses
           </Link>
           ) : null}
         </div>
@@ -1812,7 +1640,7 @@ function DetailsSheet({
             onClick={onClose}
             className="press flex h-12 w-full items-center justify-center rounded-full bg-accent text-[16px] font-bold text-[var(--on-accent)] shadow-[var(--glow-accent)]"
           >
-            {t("Done", "हो गया")}
+            Done
           </button>
         </div>
       </div>

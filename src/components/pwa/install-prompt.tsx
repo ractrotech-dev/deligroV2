@@ -2,7 +2,6 @@
 
 import { useEffect, useRef } from "react";
 import { Share, X } from "lucide-react";
-import type { T } from "@/lib/i18n/lang";
 
 /**
  * The install suggestion.
@@ -16,14 +15,12 @@ export function InstallPrompt({
   manual,
   onInstall,
   onDismiss,
-  t,
 }: Readonly<{
   /** iOS: no programmatic prompt exists, so describe the Share-sheet route. */
   manual: boolean;
   onInstall: () => void;
   onDismiss: () => void;
   /** From PwaProvider, which sits above the customer app's LangProvider. */
-  t: T;
 }>) {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -75,43 +72,37 @@ export function InstallPrompt({
     <div
       ref={ref}
       role="dialog"
-      aria-label={t("Install Deligro", "Deligro इंस्टॉल करें")}
+      aria-label="Install Deligro"
       className="install-card pointer-events-auto fixed inset-x-3 z-[88] mx-auto max-w-sm rounded-xl border border-line bg-surface px-3.5 py-3 shadow-[var(--shadow-lg)]"
     >
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-[13px] font-semibold text-ink">
-            {t("Install Deligro", "Deligro इंस्टॉल करें")}
+            Install Deligro
           </p>
           {manual ? (
             <p className="mt-0.5 text-xs leading-snug text-muted">
-              {t("Tap", "")}{" "}
+              {"Tap"}{" "}
               <Share
                 className="inline-block size-3.5 -translate-y-px"
-                aria-label={t("the Share button", "शेयर बटन")}
+                aria-label="the Share button"
               />{" "}
-              {t("then", "दबाएं, फिर")}{" "}
+              {"then"}{" "}
               <strong className="font-semibold">
-                {t("Add to Home Screen", "होम स्क्रीन में जोड़ें")}
+                Add to Home Screen
               </strong>{" "}
-              {t(
-                "to open Deligro like an app.",
-                "चुनें — Deligro ऐप की तरह खुलेगा।",
-              )}
+              {"to open Deligro like an app."}
             </p>
           ) : (
             <p className="mt-0.5 text-xs leading-snug text-muted">
-              {t(
-                "Add it to your home screen — opens faster, and works even on a weak connection.",
-                "इसे होम स्क्रीन पर जोड़ें — जल्दी खुलेगा और कमज़ोर इंटरनेट पर भी चलेगा।",
-              )}
+              Add it to your home screen — opens faster, and works even on a weak connection.
             </p>
           )}
         </div>
         <button
           type="button"
           onClick={onDismiss}
-          aria-label={t("Dismiss", "हटाएं")}
+          aria-label="Dismiss"
           className="press -m-1 rounded-lg p-1 text-muted"
         >
           <X className="size-4" aria-hidden="true" />
@@ -124,7 +115,7 @@ export function InstallPrompt({
           onClick={onInstall}
           className="press mt-2.5 inline-flex rounded-lg bg-ink px-3 py-1.5 text-xs font-semibold text-[color:var(--surface)]"
         >
-          {t("Install", "इंस्टॉल करें")}
+          Install
         </button>
       )}
     </div>

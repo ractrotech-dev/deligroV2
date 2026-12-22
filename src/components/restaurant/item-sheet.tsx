@@ -8,7 +8,6 @@ import { useItemSheet } from "@/stores/item-sheet-store";
 import { PhotoTile } from "@/components/shared/photo-tile";
 import { VegMark } from "@/components/shared/veg-mark";
 import { ItemPrice } from "@/components/shared/item-price";
-import { useT } from "@/components/providers/lang-provider";
 import { formatINR } from "@/lib/utils/format";
 import {
   choicePrice,
@@ -38,7 +37,6 @@ function ItemSheetInner() {
   const item = useItemSheet((s) => s.item)!;
   const restaurant = useItemSheet((s) => s.restaurant)!;
   const onClose = useItemSheet((s) => s.close);
-  const t = useT();
 
   const request = useCartSwitch((s) => s.request);
   const lines = useCart((s) => s.lines);
@@ -67,10 +65,10 @@ function ItemSheetInner() {
   const canAdd = restaurant.open && !item.soldOut && offered && !problem && !overStock;
 
   let commitLabel: string;
-  if (!restaurant.open) commitLabel = t("Closed", "बंद");
-  else if (item.soldOut) commitLabel = t("Sold out", "ख़त्म हो गया");
-  else if (!offered) commitLabel = t("Not available now", "अभी उपलब्ध नहीं");
-  else commitLabel = t("Add", "जोड़ें");
+  if (!restaurant.open) commitLabel = "Closed";
+  else if (item.soldOut) commitLabel = "Sold out";
+  else if (!offered) commitLabel = "Not available now";
+  else commitLabel = "Add";
 
   const commit = () => {
     // Adds at the chosen quantity, or asks first when this would replace a
@@ -96,7 +94,7 @@ function ItemSheetInner() {
   return (
     <div className="absolute inset-0 z-50">
       <button
-        aria-label={t("Close", "बंद करें")}
+        aria-label="Close"
         onClick={onClose}
         className="animate-fade-in absolute inset-0 bg-ink/40"
       />
@@ -121,7 +119,7 @@ function ItemSheetInner() {
             />
             <button
               onClick={onClose}
-              aria-label={t("Close", "बंद करें")}
+              aria-label="Close"
               className="press tap-target absolute right-4 top-4 grid size-9 place-items-center rounded-full bg-surface text-ink shadow-[var(--shadow-md)]"
             >
               <X className="size-5" />
@@ -131,7 +129,7 @@ function ItemSheetInner() {
           <div className="px-5 pb-5 pt-4">
             {item.bestseller || item.popular ? (
               <span className="pill-pop mb-2 inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[12px] font-semibold">
-                {t("Popular", "लोकप्रिय")}
+                Popular
               </span>
             ) : null}
 
@@ -142,7 +140,7 @@ function ItemSheetInner() {
               </h2>
             </div>
             <p className="mt-1 text-[17px] font-extrabold tracking-tight">
-              <ItemPrice item={item} fromLabel={t("from", "से शुरू")} />
+              <ItemPrice item={item} fromLabel="from" />
             </p>
             <p className="mt-3 text-sm leading-relaxed text-muted">
               {item.description}
@@ -160,7 +158,7 @@ function ItemSheetInner() {
           <div className="flex h-12 shrink-0 items-center gap-1 rounded-full border border-line px-1">
             <button
               onClick={() => setQty((q) => Math.max(1, q - 1))}
-              aria-label={t("Remove one", "एक कम करें")}
+              aria-label="Remove one"
               className="tap-target press grid size-11 place-items-center rounded-full text-ink hover:bg-surface-2"
             >
               <Minus className="size-5" strokeWidth={2.5} />
@@ -170,7 +168,7 @@ function ItemSheetInner() {
             </span>
             <button
               onClick={() => setQty((q) => Math.min(item.stockLeft ?? 50, q + 1, 50))}
-              aria-label={t("Add one", "एक और जोड़ें")}
+              aria-label="Add one"
               className="tap-target press grid size-11 place-items-center rounded-full text-ink hover:bg-surface-2"
             >
               <Plus className="size-5" strokeWidth={2.5} />
@@ -199,21 +197,20 @@ function ItemSheetInner() {
 
 /** When the dish is offered, and how many are left, when that matters. */
 function Availability({ item, offered }: Readonly<{ item: MenuItem; offered: boolean }>) {
-  const t = useT();
   const from = clockLabel(item.availableFrom);
   const to = clockLabel(item.availableTo);
   const days = item.availableDays;
   const dayNames = [
-    t("Sun", "रवि"),
-    t("Mon", "सोम"),
-    t("Tue", "मंगल"),
-    t("Wed", "बुध"),
-    t("Thu", "गुरु"),
-    t("Fri", "शुक्र"),
-    t("Sat", "शनि"),
+    "Sun",
+    "Mon",
+    "Tue",
+    "Wed",
+    "Thu",
+    "Fri",
+    "Sat",
   ];
   const notes: string[] = [];
-  if (from && to) notes.push(t(`Available ${from} – ${to}`, `${from} – ${to} उपलब्ध`));
+  if (from && to) notes.push(`Available ${from} – ${to}`);
   if (days && days.length > 0 && days.length < 7) notes.push(days.map((d) => dayNames[d]).join(", "));
   const low = item.stockLeft != null && item.stockLeft > 0 && item.stockLeft <= 5;
   if (notes.length === 0 && !low) return null;
@@ -221,12 +218,12 @@ function Availability({ item, offered }: Readonly<{ item: MenuItem; offered: boo
     <div className="mt-3 flex flex-wrap gap-2 text-[13px] font-semibold">
       {notes.length > 0 ? (
         <span className={`rounded-md px-2 py-1 ${offered ? "bg-surface-2 text-ink" : "pill-deal"}`}>
-          {offered ? notes.join(" · ") : `${t("Not available now", "अभी उपलब्ध नहीं")} · ${notes.join(" · ")}`}
+          {offered ? notes.join(" · ") : `Not available now · ${notes.join(" · ")}`}
         </span>
       ) : null}
       {low ? (
         <span className="pill-deal rounded-md px-2 py-1">
-          {t(`Only ${item.stockLeft} left`, `सिर्फ़ ${item.stockLeft} बचे`)}
+          {`Only ${item.stockLeft} left`}
         </span>
       ) : null}
     </div>
@@ -239,7 +236,6 @@ function OptionsPicker({
   choice,
   onChange,
 }: Readonly<{ item: MenuItem; choice: OptionChoice; onChange: (c: OptionChoice) => void }>) {
-  const t = useT();
   const sizes = item.variants ?? [];
 
   const toggleAddon = (group: MenuAddonGroup, id: string) => {
@@ -253,9 +249,9 @@ function OptionsPicker({
   };
 
   const rule = (g: MenuAddonGroup) => {
-    if (g.minSelect === 0) return t(`Optional · up to ${g.maxSelect}`, `वैकल्पिक · ${g.maxSelect} तक`);
-    if (g.minSelect === g.maxSelect) return t(`Required · pick ${g.minSelect}`, `ज़रूरी · ${g.minSelect} चुनें`);
-    return t(`Required · pick ${g.minSelect}–${g.maxSelect}`, `ज़रूरी · ${g.minSelect}–${g.maxSelect} चुनें`);
+    if (g.minSelect === 0) return `Optional · up to ${g.maxSelect}`;
+    if (g.minSelect === g.maxSelect) return `Required · pick ${g.minSelect}`;
+    return `Required · pick ${g.minSelect}–${g.maxSelect}`;
   };
 
   const row = "flex min-h-12 w-full items-center gap-3 px-5 py-2 text-left disabled:cursor-not-allowed disabled:opacity-45";
@@ -269,8 +265,8 @@ function OptionsPicker({
       {sizes.length > 0 ? (
         <fieldset className="pt-3">
           <legend className="px-5 pb-1">
-            <span className="text-[15px] font-extrabold">{t("Choose a size", "साइज़ चुनें")}</span>
-            <span className="ml-2 text-[12px] font-semibold text-muted">{t("Required", "ज़रूरी")}</span>
+            <span className="text-[15px] font-extrabold">Choose a size</span>
+            <span className="ml-2 text-[12px] font-semibold text-muted">Required</span>
           </legend>
           {sizes.map((v) => {
             const on = choice.variantId === v.id;
@@ -289,7 +285,7 @@ function OptionsPicker({
                 </span>
                 <span className="flex-1 text-[15px]">{v.name}</span>
                 <span className="text-data text-[15px] font-semibold">
-                  {v.available ? formatINR(v.price) : t("Sold out", "ख़त्म")}
+                  {v.available ? formatINR(v.price) : "Sold out"}
                 </span>
               </button>
             );
@@ -325,7 +321,7 @@ function OptionsPicker({
                   </span>
                   <span className="flex-1 text-[15px]">{a.name}</span>
                   <span className="text-data text-[15px] font-semibold text-muted">
-                    {a.available ? (a.price > 0 ? `+${formatINR(a.price)}` : t("Free", "मुफ़्त")) : t("Sold out", "ख़त्म")}
+                    {a.available ? (a.price > 0 ? `+${formatINR(a.price)}` : "Free") : "Sold out"}
                   </span>
                 </button>
               );

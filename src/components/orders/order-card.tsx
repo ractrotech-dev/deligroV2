@@ -23,8 +23,6 @@ import {
 import { PhotoTile } from "@/components/shared/photo-tile";
 import { formatINR } from "@/lib/utils/format";
 import { cn } from "@/lib/utils/cn";
-import { pick, translator, type Lang } from "@/lib/i18n/lang";
-import { useLang } from "@/components/providers/lang-provider";
 
 /**
  * What was in the order, in the space of one line.
@@ -34,20 +32,18 @@ import { useLang } from "@/components/providers/lang-provider";
  * lines. The items were already on the row — fetched, in memory, and never
  * shown — and they are the only thing that tells two orders apart.
  */
-function orderItemsSummary(order: Order, lang: Lang = "en"): string {
-  const t = translator(lang);
+function orderItemsSummary(order: Order ): string {
   const [first, ...rest] = order.lines;
   if (!first) return "";
   const head = first.qty > 1 ? `${first.qty}× ${first.name}` : first.name;
   return rest.length
-    ? t(`${head} +${rest.length} more`, `${head} +${rest.length} और`)
+    ? `${head} +${rest.length} more`
     : head;
 }
 
 /** One finished order: what it was, when, what it cost, and how to repeat it. */
 export function OrderCard({ order }: Readonly<{ order: UiOrder }>) {
   const router = useRouter();
-  const { lang, t } = useLang();
   const reorder = useCart((s) => s.reorder);
   const canReorder = useFeature("customer.reorder");
   const openCart = useUI((s) => s.openCart);
@@ -56,9 +52,9 @@ export function OrderCard({ order }: Readonly<{ order: UiOrder }>) {
 
   const meta = STATUS_META[order.status];
   const cancelled = order.status === "CANCELLED";
-  const items = orderItemsSummary(order, lang);
+  const items = orderItemsSummary(order);
   const placedAt = order.createdAt
-    ? formatOrderPlacedAt(order.createdAt, lang)
+    ? formatOrderPlacedAt(order.createdAt)
     : order.placedAt;
 
   /**
@@ -67,7 +63,7 @@ export function OrderCard({ order }: Readonly<{ order: UiOrder }>) {
    * the guess anybody would reach for ("the restaurant cancelled it") is an
    * accusation.
    */
-  const why = cancelled ? cancellationNote(order, lang) : null;
+  const why = cancelled ? cancellationNote(order) : null;
 
   const handleReorder = async () => {
     const restaurant = {
@@ -142,7 +138,7 @@ export function OrderCard({ order }: Readonly<{ order: UiOrder }>) {
                 cancelled ? "text-deal" : "text-green",
               )}
             >
-              {pick(lang, meta)}
+              {meta.label}
             </span>
             <span aria-hidden>·</span>
             <span>{placedAt}</span>
@@ -169,7 +165,7 @@ export function OrderCard({ order }: Readonly<{ order: UiOrder }>) {
         ) : (
           <RotateCcw className="size-4" />
         )}
-        {t("Again", "फिर से")}
+        {"Again"}
       </button>
       ) : null}
     </div>

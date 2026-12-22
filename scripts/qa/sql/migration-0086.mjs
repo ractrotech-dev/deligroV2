@@ -192,10 +192,10 @@ export async function proof({ db: shared = null, ns = "0000", quiet = false } = 
   ok("vehicle owner 'friend' is refused", checkFails(await run(`update public.rider_profiles set vehicle_owner = 'friend' where driver_id = '${D1}'`)));
   ok("verification 'approved' is refused", checkFails(await run(`update public.rider_profiles set verification_status = 'approved' where driver_id = '${D1}'`)));
   ok("verification null is refused", !(await run(`update public.rider_profiles set verification_status = null where driver_id = '${D1}'`)).ok);
-  await db.exec(`update public.rider_profiles set address_line = 'Flat 2, Rāma Nivās, शिवाजी नगर', city = 'Pune',
+  await db.exec(`update public.rider_profiles set address_line = 'Flat 2, Rāma Nivās, சிவாஜி நகர்', city = 'Pune',
     licence_number = 'MH1220110012345', licence_expires_on = '2031-01-01', vehicle_type = 'ev_bike' where driver_id = '${D1}'`);
   p = await one(`select address_line from public.rider_profiles where driver_id = '${D1}'`);
-  ok("non-ASCII address (accents, Devanagari) is stored intact", p.address_line === "Flat 2, Rāma Nivās, शिवाजी नगर");
+  ok("non-ASCII address (accents, Tamil) is stored intact", p.address_line === "Flat 2, Rāma Nivās, சிவாஜி நகர்");
 
   let r = await as("authenticated", D1, `select driver_id, rider_code, address_line, emergency_phone, verification_status from public.rider_profiles`);
   ok("a rider reads their own profile row only", r.ok && r.rows.length === 1 && r.rows[0].driver_id === D1);
@@ -324,7 +324,7 @@ export async function proof({ db: shared = null, ns = "0000", quiet = false } = 
   ok("a second pending licence request for the same rider is refused",
     uniqueFails(await run(`insert into public.rider_profile_change_requests (driver_id, field, new_value) values ('${D1}','licence','{"number":"X","expiresOn":"2030-01-01"}')`)));
   ok("...a pending request for another field is fine",
-    (await run(`insert into public.rider_profile_change_requests (driver_id, field, new_value) values ('${D1}','full_name','{"fullName":"रवि कुमार"}')`)).ok);
+    (await run(`insert into public.rider_profile_change_requests (driver_id, field, new_value) values ('${D1}','full_name','{"fullName":"ரவி குமார்"}')`)).ok);
   r = await as("authenticated", D1, `select id, field, status, decision_note, created_at from public.rider_profile_change_requests`);
   ok("a rider reads their own requests (granted columns)", r.ok && r.rows.length === 2);
   ok("...but never new_value (it holds a licence number)", denied(await as("authenticated", D1, `select new_value from public.rider_profile_change_requests`)));
@@ -357,7 +357,7 @@ export async function proof({ db: shared = null, ns = "0000", quiet = false } = 
   const crName = (await one(`select id from public.rider_profile_change_requests where driver_id = '${D1}' and field = 'full_name' and status = 'pending'`)).id;
   await decide(crName, A, "approve", "Matches the Aadhaar");
   ok("an approved name change writes profiles.full_name (non-ASCII intact)",
-    (await one(`select full_name from public.profiles where id = '${D1}'`)).full_name === "रवि कुमार");
+    (await one(`select full_name from public.profiles where id = '${D1}'`)).full_name === "ரவி குமார்");
   const crVeh = (await one(`insert into public.rider_profile_change_requests (driver_id, field, new_value)
     values ('${D1}','vehicle','{"type":"bike","owner":"rider","registration":"KA01AB1234"}') returning id`)).id;
   await decide(crVeh, A, "approve", null);

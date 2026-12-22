@@ -52,7 +52,7 @@ for (const r of REPORTS) {
 }
 check("aliases: earnings → commission, settlement → vendor-settlement, x → null",
   resolveKind("earnings") === "commission" && resolveKind("settlement") === "vendor-settlement" && resolveKind("x") === null);
-check("no Hindi in the registry (English only)", !/[ऀ-ॿ]/.test(JSON.stringify(REPORTS)));
+check("no Hindi in the registry (English only)", !/[\u0900-\u097F]/.test(JSON.stringify(REPORTS)));
 
 console.log("\n── permissions ──");
 const kinds = (p: Record<string, boolean>, admin = false) => permittedKinds(p, admin).map((d) => d.kind);

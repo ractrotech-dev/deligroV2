@@ -210,7 +210,7 @@ public class RingService extends Service {
         String detail = t == null ? "" : (t[0] + (t[1].isEmpty() ? "" : " — " + t[1]));
         nm.notify(ringId, MISSED_ID, new NotificationCompat.Builder(this, MISSED_CHANNEL)
             .setSmallIcon(getApplicationInfo().icon)
-            .setContentTitle("ऑर्डर इंतज़ार में · Order still waiting")
+            .setContentTitle("Order still waiting")
             .setContentText(detail)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)

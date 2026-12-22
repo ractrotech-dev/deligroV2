@@ -46,11 +46,11 @@ check("a sponsored dish that doesn't answer the query never outranks one that do
 console.log("\n── labels and tracking (structure) ──");
 const src = (p: string) => readFileSync(join(__dirname, "../..", p), "utf8");
 const card = src("src/components/shared/restaurant-card.tsx");
-check("restaurant card labels a featured shop and tracks it", card.includes('t("Featured"') && card.includes("useCampaignImpression(featuredId)")
+check("restaurant card labels a featured shop and tracks it", /\bFeatured\b/.test(card) && card.includes("useCampaignImpression(featuredId)")
   && card.includes('trackCampaign(featuredId, "click")'));
 for (const f of ["src/components/search/dish-card.tsx", "src/components/restaurant/menu-item-row.tsx"]) {
   const s = src(f);
-  check(`${f}: labels a sponsored dish and tracks it`, s.includes('t("Sponsored"') && s.includes("useCampaignImpression(item.sponsored?.campaignId)")
+  check(`${f}: labels a sponsored dish and tracks it`, /^\s*Sponsored\s*$/m.test(s) && s.includes("useCampaignImpression(item.sponsored?.campaignId)")
     && s.includes('trackCampaign(item.sponsored.campaignId, "click")'));
 }
 const track = src("src/app/api/campaigns/track/route.ts");

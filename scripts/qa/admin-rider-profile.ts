@@ -108,8 +108,8 @@ async function pureTier(): Promise<void> {
     const noRemarks = a.parseDocumentReview(form({ driverId: R1, documentId: uid(1), remarks: "  " }), "reject");
     assert.ok(!noRemarks.ok && /reason/i.test(noRemarks.error), "reject without remarks");
     assert.equal(a.parseDocumentReview(form({ driverId: R1, documentId: uid(1), remarks: "no" }), "reject").ok, false, "too short");
-    const rej = a.parseDocumentReview(form({ driverId: R1, documentId: uid(1), remarks: "Photo is blurred — शीर्षक" }), "reject");
-    assert.ok(rej.ok && rej.value.remarks === "Photo is blurred — शीर्षक", "non-ASCII remarks intact");
+    const rej = a.parseDocumentReview(form({ driverId: R1, documentId: uid(1), remarks: "Photo is blurred — தலைப்பு" }), "reject");
+    assert.ok(rej.ok && rej.value.remarks === "Photo is blurred — தலைப்பு", "non-ASCII remarks intact");
     assert.equal(a.parseDocumentReview(form({ driverId: R1, documentId: uid(1), remarks: "x".repeat(501) }), "reject").ok, false);
   });
 
@@ -386,7 +386,7 @@ function seed(): void {
   const prof = (id: string, code: string, over: Row = {}) => ({
     driver_id: id,
     rider_code: code,
-    address_line: "Flat 2, शिवाजी नगर",
+    address_line: "Flat 2, சிவாஜி நகர்",
     city: "Pune",
     pincode: "411005",
     vehicle_type: "ev_bike",

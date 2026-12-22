@@ -5,7 +5,6 @@ import Link from "next/link";
 import { StatusBar } from "@/components/layout/status-bar";
 import { SplashScreen } from "@/components/shared/splash-screen";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
-import { useT } from "@/components/providers/lang-provider";
 import { OtpLogin, type LegalLinks } from "@/components/auth/otp-login";
 import { continueAsGuest } from "@/lib/auth/guest-actions";
 import { customerLanding } from "@/lib/auth/portals";
@@ -23,7 +22,6 @@ import { useSearchParams } from "next/navigation";
  */
 function LoginForm({ legal }: Readonly<{ legal: LegalLinks }>) {
   const params = useSearchParams();
-  const t = useT();
   // Where the app itself should open. A `next` set by the proxy (bounced from
   // /checkout, /orders, …) still wins, so people land where they were headed —
   // unless it points into an operator portal, which needs that portal's door.
@@ -45,8 +43,8 @@ function LoginForm({ legal }: Readonly<{ legal: LegalLinks }>) {
       <OtpLogin
         next={next}
         legal={legal}
-        heading={t("Sign in", "लॉग इन करें")}
-        sub={"Deligro · " + t("order in minutes", "मिनटों में ऑर्डर करें")}
+        heading="Sign in"
+        sub={"Deligro · " + "order in minutes"}
       />
 
       {showGuest ? (
@@ -56,23 +54,17 @@ function LoginForm({ legal }: Readonly<{ legal: LegalLinks }>) {
             type="submit"
             className="press mt-4 block w-full text-center text-sm font-semibold text-muted hover:text-ink"
           >
-            {t("Browse as guest", "गेस्ट की तरह देखें")}
+            Browse as guest
           </button>
         </form>
       ) : null}
 
       <p className="mt-6 text-center text-xs leading-relaxed text-muted">
-        {t(
-          "OTP login is rate-limited per phone number.",
-          "एक मोबाइल नंबर पर सीमित बार ही ओटीपी भेजा जा सकता है।",
-        )}
+        OTP login is rate-limited per phone number.
         <br />
-        {t(
-          "Restaurant, manager, driver or admin?",
-          "रेस्टोरेंट, मैनेजर, ड्राइवर या एडमिन?",
-        )}{" "}
+        {"Restaurant, manager, driver or admin?"}{" "}
         <Link href="/portals" className="font-semibold hover:text-ink">
-          {t("Portal sign-in", "पोर्टल लॉग इन")}
+          Portal sign-in
         </Link>
       </p>
     </div>

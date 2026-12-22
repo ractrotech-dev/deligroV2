@@ -16,7 +16,6 @@ import { useLocation } from "@/stores/location-store";
 import { useScrollCollapse } from "@/hooks/use-scroll-collapse";
 import { cn } from "@/lib/utils/cn";
 import { addressLocality } from "@/lib/utils/address-locality";
-import { useT } from "@/components/providers/lang-provider";
 
 /** The user's saved default address, resolved server-side and passed in. */
 export interface SavedAddress {
@@ -75,7 +74,6 @@ export function HomeHeader({
   }, [savedLabel, savedLine, savedLat, savedLng, adoptSaved, releaseSaved]);
 
   const collapsed = useScrollCollapse();
-  const t = useT();
 
   // A saved address is shown whatever the device is doing, so a silent
   // re-detect on launch must not flash "Locating…" over it.
@@ -107,14 +105,14 @@ export function HomeHeader({
   // A device place (GPS fix, searched area) only stands in when there is none,
   // and otherwise waits on the Delivery location screen to be confirmed.
   const shown = saved ?? place ?? fallback;
-  const primary = shown?.label ?? t("Set your location", "अपनी जगह चुनें");
+  const primary = shown?.label ?? "Set your location";
   // The subtitle is where the age goes: it is the line nobody depends on for
   // the place name, and "Last known area" is the whole disclosure a customer
   // needs before they read a distance off a card.
   const secondary =
     stale && !saved
-      ? t("Last known area · tap to update", "पिछली जगह · बदलने के लिए दबाएं")
-      : (shown?.sublabel ?? t("Tap to detect", "जगह पता करने के लिए दबाएं"));
+      ? "Last known area · tap to update"
+      : (shown?.sublabel ?? "Tap to detect");
 
   let locationIcon: ReactNode;
   if (detecting) {
@@ -144,7 +142,7 @@ export function HomeHeader({
             <Link
               href="/location"
               className="press flex min-h-11 min-w-0 flex-1 items-center gap-2 text-left"
-              aria-label={t("Change delivery location", "डिलीवरी की जगह बदलें")}
+              aria-label="Change delivery location"
             >
               <span className="grid size-7 shrink-0 place-items-center rounded-full bg-blue/12 text-blue">
                 {locationIcon}
@@ -152,8 +150,8 @@ export function HomeHeader({
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="text-[12px] font-semibold text-muted">
                   {detecting
-                    ? t("Locating…", "जगह खोज रहे हैं…")
-                    : t("Deliver to", "यहां पहुंचाएं")}
+                    ? "Locating…"
+                    : "Deliver to"}
                 </span>
                 <span className="flex min-w-0 items-center gap-1 text-[15px] font-extrabold leading-tight tracking-tight">
                   {/* The label keeps its width ("Home" is short); only the
@@ -174,14 +172,14 @@ export function HomeHeader({
 
             <Link
               href="/profile/notifications"
-              aria-label={t("Notifications", "सूचनाएं")}
+              aria-label="Notifications"
               className="press grid size-11 shrink-0 place-items-center rounded-full bg-accent/12 text-accent"
             >
               <Bell className="size-[18px]" />
             </Link>
             <Link
               href="/profile"
-              aria-label={t("Profile", "प्रोफ़ाइल")}
+              aria-label="Profile"
               className="press grid size-11 shrink-0 place-items-center rounded-full bg-violet/15 text-violet"
             >
               <User className="size-[18px]" />
@@ -196,20 +194,14 @@ export function HomeHeader({
           type="search"
           value={query}
           onChange={(e) => onQueryChange?.(e.target.value)}
-          placeholder={t(
-            "Search for a dish, cuisine or restaurant",
-            "खाना या रेस्टोरेंट खोजें",
-          )}
-          aria-label={t(
-            "Search for a dish, cuisine or restaurant",
-            "खाना या रेस्टोरेंट खोजें",
-          )}
+          placeholder="Search for a dish, cuisine or restaurant"
+          aria-label="Search for a dish, cuisine or restaurant"
         />
         {query ? (
           <button
             type="button"
             onClick={() => onQueryChange?.("")}
-            aria-label={t("Clear search", "खोज मिटाएं")}
+            aria-label="Clear search"
             className="press tap-target grid size-6 shrink-0 place-items-center rounded-full bg-surface text-muted"
           >
             <X className="size-4" />

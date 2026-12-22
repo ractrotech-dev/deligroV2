@@ -153,12 +153,12 @@ async function pureTier(): Promise<void> {
 
   await group("pure: profile patch — validated, not cast; non-ASCII intact (Review Focus 5)", () => {
     let p = r.parseProfilePatch({
-      address: { line: "  Flat 2, Rāma Nivās, शिवाजी नगर ", city: "Pune", pincode: "411 005" },
+      address: { line: "  Flat 2, Rāma Nivās, சிவாஜி நகர் ", city: "Pune", pincode: "411 005" },
       emergency: { name: "Sunita Devi", phone: "+91 98765-43210", relation: "Mother" },
     });
     assert.ok(p.ok);
     if (p.ok) {
-      assert.equal(p.value.address?.line, "Flat 2, Rāma Nivās, शिवाजी नगर");
+      assert.equal(p.value.address?.line, "Flat 2, Rāma Nivās, சிவாஜி நகர்");
       assert.equal(p.value.address?.pincode, "411005");
       assert.equal(p.value.emergency?.phone, "+919876543210");
     }
@@ -217,8 +217,8 @@ async function pureTier(): Promise<void> {
   });
 
   await group("pure: change requests — every field's shape", () => {
-    let c = r.parseChangeRequest({ field: "full_name", value: { fullName: " रवि कुमार " } }, TODAY);
-    assert.ok(c.ok && c.field === "full_name" && c.value.fullName === "रवि कुमार");
+    let c = r.parseChangeRequest({ field: "full_name", value: { fullName: " ரவி குமார் " } }, TODAY);
+    assert.ok(c.ok && c.field === "full_name" && c.value.fullName === "ரவி குமார்");
     assert.ok(r.parseChangeRequest({ field: "full_name", value: { fullName: "José O'Neil-Smith" } }, TODAY).ok);
     assert.deepEqual(r.parseChangeRequest({ field: "full_name", value: { fullName: "R2D2" } }, TODAY), { ok: false, error: "invalid_value", field: "fullName" });
     assert.deepEqual(r.parseChangeRequest({ field: "phone", value: {} }, TODAY), { ok: false, error: "invalid_field" });
@@ -817,7 +817,7 @@ async function dataTier(): Promise<void> {
 
   await group("data: the profile — own rows only, payout masked, replaced documents hidden", async () => {
     reset();
-    seedRider(D1, { address_line: "Flat 2, शिवाजी नगर", licence_number: "MH1220110012345", licence_expires_on: "2031-01-01", verification_status: "verified" });
+    seedRider(D1, { address_line: "Flat 2, சிவாஜி நகர்", licence_number: "MH1220110012345", licence_expires_on: "2031-01-01", verification_status: "verified" });
     seedRider(D2);
     t("rider_documents").push(
       docRow(D1, "aadhaar", { number_masked: "XXXX-XXXX-9012" }),
@@ -828,7 +828,7 @@ async function dataTier(): Promise<void> {
     t("rider_payout_accounts").push({ driver_id: D1, kind: "bank", holder_name: "Ravi Kumar", account_number: "123456789012", ifsc: "HDFC0001234", upi_id: null });
     const p = await x.getRiderProfile(D1, now);
     assert.equal(p.riderCode, "DR-0001");
-    assert.equal(p.address.line, "Flat 2, शिवाजी नगर");
+    assert.equal(p.address.line, "Flat 2, சிவாஜி நகர்");
     assert.equal(p.licence.number, "MH1220110012345", "the rider sees their own licence number");
     assert.deepEqual(p.payoutAccount, { kind: "bank", masked: "XXXX9012" });
     assert.equal(JSON.stringify(p).includes("123456789012"), false, "the account number never leaves");

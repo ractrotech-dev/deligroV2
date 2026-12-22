@@ -24,7 +24,7 @@ const CONTROL_CHARS = /[\u0000-\u0008\u000b-\u001f\u007f]/g;
  * gate code is 4821 and the…" is worse than being asked to shorten it.
  *
  * Counts characters the way Postgres's `char_length` does (code points), not
- * UTF-16 units, so a Hindi note or an emoji is not charged double. Control
+ * UTF-16 units, so an emoji or a letter with accents is not charged double. Control
  * characters become spaces — they have no business in a line a rider reads —
  * but newlines are kept.
  */

@@ -11,7 +11,6 @@ import { ShopDistance } from "@/components/shared/shop-distance";
 import { formatEta, formatINR } from "@/lib/utils/format";
 import { useChargesConfig } from "@/components/providers/charges-config-provider";
 import { cn } from "@/lib/utils/cn";
-import { useT } from "@/components/providers/lang-provider";
 import { trackCampaign, useCampaignImpression } from "@/lib/marketing/track-client";
 
 /**
@@ -35,7 +34,6 @@ export function RestaurantCard({
   const r = restaurant;
   const carousel = variant === "carousel";
   const { deliveryFee } = useChargesConfig();
-  const t = useT();
   const featuredId = r.featured?.campaignId ?? null;
   useCampaignImpression(featuredId);
 
@@ -76,12 +74,12 @@ export function RestaurantCard({
         {/* A paid placement says so (0160): honest labelling, always. */}
         {featuredId ? (
           <span className="pill-pop absolute left-2.5 top-2.5 rounded-md px-2 py-0.5 text-[12px] font-semibold">
-            {t("Featured", "फ़ीचर्ड")}
+            Featured
           </span>
         ) : null}
         {!r.open ? (
           <span className="absolute bottom-2.5 right-2.5 rounded-full bg-ink px-2.5 py-1 text-xs font-semibold text-[color:var(--surface)]">
-            {t("Closed", "बंद")}
+            Closed
           </span>
         ) : null}
         {/* Temporarily hidden — rating star not needed right now
@@ -111,7 +109,7 @@ export function RestaurantCard({
                 then disagreed with: `priceTier * 20` (priceTier is the ₹/₹₹/₹₹₹
                 cost-for-two indicator, never a fee), and then the pricing.ts
                 default — right until the first time an admin changed it. */}
-            {deliveryFee === 0 ? t("Free", "फ़्री") : formatINR(deliveryFee)}
+            {deliveryFee === 0 ? "Free" : formatINR(deliveryFee)}
           </span>
           <span className="text-line">•</span>
           {/* Already includes any live busy bump (see mapRestaurant). Labelled
@@ -125,7 +123,7 @@ export function RestaurantCard({
           >
             <Clock className="size-4" />
             {formatEta(r.etaMin, r.etaMax)}
-            {r.busy ? t(" · Busy", " · व्यस्त") : ""}
+            {r.busy ? " · Busy" : ""}
           </span>
           <ShopDistance shop={r} />
         </div>

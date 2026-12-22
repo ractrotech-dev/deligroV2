@@ -50,6 +50,12 @@ For when a rider has no change, for example an order of ₹150 paid with a ₹20
   and switches it on, because the app cannot check its delivery area.
 - Vendor documents are kept on file. Nobody verifies or rejects them.
 
+## Language
+
+- **English only, everywhere:** the website, all four apps, notifications and messages. There is
+  no Hindi text and no language switch. (Owner, 2026-12-22.) What customers type themselves, such as
+  names, addresses and notes, can be in any language and is kept as typed.
+
 ## Controlling features
 
 The admin panel decides which features customers, shops, riders and managers can use,

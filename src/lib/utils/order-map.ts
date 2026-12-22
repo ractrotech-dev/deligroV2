@@ -2,7 +2,6 @@ import type { Order, OrderStatus, PaymentMethod, PaymentStatus } from "@/types";
 import { chosenAddons } from "@/lib/orders/order-options";
 import type { Order as DbOrder } from "@/lib/data-access/orders";
 import { formatIst, istDateKey, istDaysBetween } from "@/lib/utils/ist-time";
-import { translator, type Lang } from "@/lib/i18n/lang";
 
 /**
  * One row per `order_status` value — no folding.
@@ -32,24 +31,18 @@ export function dbStatusToUi(status: string): OrderStatus {
   return DB_TO_UI[status] ?? "PLACED";
 }
 
-export function formatOrderPlacedAt(iso: string, lang: Lang = "en"): string {
+export function formatOrderPlacedAt(iso: string ): string {
   // Every part of this label is computed in IST, not the runtime's zone. It is
   // built on the server (UTC on Vercel), so the time used to read 5h30m early
   // and "Today"/"Yesterday" flipped at 5:30 am IST instead of midnight.
   const date = new Date(iso);
   const now = new Date();
-  const t = translator(lang);
-  // The customer app may be in Hindi; operator screens call this without a
-  // language and keep the en-IN labels.
-  const fmt = (options: Intl.DateTimeFormatOptions) =>
-    lang === "hi"
-      ? date.toLocaleString("hi-IN", { ...options, timeZone: "Asia/Kolkata" })
-      : formatIst(date, options);
+  const fmt = (options: Intl.DateTimeFormatOptions) => formatIst(date, options);
   const time = fmt({ hour: "numeric", minute: "2-digit" });
   const days = istDaysBetween(date, now);
 
-  if (days === 0) return t(`Today, ${time}`, `आज, ${time}`);
-  if (days === 1) return t(`Yesterday, ${time}`, `कल, ${time}`);
+  if (days === 0) return `Today, ${time}`;
+  if (days === 1) return `Yesterday, ${time}`;
 
   // Inside the week a weekday is the fastest thing to read.
   if (days < 7) {
@@ -164,33 +157,28 @@ export function cancellationNote(
     cancelledBy?: CancelledBy | null;
     cancellationReason?: string | null;
   },
-  lang: Lang = "en",
 ): { who: string; reason?: string } | null {
-  const t = translator(lang);
   const reason = order.cancellationReason?.trim() || undefined;
   switch (order.cancelledBy) {
     case "customer":
       return {
-        who: t("You cancelled this order", "आपने यह ऑर्डर कैंसिल किया"),
+        who: "You cancelled this order",
         reason,
       };
     case "vendor":
       return {
-        who: t(
-          "The restaurant could not take this order",
-          "रेस्टोरेंट यह ऑर्डर नहीं ले सका",
-        ),
+        who: "The restaurant could not take this order",
         reason,
       };
     case "manager":
     case "admin":
       return {
-        who: t("Cancelled by Deligro support", "Deligro सपोर्ट ने कैंसिल किया"),
+        who: "Cancelled by Deligro support",
         reason,
       };
     case "system":
       return {
-        who: t("Cancelled automatically", "अपने आप कैंसिल हो गया"),
+        who: "Cancelled automatically",
         reason,
       };
     default:
@@ -198,7 +186,7 @@ export function cancellationNote(
       // somebody actually wrote — but it cannot be attributed to anyone.
       return reason
         ? {
-            who: t("This order was cancelled", "यह ऑर्डर कैंसिल हो गया"),
+            who: "This order was cancelled",
             reason,
           }
         : null;

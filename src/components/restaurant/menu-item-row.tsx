@@ -9,7 +9,6 @@ import { VegMark } from "@/components/shared/veg-mark";
 import { PhotoTile } from "@/components/shared/photo-tile";
 import { ItemPrice } from "@/components/shared/item-price";
 import { cn } from "@/lib/utils/cn";
-import { useT } from "@/components/providers/lang-provider";
 import { hasOptions, offeredNow } from "@/lib/orders/order-options";
 import { trackCampaign, useCampaignImpression } from "@/lib/marketing/track-client";
 
@@ -25,7 +24,6 @@ export function MenuItemRow({
   const setQty = useCart((s) => s.setQty);
   const request = useCartSwitch((s) => s.request);
   const openSheet = useItemSheet((s) => s.open);
-  const t = useT();
   useCampaignImpression(item.sponsored?.campaignId);
 
   // Menu item ids are unique within a menu, not across the catalog — so the
@@ -52,21 +50,21 @@ export function MenuItemRow({
     if (!restaurant.open) {
       return (
         <span className="absolute inset-x-0 bottom-0 rounded-b-lg bg-black/65 py-1 text-center text-[12px] font-semibold text-white">
-          {t("Closed", "बंद")}
+          Closed
         </span>
       );
     }
     if (item.soldOut) {
       return (
         <span className="absolute inset-x-0 bottom-0 rounded-b-xl bg-black/65 py-1 text-center text-[12px] font-semibold text-white">
-          {t("Sold out", "ख़त्म हो गया")}
+          Sold out
         </span>
       );
     }
     if (!offered) {
       return (
         <span className="absolute inset-x-0 bottom-0 rounded-b-xl bg-black/65 py-1 text-center text-[12px] font-semibold text-white">
-          {t("Not now", "अभी नहीं")}
+          Not now
         </span>
       );
     }
@@ -75,10 +73,10 @@ export function MenuItemRow({
         <button
           type="button"
           onClick={handleAdd}
-          aria-label={t(`Add ${item.name}`, `${item.name} जोड़ें`)}
+          aria-label={`Add ${item.name}`}
           className="tap-target press bolt-add"
         >
-          {qty > 0 ? `${t("Add", "जोड़ें")} · ${qty}` : t("Add", "जोड़ें")}
+          {qty > 0 ? `Add · ${qty}` : "Add"}
         </button>
       );
     }
@@ -90,7 +88,7 @@ export function MenuItemRow({
             e.stopPropagation();
             setQty(item.id, qty - 1);
           }}
-          aria-label={t("Remove one", "एक कम करें")}
+          aria-label="Remove one"
           className="tap-target grid size-7 place-items-center rounded-md hover:bg-white/15"
         >
           <Minus className="size-4" strokeWidth={2.75} />
@@ -104,7 +102,7 @@ export function MenuItemRow({
             e.stopPropagation();
             setQty(item.id, qty + 1);
           }}
-          aria-label={t("Add one", "एक और जोड़ें")}
+          aria-label="Add one"
           className="tap-target grid size-7 place-items-center rounded-md hover:bg-white/15"
         >
           <Plus className="size-4" strokeWidth={2.75} />
@@ -130,12 +128,12 @@ export function MenuItemRow({
       >
         {item.bestseller || item.popular ? (
           <span className="pill-pop mb-1.5 inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[12px] font-semibold">
-            {t("Popular", "लोकप्रिय")}
+            Popular
           </span>
         ) : null}
         {item.sponsored ? (
           <span className="mb-1.5 inline-flex items-center rounded-md border border-line px-2 py-0.5 text-[12px] font-semibold text-muted">
-            {t("Sponsored", "प्रायोजित")}
+            Sponsored
           </span>
         ) : null}
         <div className="flex items-center gap-1.5">
@@ -146,10 +144,10 @@ export function MenuItemRow({
           {item.description}
         </p>
         <p className="mt-1.5 text-[14px] font-extrabold tracking-tight">
-          <ItemPrice item={item} fromLabel={t("from", "से शुरू")} />
+          <ItemPrice item={item} fromLabel="from" />
         </p>
         {withOptions ? (
-          <p className="mt-0.5 text-[11px] font-semibold text-muted">{t("Customisable", "अपनी पसंद से")}</p>
+          <p className="mt-0.5 text-[11px] font-semibold text-muted">Customisable</p>
         ) : null}
       </button>
 

@@ -11,7 +11,6 @@ import {
   formatINR,
 } from "@/lib/utils/format";
 import { cn } from "@/lib/utils/cn";
-import { translator, type Lang } from "@/lib/i18n/lang";
 
 /**
  * The order that is actually happening, as the anchor of the screen.
@@ -29,21 +28,15 @@ import { translator, type Lang } from "@/lib/i18n/lang";
 export function LiveOrderCard({
   order,
   eta,
-  lang,
 }: Readonly<{
   order: UiOrder;
   eta?: OrderEta | null;
   /** Rendered by the server page, which reads the customer's language. */
-  lang: Lang;
 }>) {
-  const t = translator(lang);
-  const steps = trackingSteps(
-    {
+  const steps = trackingSteps({
       restaurantName: order.restaurantName,
       riderName: order.rider?.name,
-    },
-    lang,
-  );
+    });
   const current = statusIndex(order.status);
   const step = steps[Math.min(current, steps.length - 1)];
 
@@ -63,23 +56,23 @@ export function LiveOrderCard({
   let headline: string;
   let caption: string;
   if (stuck) {
-    headline = t("Delayed", "देरी हो रही है");
-    caption = t("We're looking into this order", "हम इस ऑर्डर को देख रहे हैं");
+    headline = "Delayed";
+    caption = "We're looking into this order";
   } else if (unmeasured) {
-    headline = t("On its way", "रास्ते में है");
-    caption = t("We can't estimate this one", "इसका समय अभी नहीं बता सकते");
+    headline = "On its way";
+    caption = "We can't estimate this one";
   } else if (minutes !== null) {
     headline =
       minutes > 0
-        ? t(`${minutes} min`, `${minutes} मिनट`)
-        : t("Arriving now", "बस पहुँच रहा है");
-    caption = t("Estimated arrival", "पहुँचने का अनुमानित समय");
+        ? `${minutes} min`
+        : "Arriving now";
+    caption = "Estimated arrival";
   } else if (order.etaMinutes) {
-    headline = t(`~${order.etaMinutes} min`, `~${order.etaMinutes} मिनट`);
-    caption = t("Estimated arrival", "पहुँचने का अनुमानित समय");
+    headline = `~${order.etaMinutes} min`;
+    caption = "Estimated arrival";
   } else {
-    headline = t("On its way", "रास्ते में है");
-    caption = t("Tracking live", "लाइव ट्रैक हो रहा है");
+    headline = "On its way";
+    caption = "Tracking live";
   }
 
   return (
@@ -122,7 +115,7 @@ export function LiveOrderCard({
         {eta?.late && !stuck ? (
           <span className="flex shrink-0 items-center gap-1 rounded-full bg-deal-soft px-2.5 py-1 text-[11px] font-bold text-deal">
             <Clock className="size-3" />
-            {formatCustomerLateness(eta.lateByMinutes, lang)}
+            {formatCustomerLateness(eta.lateByMinutes)}
           </span>
         ) : null}
       </div>
