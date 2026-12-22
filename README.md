@@ -135,6 +135,6 @@ phone that does not already have the old app (or uninstall that first).
 | Customer | 2.0.0+2 | `deligro-customer-2.0.0+2.apk` | customer app |
 
 Release builds (2.2.1 onwards): `cd apps; .\build-release.ps1 -App <customer|vendor|manager|rider>` — split
-and arm+arm64 APKs, obfuscated, symbols kept; see the script header or any app README → *Release build*
+and arm+arm64 APKs, obfuscated, symbols kept, sorted by phone type in `release-apk/` (newest build only); see the script header or any app README → *Release build*
 (copy `env/example.json` to `env/prod.json` first; it is git-ignored). Signed-in screens need the database
 migrations applied — see the owner steps in the resume doc.

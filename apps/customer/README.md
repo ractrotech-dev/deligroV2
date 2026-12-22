@@ -55,18 +55,22 @@ Use the script, from `apps/` (needs `env/prod.json` and `android/key.properties`
 .\build-release.ps1 -App customer            # add -Bundle for a Play Store .aab
 ```
 
-It builds with `--obfuscate --split-debug-info` and writes to
-`apps/customer/build/release-out/`:
+It builds with `--obfuscate --split-debug-info` and writes to `release-apk/` at the top
+of the repo (gitignored), one folder for all four apps. Every file runs on Android 7.0
+and newer; the folders differ by the phone's processor:
 
-- `deligro-customer-<version>.apk`: arm + arm64 in one file, works on every phone. **Use
-  this one** for the Admin → Settings download link and the GitHub release.
-- `…-arm64-v8a.apk` / `…-armeabi-v7a.apk`: smaller files for 64-bit / old 32-bit
-  phones, if you want to offer them as well.
-- `…-x86_64-emulator-only.apk`: PC emulator only; never publish it.
-- `symbols/`: keep it with the release (it is gitignored, under `build/`). Without
-  it an obfuscated crash trace cannot be read
-  (`flutter symbolize -i trace.txt -d symbols/phones/app.android-arm64.symbols`).
-- `SHA256SUMS.txt`.
+- `1-all-phones-android-7-and-newer/deligro-customer-<version>.apk`: arm + arm64 in one file,
+  works on every phone. **Use this one** for the Admin → Settings download link and the
+  GitHub release.
+- `2-newer-64-bit-phones-…/` and `3-old-32-bit-phones-…/`: smaller files, if you want to
+  offer them as well.
+- `4-pc-emulator-only/`: PC emulator only; never publish it.
+- `symbols/customer/`: keep it with the release. Without it an obfuscated crash trace cannot be
+  read (`flutter symbolize -i trace.txt -d symbols/customer/phones/app.android-arm64.symbols`).
+- `SHA256SUMS.txt`, `READ-ME.txt`.
+
+Only the newest build is kept: when a build succeeds, this app's older APKs in that folder
+are deleted. The other apps' files stay, and a failed build deletes nothing.
 
 Every APK of one release carries the pubspec build number as its versionCode
 (`force-version-code-ignoring-abi`), so a later build always updates it.

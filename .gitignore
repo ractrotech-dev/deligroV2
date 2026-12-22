@@ -88,3 +88,5 @@ e2e/.auth/
 test-results/
 playwright-report/
 e2e/agents/
+# Release APKs (apps/build-release.ps1)
+/release-apk/
