@@ -64,6 +64,7 @@ class CashSummary {
   const CashSummary({
     required this.toCollect,
     required this.collectedToday,
+    this.cashOrdersToday,
     required this.depositedToday,
     required this.collectedTotal,
     required this.depositedTotal,
@@ -79,6 +80,9 @@ class CashSummary {
 
   final int toCollect;
   final int collectedToday;
+
+  /// How many cash orders [collectedToday] came from; null from an older server.
+  final int? cashOrdersToday;
   final int depositedToday;
   final int collectedTotal;
   final int depositedTotal;
@@ -108,6 +112,7 @@ class CashSummary {
   factory CashSummary.fromJson(Map<String, dynamic> j) => CashSummary(
     toCollect: _int(j['toCollect']),
     collectedToday: _int(j['collectedToday']),
+    cashOrdersToday: j['cashOrdersToday'] == null ? null : _int(j['cashOrdersToday']),
     depositedToday: _int(j['depositedToday']),
     collectedTotal: _int(j['collectedTotal']),
     depositedTotal: _int(j['depositedTotal']),

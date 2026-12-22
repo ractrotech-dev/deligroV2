@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { isPlausibleFix } from "@/lib/geo/fix";
 import {
   nextAvailability,
+  startsOnline,
   type AvailabilityAction,
   type AvailabilityResult,
   type RiderAvailability,
@@ -116,6 +117,24 @@ export async function getRiderAvailability(driverId: string): Promise<RiderAvail
     if (isRiderSchemaPending(e)) return { ...OFFLINE };
     throw e;
   }
+}
+
+/**
+ * Whether opening the app or the web board should put this rider online by
+ * itself (`startsOnline`). Asked only for an offline rider. When it can't be
+ * told, no: they stay off and switch on by hand.
+ */
+export async function getStartsOnline(driverId: string, now: Date = new Date()): Promise<boolean> {
+  const { data, error } = await createAdminClient()
+    .from("rider_shifts")
+    .select("ended_at, ended_by")
+    .eq("driver_id", driverId)
+    .order("started_at", { ascending: false })
+    .limit(1)
+    .overrideTypes<{ ended_at: string | null; ended_by: string | null }[]>();
+  if (error) return false;
+  const last = data?.[0];
+  return startsOnline(last ? { endedAt: last.ended_at, endedBy: last.ended_by } : null, now);
 }
 
 /** The rider ID (DR-0001, …), or null until 0081 has issued one. */

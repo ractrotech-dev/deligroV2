@@ -97,6 +97,11 @@ const server = http.createServer((req, res) => {
         shifts.push({ id: shifts.length + 1, ...body, ended_at: null });
         return send(201, null);
       }
+      // getStartsOnline: the newest shift, open or not.
+      if (req.method === "GET" && url.searchParams.get("order") === "started_at.desc") {
+        const last = shifts.filter((s) => s.driver_id === param(url, "driver_id")).at(-1);
+        return send(200, last ? [{ ended_at: last.ended_at, ended_by: last.ended_by ?? null }] : []);
+      }
       if (req.method === "GET") {
         const mine = shifts.filter((s) => s.driver_id === param(url, "driver_id") && !s.ended_at);
         return send(200, mine.map((s) => ({ id: s.id, started_at: s.started_at })));
@@ -258,6 +263,18 @@ async function main(): Promise<void> {
   assert.equal(status.has("00000000-0000-0000-0000-000000000099"), false);
   ok("forceRiderOffline ends the shift with its reason and never creates a row");
 
+  // Opening the app: online by itself, unless they switched off the same day.
+  const NEW = "00000000-0000-0000-0000-000000000042";
+  assert.equal(await m.getStartsOnline(NEW), true, "never worked");
+  await m.setRiderAvailability(NEW, "online");
+  await m.setRiderAvailability(NEW, "offline");
+  assert.equal(await m.getStartsOnline(NEW), false, "switched off just now");
+  assert.equal(await m.getStartsOnline(NEW, new Date(Date.now() + 25 * 3_600_000)), true, "the next day");
+  await m.setRiderAvailability(NEW, "online");
+  await m.forceRiderOffline(NEW, "logout");
+  assert.equal(await m.getStartsOnline(NEW), true, "signed out, not switched off");
+  ok("getStartsOnline: the newest shift decides");
+
   assert.deepEqual(await m.getRiderLegalLinks(), { privacyUrl: null, termsUrl: null });
   ok("legal links degrade to null");
 
@@ -265,6 +282,7 @@ async function main(): Promise<void> {
   mode.missing = true;
   assert.equal((await m.getRiderAvailability(ID)).isOnline, false);
   assert.equal(await m.getRiderCode(ID), null);
+  assert.equal(await m.getStartsOnline(ID), false, "can't tell: stay off");
   for (const fn of [
     () => m.setRiderAvailability(ID, "online"),
     () => m.forceRiderOffline(ID, "logout"),

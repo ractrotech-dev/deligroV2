@@ -122,7 +122,7 @@ class _CashBody extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(2, 0, 2, 12),
           child: Text(
-            'Cash you collect belongs to Deligro. It is not part of your salary.',
+            'Cash you collect belongs to Deligro. Submit it to your manager or the owner.',
             key: const Key('cash-not-earnings'),
             style: TextStyle(color: c.muted, fontSize: 14, height: 1.35),
           ),

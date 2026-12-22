@@ -640,7 +640,7 @@ void main() {
     testWidgets('an offline rider sees the offline empty state with the switch', (tester) async {
       final clock = _Clock(DateTime.utc(2026, 10, 21, 10));
       await _pump(tester, jobs: _FakeJobs(const RiderBoard()), clock: clock, online: false);
-      expect(find.text("You're offline — go online to get orders"), findsOneWidget);
+      expect(find.text("You're offline. Switch on to get orders"), findsOneWidget);
       expect(find.byKey(const Key('availability-switch')), findsOneWidget);
     });
 

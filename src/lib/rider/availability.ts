@@ -126,6 +126,28 @@ export function nextAvailability(
   }
 }
 
+/** The rider's last shift, as `rider_shifts` keeps it. */
+export interface LastShift {
+  endedAt: string | null;
+  endedBy: string | null;
+}
+
+/** A rider's day turns over at 4 am IST, so a late night is still the same day. */
+const WORK_DAY_OFFSET_MS = (5.5 - 4) * 3_600_000;
+const workDay = (ms: number): number => Math.floor((ms + WORK_DAY_OFFSET_MS) / 86_400_000);
+
+/**
+ * Whether opening the app puts an offline rider online by itself (owner's rule:
+ * riders are active unless they say otherwise). Yes, unless they switched off
+ * themselves, or ops took them off, earlier the same working day; that "off"
+ * holds until 4 am. Signing out is not switching off.
+ */
+export function startsOnline(last: LastShift | null, now: Date): boolean {
+  if (!last || (last.endedBy !== "rider" && last.endedBy !== "ops")) return true;
+  const ended = instant(last.endedAt);
+  return ended !== null && workDay(ended) < workDay(now.getTime());
+}
+
 function instant(iso: string | null): number | null {
   if (!iso) return null;
   const ms = Date.parse(iso);

@@ -45,6 +45,7 @@ CashSummary _summary({
   int depositedToday = 300,
   int pending = 2400,
   int awaiting = 0,
+  int? ordersToday = 3,
   bool overLimit = false,
   bool overHours = false,
   int limit = 5000,
@@ -53,6 +54,7 @@ CashSummary _summary({
 }) => CashSummary(
   toCollect: toCollect,
   collectedToday: collectedToday,
+  cashOrdersToday: ordersToday,
   depositedToday: depositedToday,
   collectedTotal: pending + 3000,
   depositedTotal: 3000,
@@ -322,7 +324,7 @@ GoRouter _shellRouter(String start) => GoRouter(
           routes: [
             GoRoute(
               path: '/home',
-              builder: (_, _) => const Scaffold(body: CashInHandStrip()),
+              builder: (_, _) => const Scaffold(body: CashPanel()),
             ),
           ],
         ),
@@ -338,7 +340,7 @@ GoRouter _router(String start) => GoRouter(
     moreRoute,
     GoRoute(
       path: '/home',
-      builder: (_, _) => const Scaffold(body: CashInHandStrip()),
+      builder: (_, _) => const Scaffold(body: CashPanel()),
     ),
   ],
 );
@@ -571,7 +573,7 @@ void main() {
       await _pump(t, repo: repo);
 
       expect(find.byKey(const Key('cash-not-earnings')), findsOneWidget);
-      expect(find.textContaining('not part of your salary'), findsOneWidget);
+      expect(find.textContaining('Submit it to your manager or the owner'), findsOneWidget);
       expect(_in('cash-pending', find.text('₹2,400')), findsOneWidget);
       expect(find.text('Cash in hand'), findsOneWidget);
       expect(_in('tile-to-collect', find.text('₹450')), findsOneWidget);
@@ -1008,21 +1010,33 @@ void main() {
       expect(find.byKey(const Key('cash-badge')), findsNothing);
     });
 
-    testWidgets('Home shows "Cash in hand" labelled Not your salary', (
+    testWidgets('Home shows the cash to submit, collected today from how many orders, and still to collect', (
       t,
     ) async {
       await _pump(t, repo: _Fake(), start: '/home');
-      expect(find.text('Cash in hand ₹2,400'), findsOneWidget);
-      expect(find.text('Not your salary'), findsOneWidget);
+      expect(find.text('Cash to submit'), findsOneWidget);
+      expect(_in('home-cash', find.text('₹2,400')), findsOneWidget);
+      expect(find.text('Give it to your manager or the owner'), findsOneWidget);
+      expect(_in('home-cash-today', find.text('₹1,200')), findsOneWidget);
+      expect(_in('home-cash-today', find.text('3 cash orders')), findsOneWidget);
+      expect(_in('home-cash-to-collect', find.text('₹450')), findsOneWidget);
+      expect(find.textContaining('alary'), findsNothing);
     });
 
-    testWidgets('Home shows nothing when no cash is held', (t) async {
+    testWidgets('a deposit waiting for the manager is no longer to submit', (t) async {
+      await _pump(t, repo: _Fake(summary: _summary(awaiting: 600)), start: '/home');
+      expect(_in('home-cash', find.text('₹1,800')), findsOneWidget);
+      expect(find.text('₹600 sent, waiting to be confirmed'), findsOneWidget);
+    });
+
+    testWidgets('with no cash held Home says so; an older server gives no order count', (t) async {
       await _pump(
         t,
-        repo: _Fake(summary: _summary(pending: 0)),
+        repo: _Fake(summary: _summary(pending: 0, ordersToday: null)),
         start: '/home',
       );
-      expect(find.byKey(const Key('home-cash-strip')), findsNothing);
+      expect(find.text('Nothing to hand in'), findsOneWidget);
+      expect(find.text('From cash orders'), findsOneWidget);
     });
 
     testWidgets('driver.cash off: no Cash row, no strip, and nothing asked', (
@@ -1035,7 +1049,7 @@ void main() {
       // SOS is never behind a switch.
       expect(find.byKey(const Key('row-safety')), findsOneWidget);
       await _pump(t, repo: repo, start: '/home', features: {'driver.cash': false});
-      expect(find.byKey(const Key('home-cash-strip')), findsNothing);
+      expect(find.byKey(const Key('home-cash')), findsNothing);
       expect(repo.summaryCalls, 0);
     });
 
@@ -1045,7 +1059,7 @@ void main() {
         repo: _Fake()..summaryError = ApiException(503, 'migration_pending'),
         start: '/home',
       );
-      expect(find.byKey(const Key('home-cash-strip')), findsNothing);
+      expect(find.byKey(const Key('home-cash')), findsNothing);
     });
   });
 

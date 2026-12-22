@@ -10,6 +10,7 @@ import {
   isDispatchable,
   nextAvailability,
   riderPhase,
+  startsOnline,
   type RiderAvailability,
 } from "../../src/lib/rider/availability";
 import { breakLabel } from "../../src/lib/rider/break-label";
@@ -204,6 +205,22 @@ ok("riderPhase", () => {
   );
   // A break that has run out is not a break.
   assert.equal(riderPhase({ ...online, breakUntil: at(1000) }, now), "online");
+});
+
+ok("startsOnline: opening the app puts a rider online unless they switched off the same working day", () => {
+  const ended = (iso: string, by: string) => ({ endedAt: iso, endedBy: by });
+  const noon = new Date("2026-10-21T06:30:00Z"); // 12:00 IST
+  assert.equal(startsOnline(null, noon), true, "never worked yet");
+  assert.equal(startsOnline(ended("2026-10-21T05:00:00Z", "rider"), noon), false, "switched off this morning");
+  assert.equal(startsOnline(ended("2026-10-21T05:00:00Z", "ops"), noon), false, "ops took them off");
+  assert.equal(startsOnline(ended("2026-10-21T05:00:00Z", "logout"), noon), true, "signing out is not switching off");
+  assert.equal(startsOnline(ended("2026-10-20T16:00:00Z", "rider"), noon), true, "yesterday's off is over");
+  // 23:30 IST off; opened at 01:00 IST and 03:59 IST: same working day. 04:00 IST: a new one.
+  const late = ended("2026-10-20T18:00:00Z", "rider");
+  assert.equal(startsOnline(late, new Date("2026-10-20T19:30:00Z")), false);
+  assert.equal(startsOnline(late, new Date("2026-10-20T22:29:00Z")), false);
+  assert.equal(startsOnline(late, new Date("2026-10-20T22:30:00Z")), true);
+  assert.equal(startsOnline({ endedAt: null, endedBy: "rider" }, noon), false, "unknown end: stay off");
 });
 
 ok("breakLabel: 'until I resume' is words, never a date; a timed break is an IST clock time", () => {

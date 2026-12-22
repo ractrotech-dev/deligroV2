@@ -223,21 +223,17 @@ void main() {
       // 1-6
       expect(_in('tile-deliveries', find.text('9')), findsOneWidget);
       expect(
-        _in('tile-deliveries', find.text("Today's deliveries")),
-        findsOneWidget,
-      );
-      expect(
         _in('tile-deliveries', find.text('Accepted today')),
         findsOneWidget,
       );
       expect(_in('tile-pending', find.text('2')), findsOneWidget);
       expect(_in('tile-pending', find.text('Pending')), findsOneWidget);
       expect(_in('tile-accepted', find.text('3')), findsOneWidget);
-      expect(_in('tile-accepted', find.text('Accepted')), findsOneWidget);
+      expect(_in('tile-accepted', find.text('To pick up')), findsOneWidget);
       expect(_in('tile-picked-up', find.text('4')), findsOneWidget);
       expect(_in('tile-picked-up', find.text('Picked up')), findsOneWidget);
       expect(_in('tile-completed', find.text('5')), findsOneWidget);
-      expect(_in('tile-completed', find.text('Completed')), findsOneWidget);
+      expect(_in('tile-completed', find.text('Delivered today')), findsOneWidget);
       expect(_in('tile-cancelled', find.text('6')), findsOneWidget);
       expect(_in('tile-cancelled', find.text('Cancelled')), findsOneWidget);
       expect(_in('tile-cancelled', find.text('1 failed')), findsOneWidget);
@@ -245,6 +241,11 @@ void main() {
       expect(_in('tile-earnings-pending', find.text('₹650')), findsOneWidget);
       // 10
       expect(find.byType(AvailabilityCard), findsOneWidget);
+      // Safety is the last thing on Home.
+      expect(
+        tester.getTopLeft(find.byKey(const Key('row-safety'))).dy,
+        greaterThan(tester.getBottomLeft(find.byKey(const Key('tile-cancelled'))).dy),
+      );
       // 11
       expect(_in('current-delivery', find.text('#A1B2C3')), findsOneWidget);
       expect(_in('current-delivery', find.text('On the way')), findsOneWidget);

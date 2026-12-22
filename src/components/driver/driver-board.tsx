@@ -31,6 +31,7 @@ import type { TrackPoint } from "@/lib/tracking/rider-position";
 import { cn } from "@/lib/utils/cn";
 import { acceptDeliveryAction, advanceDeliveryAction } from "@/app/driver/actions";
 import { AvailabilitySwitch } from "@/components/driver/availability-switch";
+import { TodayPanel } from "@/components/driver/today-panel";
 import { WalletChangePanel } from "@/components/driver/wallet-change-panel";
 import { RiderAlert } from "@/components/driver/rider-alert";
 import {
@@ -502,11 +503,14 @@ interface DeliveredJob {
 export function DriverBoard({
   initial,
   live,
+  startOnline = false,
   alertSoundPreset = "chime",
   alertSoundUrl = null,
 }: Readonly<{
   initial: DriverBoardData;
   live: boolean;
+  /** Put the rider online as the board opens (`getStartsOnline`). */
+  startOnline?: boolean;
   /** From platform_settings (0044) — same sound for every rider. */
   alertSoundPreset?: string;
   alertSoundUrl?: string | null;
@@ -637,10 +641,17 @@ export function DriverBoard({
       {live ? (
         <AvailabilitySwitch
           availability={availability}
+          startOnline={startOnline}
           location={reporting}
           delivering={active !== null}
         />
       ) : null}
+
+      <TodayPanel
+        delivered={today.trips}
+        cash={live && features["driver.cash"]}
+        activeId={active?.job.id ?? null}
+      />
 
       <RiderAlert
         incomingIds={active ? [] : available.map((j) => j.id)}
@@ -661,7 +672,6 @@ export function DriverBoard({
         {delivered ? (
           <DeliveredSummary
             delivered={delivered}
-            features={features}
             today={today}
             setDelivered={setDelivered}
           />
@@ -739,12 +749,10 @@ function ReportingNote({ state }: Readonly<{ state: ReportingState }>) {
 /** "Delivery complete", with the cash the rider should now be holding. */
 function DeliveredSummary({
   delivered,
-  features,
   today,
   setDelivered,
 }: Readonly<{
   delivered: DeliveredJob;
-  features: ReturnType<typeof useFeatures>;
   today: DriverBoardData["today"];
   setDelivered: (value: null) => void;
 }>) {
@@ -782,12 +790,10 @@ function DeliveredSummary({
             <dd className="font-bold">{delivered.distanceKm} km</dd>
           </div>
         ) : null}
-        {features["driver.earnings"] ? (
-          <div className="flex justify-between py-2.5">
-            <dt className="text-muted">Trips today</dt>
-            <dd className="text-data font-bold">{today.trips}</dd>
-          </div>
-        ) : null}
+        <div className="flex justify-between py-2.5">
+          <dt className="text-muted">Delivered today</dt>
+          <dd className="text-data font-bold">{today.trips}</dd>
+        </div>
       </dl>
       <Button
         size="lg"

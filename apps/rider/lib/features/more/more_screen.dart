@@ -127,7 +127,6 @@ class MoreScreen extends ConsumerWidget {
                   subtitle: 'Contact Deligro, tickets, questions',
                   onTap: () => context.push(helpPath),
                 ),
-                const SafetyRow(),
                 NavRow(
                   key: const Key('row-settings'),
                   icon: Icons.settings_outlined,
@@ -135,6 +134,7 @@ class MoreScreen extends ConsumerWidget {
                   subtitle: 'Updates, privacy, sign out',
                   onTap: () => context.push('/more/settings'),
                 ),
+                const SafetyRow(),
               ],
             ),
           ],

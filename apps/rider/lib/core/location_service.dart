@@ -35,6 +35,11 @@ enum LocationGate {
 /// the wording: a change that needs fresh consent bumps it.
 const locationDisclosureKey = 'loc_disclosure_v1';
 
+/// Prefs key for "and that opening the app puts them online by itself" (added
+/// to the disclosure later). Sharing while online needs only the first key;
+/// the app going online without a tap needs this one too.
+const autoOnlineDisclosureKey = 'auto_online_disclosure_v1';
+
 /// Idle riders post a fix every 30 s; on a delivery, every 10 s.
 const _idleEvery = Duration(seconds: 30);
 const _activeEvery = Duration(seconds: 10);
@@ -148,7 +153,16 @@ class LocationService {
   void report(LocationGate? gate) => _publish(gate);
 
   /// Remembers that the rider has read the disclosure and said Continue.
-  Future<void> acceptDisclosure() => prefs.setBool(locationDisclosureKey, true);
+  Future<void> acceptDisclosure() async {
+    await prefs.setBool(locationDisclosureKey, true);
+    await prefs.setBool(autoOnlineDisclosureKey, true);
+  }
+
+  /// [check] for the app going online by itself: never a prompt, and only for
+  /// a rider who has read that it does.
+  Future<LocationGate> checkSilently() async => prefs.getBool(autoOnlineDisclosureKey) == true
+      ? check(prompt: false)
+      : LocationGate.needsDisclosure;
 
   /// Whether sharing can start now. Asks for the permission when it can; pass
   /// `prompt: false` to only look (used when the app reopens while the rider
@@ -554,8 +568,9 @@ final locationServiceProvider = Provider<LocationService>((ref) {
     unawaited(service.setActiveDelivery(carrying));
     if (carrying) {
       resume();
-    } else if (was != false) {
-      // The delivery just ended (or the board's first word is "none"). Only
+    } else if (was == true || (was == null && service.running)) {
+      // The delivery just ended (or the board's first word is "none" while
+      // sharing: with nothing running, a notice about going online stays). Only
       // on that change: the board answers every 5 s, and a notice the rider
       // still has to act on must not be wiped by each answer.
       stopIfFree();

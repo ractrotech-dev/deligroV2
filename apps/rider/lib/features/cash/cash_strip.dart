@@ -10,9 +10,8 @@ import '../../theme/app_theme.dart';
 import 'cash_screen.dart' show cashPath;
 
 /// The cash the rider holds, or null while unknown, on error, or when none.
-/// Home and More show cash only when there is some; a failed or missing cash
-/// service never gets in the way of either screen. Null, and not asked for,
-/// while the rider's `driver.cash` switch is off.
+/// The More badge. Null, and not asked for, while the rider's `driver.cash`
+/// switch is off.
 int? pendingCash(WidgetRef ref) {
   if (!cashOn(ref)) return null;
   final s = ref.watch(cashSummaryProvider(ref.watch(riderKeyProvider))).value;
@@ -25,61 +24,94 @@ int? pendingCash(WidgetRef ref) {
 /// off never sends a cash request the server would refuse.
 bool cashOn(WidgetRef ref) => ref.watch(currentMeProvider)?.feature(cashFeature) ?? false;
 
-/// Home: "Cash in hand ₹X" under the money row when the rider holds cash.
-/// It is a reminder of money that belongs to Deligro, not one of the day's
-/// figures, and says so.
-class CashInHandStrip extends ConsumerWidget {
-  const CashInHandStrip({super.key});
+/// Home: the cash the rider still has to hand in, what they collected today and
+/// from how many orders, and what is left to collect on the orders they carry.
+/// Always there while `driver.cash` is on; opens the Cash screen.
+class CashPanel extends ConsumerWidget {
+  const CashPanel({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (!cashOn(ref)) return const SizedBox.shrink();
-    final summary = ref.watch(cashSummaryProvider(ref.watch(riderKeyProvider))).value;
-    if (summary == null || summary.pending <= 0) return const SizedBox.shrink();
+    final s = ref.watch(cashSummaryProvider(ref.watch(riderKeyProvider))).value;
+    if (s == null) return const SizedBox.shrink();
     final c = context.colors;
-    final tone = summary.over ? c.deal : c.ink;
+    final tone = s.over ? c.deal : c.ink;
+    final muted = TextStyle(color: c.muted, fontSize: 13, height: 1.3);
+    final orders = s.cashOrdersToday;
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(radiusBlock),
+      side: BorderSide(color: s.over ? c.deal : c.line),
+    );
+    Widget figure(Key key, String label, int amount, String caption) => Expanded(
+      child: Column(
+        key: key,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: muted.copyWith(fontWeight: FontWeight.w700)),
+          Text(money(amount), style: dataStyle(context, size: 18, weight: FontWeight.w800)),
+          Text(caption, style: muted),
+        ],
+      ),
+    );
     return Padding(
-      padding: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.only(top: 16),
       child: Material(
-        color: summary.over ? c.dealSoft : c.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(radiusBlock),
-          side: BorderSide(color: summary.over ? c.deal : c.line),
-        ),
+        color: s.over ? c.dealSoft : c.surface,
+        shape: shape,
         child: InkWell(
-          key: const Key('home-cash-strip'),
-          customBorder: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(radiusBlock),
-          ),
+          key: const Key('home-cash'),
+          customBorder: shape,
           onTap: () => context.push(cashPath),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Row(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Icon(Icons.payments_outlined, color: tone),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Cash in hand ${money(summary.pending)}',
-                        key: const Key('home-cash-amount'),
-                        style: TextStyle(
-                          color: tone,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                        ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Cash to submit', style: muted.copyWith(fontWeight: FontWeight.w700)),
+                          Text(
+                            money(s.available),
+                            key: const Key('home-cash-amount'),
+                            style: dataStyle(context, size: 28, weight: FontWeight.w800).copyWith(color: tone),
+                          ),
+                          Text(
+                            s.submittedAwaiting > 0
+                                ? '${money(s.submittedAwaiting)} sent, waiting to be confirmed'
+                                : s.available > 0
+                                ? 'Give it to your manager or the owner'
+                                : 'Nothing to hand in',
+                            style: muted,
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Not your salary',
-                        style: TextStyle(color: c.muted, fontSize: 13),
-                      ),
-                    ],
-                  ),
+                    ),
+                    Icon(Icons.chevron_right_rounded, color: c.muted),
+                  ],
                 ),
-                Icon(Icons.chevron_right_rounded, color: c.muted),
+                Divider(height: 24, color: c.line),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    figure(
+                      const Key('home-cash-today'),
+                      'Collected today',
+                      s.collectedToday,
+                      orders == null
+                          ? 'From cash orders'
+                          : orders == 1
+                          ? '1 cash order'
+                          : '$orders cash orders',
+                    ),
+                    const SizedBox(width: 12),
+                    figure(const Key('home-cash-to-collect'), 'To collect now', s.toCollect, 'On your current orders'),
+                  ],
+                ),
               ],
             ),
           ),

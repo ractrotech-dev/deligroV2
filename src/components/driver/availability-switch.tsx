@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
-import { Coffee, Loader2, Play, Power } from "lucide-react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/confirm-dialog";
 import { setAvailabilityAction } from "@/app/driver/actions";
@@ -47,12 +47,12 @@ const BREAK_CHOICES: readonly { minutes: number | null; label: string }[] = [
 type LocationState = "off" | "starting" | "reporting" | "denied" | "unavailable";
 
 const PHASE_LOOK = {
-  offline: { title: "Offline", badge: "bg-surface-2 text-muted" },
-  online: { title: "Online", badge: "bg-green-soft text-green" },
-  break: { title: "On a break", badge: "bg-accent-soft text-accent-ink" },
+  offline: { title: "Offline", dot: "bg-muted" },
+  online: { title: "Online", dot: "bg-green" },
+  break: { title: "On a break", dot: "bg-accent" },
   // In a shift but dispatch is skipping them: no recent position. Said in the
   // colour that means "look at this", because the rider thinks they are online.
-  stale: { title: "Online", badge: "bg-deal-soft text-deal" },
+  stale: { title: "Online", dot: "bg-deal" },
 } as const;
 
 function subtitle(
@@ -76,7 +76,9 @@ function subtitle(
 }
 
 /**
- * The rider's Online / Offline / On a break switch, for the web portal.
+ * The rider's Online / Offline / On a break switch, for the web portal: one slim
+ * row. Riders are active by default, so opening the board switches it on
+ * (`startOnline`, the server's word) and this is rarely touched.
  *
  * The server decides — every tap goes through `setAvailabilityAction`, which
  * runs the same rules as `/api/rider/status` — and this component only shows
@@ -88,10 +90,13 @@ function subtitle(
  */
 export function AvailabilitySwitch({
   availability,
+  startOnline,
   location,
   delivering,
 }: Readonly<{
   availability: RiderAvailability;
+  /** Offline, and not because they switched off today: opening the board puts them online. */
+  startOnline: boolean;
   /** What the board's location watch is doing, to explain a rider with no position. */
   location: LocationState;
   /** A delivery is in flight (the server will refuse a break or go-offline). */
@@ -130,79 +135,66 @@ export function AvailabilitySwitch({
     });
   }
 
+  // Once per visit, however often the board re-renders: a rider who switches off
+  // on this screen stays off.
+  const started = useRef(false);
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      if (started.current) return;
+      started.current = true;
+      if (startOnline) run("online");
+    }, 0);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the visit's first render only
+  }, []);
+
   const busy = (action: string) => pending && busyAction === action;
 
+  const online = phase !== "offline";
   return (
-    <section aria-label="Availability" className="card p-3.5">
-      <div className="flex items-center gap-3">
-        <span
-          className={cn("grid size-10 shrink-0 place-items-center rounded-full", look.badge)}
-        >
-          <Power className="size-5" />
-        </span>
+    <section aria-label="Availability" className="card px-3.5 py-1.5">
+      <div className="flex items-center gap-2.5">
+        <span className={cn("size-2.5 shrink-0 rounded-full", look.dot)} />
         <div className="min-w-0 flex-1" aria-live="polite">
-          <p className="text-[17px] font-extrabold leading-none tracking-tight">{look.title}</p>
-          <p className="mt-1.5 text-xs text-muted">
+          <p className="text-sm font-extrabold leading-tight">{look.title}</p>
+          <p className="text-xs text-muted">
             {subtitle(phase, availability, location, delivering)}
           </p>
         </div>
-      </div>
-
-      <div className="mt-3 flex gap-2">
-        {phase === "offline" ? (
-          <Button
-            size="md"
-            className="min-w-0 flex-1"
-            disabled={pending}
-            onClick={() => run("online")}
-          >
-            {busy("online") ? <Loader2 className="size-5 animate-spin" /> : "Go online"}
+        {phase === "break" ? (
+          <Button size="sm" className="min-h-11" disabled={pending} onClick={() => run("resume")}>
+            {busy("resume") ? <Loader2 className="size-4 animate-spin" /> : "Resume"}
           </Button>
-        ) : (
-          <>
-            {phase === "break" ? (
-              <Button
-                size="md"
-                className="min-w-0 flex-1"
-                disabled={pending}
-                onClick={() => run("resume")}
-              >
-                {busy("resume") ? (
-                  <Loader2 className="size-5 animate-spin" />
-                ) : (
-                  <>
-                    <Play className="size-4" /> Resume
-                  </>
-                )}
-              </Button>
-            ) : (
-              <Button
-                variant="outline"
-                size="md"
-                className="min-w-0 flex-1"
-                disabled={pending}
-                onClick={() => setMenuOpen(true)}
-              >
-                {busy("break") ? (
-                  <Loader2 className="size-5 animate-spin" />
-                ) : (
-                  <>
-                    <Coffee className="size-4" /> Take a break
-                  </>
-                )}
-              </Button>
+        ) : online ? (
+          <Button
+            variant="outline"
+            size="sm"
+            className="min-h-11"
+            aria-label="Take a break"
+            disabled={pending}
+            onClick={() => setMenuOpen(true)}
+          >
+            {busy("break") ? <Loader2 className="size-4 animate-spin" /> : "Break"}
+          </Button>
+        ) : null}
+        <button
+          type="button"
+          role="switch"
+          aria-checked={online}
+          aria-label={online ? "Go offline" : "Go online"}
+          disabled={pending}
+          onClick={() => run(online ? "offline" : "online")}
+          className="grid h-11 w-12 shrink-0 place-items-center disabled:opacity-60"
+        >
+          <span
+            className={cn(
+              "flex h-6 w-11 items-center rounded-full p-0.5 transition-colors",
+              online ? "justify-end bg-green" : "justify-start bg-muted/50"
             )}
-            <Button
-              variant="outline"
-              size="md"
-              className="min-w-0 flex-1"
-              disabled={pending}
-              onClick={() => run("offline")}
-            >
-              {busy("offline") ? <Loader2 className="size-5 animate-spin" /> : "Go offline"}
-            </Button>
-          </>
-        )}
+          >
+            <span className="size-5 rounded-full bg-white shadow" />
+          </span>
+        </button>
       </div>
 
       {message ? (

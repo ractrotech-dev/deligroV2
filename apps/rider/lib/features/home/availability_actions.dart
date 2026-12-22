@@ -70,6 +70,30 @@ mixin AvailabilityActions<T extends ConsumerStatefulWidget> on ConsumerState<T> 
     await location.start(activeDelivery: onDelivery);
   }
 
+  /// Opening the app puts the rider online by itself, when the website says so
+  /// ([RiderMe.startOnline]: they have not switched off today). Quiet: no
+  /// permission prompt and no error. What stops it shows on Home, with the
+  /// button that fixes it.
+  Future<void> startOnline() async {
+    if (busy || ref.read(availabilityProvider).isOnline) return;
+    final location = ref.read(locationServiceProvider);
+    busy = true;
+    try {
+      final gate = await location.checkSilently();
+      if (!mounted || ref.read(availabilityProvider).isOnline) return;
+      location.report(gate == LocationGate.ok ? null : gate);
+      if (gate != LocationGate.ok) return;
+      await ref.read(availabilityProvider.notifier).goOnline();
+      if (!mounted) return;
+      final onDelivery = ref.read(currentMeProvider)?.activeDeliveryId != null;
+      await location.start(activeDelivery: onDelivery, askNotifications: false);
+    } catch (_) {
+      // The next answer from the website tries again; the switch is there too.
+    } finally {
+      busy = false;
+    }
+  }
+
   Future<void> goOffline() async {
     final location = ref.read(locationServiceProvider);
     await ref.read(availabilityProvider.notifier).goOffline();

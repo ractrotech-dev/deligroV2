@@ -38,6 +38,7 @@ class RiderMe {
     required this.availability,
     required this.phase,
     this.activeDeliveryId,
+    this.startOnline = false,
     this.features = const {},
     this.privacyUrl,
     this.termsUrl,
@@ -56,6 +57,10 @@ class RiderMe {
   /// `offline` | `online` | `break` | `stale`, as the server computes it.
   final String phase;
   final String? activeDeliveryId;
+
+  /// The rider is offline and has not switched off today: the app puts them
+  /// online by itself. False from a server that does not say.
+  final bool startOnline;
 
   /// `driver.history`, `driver.earnings`, … The server sends `false` only for
   /// a switch that is off; read with [feature].
@@ -88,6 +93,7 @@ class RiderMe {
           : RiderAvailabilityDto.offline,
       phase: '${j['phase'] ?? 'offline'}',
       activeDeliveryId: j['activeDeliveryId'] as String?,
+      startOnline: j['startOnline'] == true,
       features: {for (final e in features.entries) e.key: e.value != false},
       privacyUrl: legal['privacyUrl'] as String?,
       termsUrl: legal['termsUrl'] as String?,

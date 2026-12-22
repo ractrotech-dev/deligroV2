@@ -18,6 +18,7 @@ import '../../theme/app_theme.dart';
 import '../earnings/earnings_screen.dart';
 import '../earnings/earnings_widgets.dart' show earningsFeature;
 import '../history/history_screen.dart';
+import '../home/availability_actions.dart';
 import '../home/home_screen.dart';
 import '../jobs/jobs_screen.dart';
 import '../more/more_screen.dart';
@@ -124,7 +125,7 @@ class RiderShell extends ConsumerStatefulWidget {
 }
 
 class _RiderShellState extends ConsumerState<RiderShell>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, AvailabilityActions<RiderShell> {
   /// When the update check last ran: the app asks at launch, then again on
   /// coming back to the front at most every [updateRecheckEvery].
   DateTime? _updateCheckedAt;
@@ -135,6 +136,14 @@ class _RiderShellState extends ConsumerState<RiderShell>
     WidgetsBinding.instance.addObserver(this);
     _updateCheckedAt = _now();
     _resumeAlerts();
+    // Riders are active unless they switch off: each answer from the website
+    // that says so puts them online, whatever tab is showing.
+    ref.listenManual(currentMeProvider, (_, me) {
+      if (me == null || !me.startOnline || me.availability.isOnline) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(startOnline());
+      });
+    }, fireImmediately: true);
   }
 
   DateTime _now() {

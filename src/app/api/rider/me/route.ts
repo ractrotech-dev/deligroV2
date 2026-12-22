@@ -8,6 +8,7 @@ import {
   getRiderAvailability,
   getRiderCode,
   getRiderLegalLinks,
+  getStartsOnline,
 } from "@/lib/data-access/rider-status";
 import { getRiderProfileStatus, getRiderVerificationNote } from "@/lib/data-access/rider-profile";
 import { riderWorkBlock } from "@/lib/data-access/rider-work";
@@ -29,6 +30,10 @@ const RIDER_FEATURES = featuresFor("driver").map((f) => f.key as FeatureKey);
  * `profile` (0086): `{ verification, documentsComplete, needsAttention }` for
  * the Home badge and the red dot on More -> Profile & documents; null on a
  * database without 0086.
+ *
+ * `startOnline`: the rider is offline and the app should put them online by
+ * itself now (they have not switched off today). The app still needs the
+ * location disclosure and permission first.
  *
  *   403 account_suspended | verification_rejected
  *       { error, reason, contact: { phone, whatsapp } }
@@ -74,6 +79,8 @@ export async function GET() {
         getRiderProfileStatus(profile.id),
       ]);
 
+    const startOnline = !availability.isOnline && (await getStartsOnline(profile.id));
+
     return NextResponse.json({
       id: profile.id,
       name: profile.full_name?.trim() ?? "",
@@ -82,6 +89,7 @@ export async function GET() {
       riderCode,
       availability,
       phase: riderPhase(availability, new Date()),
+      startOnline,
       activeDeliveryId,
       features: Object.fromEntries(RIDER_FEATURES.map((k) => [k, features[k] !== false])),
       legal,

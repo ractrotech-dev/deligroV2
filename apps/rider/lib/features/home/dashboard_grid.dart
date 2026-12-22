@@ -130,10 +130,18 @@ class CountGrid extends StatelessWidget {
       children: [
         pair(
           CountTile(
+            key: const Key('tile-completed'),
+            label: 'Delivered today',
+            value: today.completed,
+            icon: Icons.check_circle_outline_rounded,
+            tint: c.green.withValues(alpha: 0.14),
+            iconColor: c.green,
+            onTap: history == null ? null : () => history('delivered'),
+          ),
+          CountTile(
             key: const Key('tile-deliveries'),
-            label: "Today's deliveries",
+            label: 'Accepted today',
             value: today.deliveries,
-            subtitle: 'Accepted today',
             icon: Icons.local_shipping_outlined,
             tint: c.surface2.withValues(alpha: 0.6),
             iconColor: c.ink,
@@ -143,6 +151,9 @@ class CountGrid extends StatelessWidget {
             // and its filter cannot say "accepted today".
             onTap: null,
           ),
+        ),
+        const SizedBox(height: 10),
+        pair(
           CountTile(
             key: const Key('tile-pending'),
             label: 'Pending',
@@ -152,18 +163,18 @@ class CountGrid extends StatelessWidget {
             iconColor: c.accentInk,
             onTap: toJobs,
           ),
-        ),
-        const SizedBox(height: 10),
-        pair(
           CountTile(
             key: const Key('tile-accepted'),
-            label: 'Accepted',
+            label: 'To pick up',
             value: today.accepted,
             icon: Icons.assignment_turned_in_outlined,
             tint: c.blue.withValues(alpha: 0.14),
             iconColor: c.blue,
             onTap: toJobs,
           ),
+        ),
+        const SizedBox(height: 10),
+        pair(
           CountTile(
             key: const Key('tile-picked-up'),
             label: 'Picked up',
@@ -172,18 +183,6 @@ class CountGrid extends StatelessWidget {
             tint: c.pop.withValues(alpha: 0.22),
             iconColor: dark ? c.pop : c.popInk,
             onTap: toJobs,
-          ),
-        ),
-        const SizedBox(height: 10),
-        pair(
-          CountTile(
-            key: const Key('tile-completed'),
-            label: 'Completed',
-            value: today.completed,
-            icon: Icons.check_circle_outline_rounded,
-            tint: c.green.withValues(alpha: 0.14),
-            iconColor: c.green,
-            onTap: history == null ? null : () => history('delivered'),
           ),
           CountTile(
             key: const Key('tile-cancelled'),

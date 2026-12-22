@@ -47,6 +47,8 @@ export interface RiderCashSummary {
   /** COD totals of the deliveries the rider holds (assigned or picked up), still to collect. */
   toCollect: number;
   collectedToday: number;
+  /** How many cash orders `collectedToday` came from. */
+  cashOrdersToday: number;
   depositedToday: number;
   collectedTotal: number;
   depositedTotal: number;
@@ -187,6 +189,7 @@ export function buildCashSummary(input: CashPositionInput, now: Date = new Date(
   return {
     toCollect: input.toCollect,
     collectedToday: collectedByDay.get(today) ?? 0,
+    cashOrdersToday: input.collections.filter((c) => c.amount > 0 && istDay(c.at) === today).length,
     depositedToday: depositedByDay.get(today) ?? 0,
     collectedTotal,
     depositedTotal,

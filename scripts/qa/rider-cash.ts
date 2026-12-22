@@ -110,7 +110,7 @@ async function pureTier(): Promise<void> {
   await group("a rider with no COD orders ever: zeros, no days, nothing over (Review Focus 5, server side)", () => {
     const s = m.buildCashSummary(base, NOW);
     assert.deepEqual(s, {
-      toCollect: 0, collectedToday: 0, depositedToday: 0, collectedTotal: 0, depositedTotal: 0, pending: 0,
+      toCollect: 0, collectedToday: 0, cashOrdersToday: 0, depositedToday: 0, collectedTotal: 0, depositedTotal: 0, pending: 0,
       submittedAwaiting: 0, oldestUndepositedAt: null, overLimit: false, overHours: false, limit: 5000, maxHours: 24, days: [],
     });
   });
@@ -156,6 +156,7 @@ async function pureTier(): Promise<void> {
     assert.equal(day(s, "2026-10-21")?.collected, 100, "18:45Z = 00:15 IST on the 21st");
     assert.equal(day(s, "2026-10-20")?.collected, 40, "18:15Z = 23:45 IST on the 20th");
     assert.equal(s.collectedToday, 100);
+    assert.equal(s.cashOrdersToday, 1, "yesterday's order is not counted");
   });
 
   await group("day statuses across three days with a LATE deposit (deposits settle the oldest cash first)", () => {
@@ -709,6 +710,7 @@ async function dataTier(): Promise<void> {
     assert.equal(s.toCollect, 450, "only the cash order in hand: the online one is not cash to collect");
     assert.equal(s.collectedTotal, 1000, "400 + 350 + 250: the online-paid order is not collected cash");
     assert.equal(s.collectedToday, 600);
+    assert.equal(s.cashOrdersToday, 2);
     assert.equal(s.depositedTotal, 600, "this rider's rider_to_manager handovers only");
     assert.equal(s.depositedToday, 600);
     assert.equal(s.pending, 400);

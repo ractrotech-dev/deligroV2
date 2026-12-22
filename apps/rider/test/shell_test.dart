@@ -13,6 +13,7 @@ import 'package:deligro_rider/core/push_routes.dart' show pendingPushProvider;
 import 'package:deligro_rider/core/ring.dart' show RingChannel;
 import 'package:deligro_rider/core/update_check.dart';
 import 'package:deligro_rider/data/rider_repository.dart';
+import 'package:deligro_rider/features/home/availability_card.dart';
 import 'package:deligro_rider/features/shell/rider_shell.dart';
 import 'package:deligro_rider/router.dart';
 import 'package:deligro_rider/state/clock.dart';
@@ -248,6 +249,7 @@ Future<_Harness> _pump(
   bool withUpdateGate = false,
   RiderRepository Function(ApiClient)? repo,
   List<Override> extra = const [],
+  FakeGeolocator? geo,
 }) async {
   tester.view.physicalSize = const Size(360 * 3, 720 * 3);
   tester.view.devicePixelRatio = 3;
@@ -257,7 +259,7 @@ Future<_Harness> _pump(
   if (signedIn) await supabase.auth.recoverSession(_sessionJson('rider-1'));
   // Location is allowed, the disclosure already read, and the phone is a fake:
   // going online starts a service that has no GPS to wait for.
-  GeolocatorPlatform.instance = FakeGeolocator();
+  GeolocatorPlatform.instance = geo ?? FakeGeolocator();
   SharedPreferences.setMockInitialValues({locationDisclosureKey: true, ...prefs});
   final api = ApiClient(supabase.auth, client: MockClient(server.handle));
   final container = ProviderContainer(
@@ -377,7 +379,7 @@ void main() {
     ) async {
       await _pump(tester, server: _Server());
       expect(find.text("You're offline"), findsOneWidget);
-      expect(_inChip('Offline'), findsOneWidget);
+      expect(_inChip('Switch on to get orders'), findsOneWidget);
       expect(find.byKey(const Key('break-button')), findsNothing);
     });
 
@@ -404,7 +406,7 @@ void main() {
 
         await _tap(tester, _switch);
 
-        expect(_inChip('Online'), findsOneWidget);
+        expect(_inChip("You're online"), findsOneWidget);
         expect(_inChip('Waiting'), findsNothing);
         expect(find.textContaining('Time online'), findsOneWidget);
       },
@@ -422,6 +424,59 @@ void main() {
       await _pump(tester, server: server);
       expect(find.text("You're online"), findsOneWidget);
       expect(find.textContaining('1 h 14 min'), findsOneWidget);
+    });
+
+    group('online by itself', () {
+      const accepted = {autoOnlineDisclosureKey: true};
+      _Server starting() => _Server()..me['startOnline'] = true;
+
+      testWidgets('opening the app puts the rider online, on any tab, with no tap', (tester) async {
+        final server = starting();
+        await _pump(tester, server: server, prefs: accepted);
+        expect(server.count('/api/rider/status'), 1);
+        expect(server.lastBody('/api/rider/status'), {'action': 'online'});
+        expect(find.text("You're online"), findsOneWidget);
+        // One slim row, not the card that used to fill the screen.
+        expect(tester.getSize(find.byType(AvailabilityCard)).height, lessThan(130)); // the test font wraps
+      });
+
+      testWidgets('not when the server does not say so: they switched off today, or it is an older server', (tester) async {
+        final server = _Server();
+        await _pump(tester, server: server, prefs: accepted);
+        expect(server.count('/api/rider/status'), 0);
+        expect(find.text("You're offline"), findsOneWidget);
+      });
+
+      testWidgets('switching off stays off, also when the app comes back', (tester) async {
+        final server = starting();
+        final h = await _pump(tester, server: server, prefs: accepted);
+        await _tap(tester, _switch);
+        expect(server.lastBody('/api/rider/status'), {'action': 'offline'});
+        server.me['startOnline'] = false; // what the server says from then on
+        h.container.invalidate(meProvider);
+        await _settle(tester);
+        expect(server.count('/api/rider/status'), 2);
+        expect(find.text("You're offline"), findsOneWidget);
+      });
+
+      testWidgets('a rider who has not read that it does this is asked first, then goes online', (tester) async {
+        final server = starting();
+        await _pump(tester, server: server);
+        expect(server.count('/api/rider/status'), 0);
+        expect(find.byKey(const Key('location-notice')), findsOneWidget);
+        await _tap(tester, find.byKey(const Key('review-disclosure')));
+        await _tap(tester, find.byKey(const Key('disclosure-continue')));
+        expect(server.lastBody('/api/rider/status'), {'action': 'online'});
+        expect(find.text("You're online"), findsOneWidget);
+        expect(find.byKey(const Key('location-notice')), findsNothing);
+      });
+
+      testWidgets('without location allowed: no prompt, not online, and Home says why', (tester) async {
+        final server = starting();
+        await _pump(tester, server: server, prefs: accepted, geo: FakeGeolocator(permission: LocationPermission.denied));
+        expect(server.count('/api/rider/status'), 0);
+        expect(find.byKey(const Key('location-notice')), findsOneWidget);
+      });
     });
 
     testWidgets('going offline calls setStatus(offline)', (tester) async {
@@ -746,7 +801,7 @@ void main() {
     ) async {
       await _pump(tester, server: _Server());
       await _openSettings(tester);
-      expect(find.text('2.2.1 (6)'), findsOneWidget);
+      expect(find.text('2.2.2 (7)'), findsOneWidget);
       // The rider app is English only: no row to choose the app's words.
       expect(find.textContaining(RegExp('^lang', caseSensitive: false)), findsNothing);
       expect(find.text('English'), findsNothing);
@@ -772,7 +827,7 @@ void main() {
             .last
             .url
             .queryParameters,
-        {'app': 'rider', 'versionCode': '6'},
+        {'app': 'rider', 'versionCode': '7'},
       );
       expect(find.text("You're on the latest version."), findsOneWidget);
     });

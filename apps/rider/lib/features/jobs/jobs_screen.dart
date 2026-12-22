@@ -454,12 +454,12 @@ class _OfflineStateState extends ConsumerState<_OfflineState> with AvailabilityA
           Semantics(
             liveRegion: true,
             child: Text(
-              "You're offline — go online to get orders",
+              "You're offline. Switch on to get orders",
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.titleLarge,
             ),
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 10),
           AvailabilitySwitch(
             online: false,
             busy: busy,

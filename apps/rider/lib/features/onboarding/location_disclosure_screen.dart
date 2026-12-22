@@ -36,8 +36,9 @@ const _points = <_Point>[
     Icons.schedule_rounded,
     'When',
     'Only while you are online, including when the app is closed or your '
-        'screen is locked. A notification shows while it is on. Nothing is '
-        'collected when you are offline.',
+        'screen is locked. Opening the app puts you online by itself, unless '
+        'you switched off earlier that day. A notification shows while it is '
+        'on. Nothing is collected when you are offline.',
   ),
   _Point(
     Icons.local_offer_outlined,
@@ -54,7 +55,8 @@ const _points = <_Point>[
   _Point(
     Icons.power_settings_new_rounded,
     'How to stop',
-    'Go offline. Sharing stops at once.',
+    'Switch off on Home. Sharing stops at once, and you stay off until '
+        'the next day or until you switch on.',
   ),
 ];
 
@@ -69,6 +71,7 @@ class LocationDisclosureScreen extends ConsumerWidget {
 
   Future<void> _continue(BuildContext context, WidgetRef ref) async {
     await ref.read(prefsProvider).setBool(locationDisclosureKey, true);
+    await ref.read(prefsProvider).setBool(autoOnlineDisclosureKey, true);
     if (context.mounted) context.pop(true);
   }
 

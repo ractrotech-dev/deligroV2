@@ -1167,7 +1167,7 @@ void main() {
         'live tracking',
         'Deligro ops',
         'only while you carry their order',
-        'Go offline',
+        'Switch off on Home',
       ]) {
         expect(find.textContaining(t), findsWidgets, reason: t);
       }

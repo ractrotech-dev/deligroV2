@@ -6,7 +6,7 @@ const ROUTE = "/api/rider/cash/summary";
 /**
  * GET /api/rider/cash/summary — the Cash screen's figures.
  *
- *   200 RiderCashSummary { toCollect, collectedToday, depositedToday,
+ *   200 RiderCashSummary { toCollect, collectedToday, cashOrdersToday, depositedToday,
  *       collectedTotal, depositedTotal, pending, submittedAwaiting,
  *       oldestUndepositedAt, overLimit, overHours, limit, maxHours,
  *       days: [{ day, collected, deposited, status, note }] }

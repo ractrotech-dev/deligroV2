@@ -36,8 +36,9 @@ const dashboardPollEvery = Duration(seconds: 15);
 /// The `driver.history` switch in `/api/rider/me`'s `features`.
 const _historyFeature = 'driver.history';
 
-/// The rider's home: who they are, then the twelve figures: the availability
-/// card, the delivery in hand, today's counts and the salary to be paid.
+/// The rider's home: who they are, the small online switch, the delivery in
+/// hand, today's counts, the cash to submit, and Safety last. Riders are on a
+/// salary: what is to be paid shows only with `driver.earnings` on.
 /// Asked again every 15 s while it shows, when
 /// the app comes back to the front, and after an availability action.
 class HomeScreen extends ConsumerStatefulWidget {
@@ -75,7 +76,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final showing = TickerMode.valuesOf(context).enabled;
     final changed = showing != _tabShowing;
     _tabShowing = showing;
-    if (changed && showing) _refresh(cash: true);
+    if (changed && showing) {
+      // This can run while the tree is being built (coming back from a page
+      // over the tabs), when nothing may be asked again yet.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _refresh(cash: true));
+    }
     _sync();
   }
 
@@ -125,8 +130,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   /// is read for this id and no other.
   String? get _riderId => ref.read(currentMeProvider)?.id;
 
-  /// [cash]: also ask for the cash summary again (the strip under the
-  /// availability card). Only when Home comes back into view, not on the
+  /// [cash]: also ask for the cash summary again (the cash panel). Only when Home comes back into view, not on the
   /// 15 s tick, which is the dashboard's alone.
   void _refresh({bool cash = false}) {
     if (!mounted) return;
@@ -184,10 +188,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               const StaleSosBanner(),
               for (final w in dash.value?.weather ?? const <WeatherNotice>[]) WeatherNoticeCard(notice: w),
               const SizedBox(height: 12),
-              const RowsCard(children: [SafetyRow()]),
-              const CashInHandStrip(),
-              const SizedBox(height: 12),
               ..._figures(context, me, dash),
+              const SizedBox(height: 16),
+              const RowsCard(children: [SafetyRow()]),
             ],
           ),
         ),
@@ -227,6 +230,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               ],
             ),
           ),
+          const CashPanel(),
         ];
       }
       return [
@@ -234,6 +238,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           padding: EdgeInsets.symmetric(vertical: 32),
           child: Center(child: CircularProgressIndicator()),
         ),
+        const CashPanel(),
       ];
     }
     final money = me?.feature(earningsFeature) == false ? null : d.money;
@@ -250,6 +255,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               )
             : null,
       ),
+      const CashPanel(),
       if (money != null) ...[
         const SizedBox(height: 16),
         MoneyRow(figures: money),

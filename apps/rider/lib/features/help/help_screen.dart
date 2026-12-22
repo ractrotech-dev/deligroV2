@@ -9,6 +9,7 @@ import '../../models/support.dart';
 import '../../state/support.dart';
 import '../../state/providers.dart' show currentMeProvider, riderKeyProvider;
 import '../../theme/app_theme.dart';
+import '../earnings/earnings_widgets.dart' show earningsFeature;
 import '../../widgets/common.dart';
 import '../../widgets/rows.dart';
 import 'new_ticket_screen.dart';
@@ -30,11 +31,14 @@ final helpRoute = GoRoute(
 const helpPath = '/more/help';
 String ticketPath(String id) => '$helpPath/tickets/$id';
 
+/// Shown only while the rider's Salary tab is (`driver.earnings`).
+const _payQuestion = 'Where do I see my pay?';
+
 /// The questions riders ask most, answered from what the app does.
-const faqs = [
+const _faqs = [
   (
     'How do I start getting orders?',
-    'Open Home and go online. You get offers only while you are online and the app can see your location.',
+    'Open the app. It puts you online by itself, unless you switched off earlier that day. You get offers only while you are online and the app can see your location.',
   ),
   (
     'What if the customer does not answer?',
@@ -49,7 +53,7 @@ const faqs = [
     'Call 112 dials 112 from your phone. Alert Deligro sends your location to Deligro ops only. It does not call 112 or the police for you.',
   ),
   (
-    'Where do I see my pay?',
+    _payQuestion,
     'Open Salary. Deligro records your pay and payments there.',
   ),
   (
@@ -75,6 +79,8 @@ class HelpScreen extends ConsumerWidget {
     // `driver.support` off (Admin → Feature access): no tickets. Calling and
     // WhatsApping Deligro, the questions, and Safety stay.
     final tickets = ref.watch(currentMeProvider)?.feature(supportFeature) ?? true;
+    final salary = ref.watch(currentMeProvider)?.feature(earningsFeature) ?? false;
+    final faqs = [for (final q in _faqs) if (salary || q.$1 != _payQuestion) q];
     final c = context.colors;
     return Scaffold(
       appBar: AppBar(title: const Text('Help')),

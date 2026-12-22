@@ -6,7 +6,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import { getProfile } from "@/lib/auth";
 import { getDriverBoard, type DriverBoardData } from "@/lib/data-access/driver-orders";
-import { getRiderAvailability } from "@/lib/data-access/rider-status";
+import { getRiderAvailability, getStartsOnline } from "@/lib/data-access/rider-status";
 import type { RiderAvailability } from "@/lib/rider/availability";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { getSettings } from "@/lib/settings";
@@ -83,6 +83,7 @@ export default async function DriverPage() {
     staffFeatureOn("driver.call_customer"),
   ]);
   const loaded: DriverBoardData = { ...jobs, availability };
+  const startOnline = !availability.isOnline && (await getStartsOnline(profile.id));
   // Calling switched off (Admin → Feature access): don't send the number at
   // all — hiding the button alone would still ship it to the phone.
   const board =
@@ -97,6 +98,7 @@ export default async function DriverPage() {
     <DriverBoard
       initial={board}
       live
+      startOnline={startOnline}
       alertSoundPreset={settings.riderAlertSoundPreset}
       alertSoundUrl={settings.riderAlertSoundUrl}
     />

@@ -16,6 +16,9 @@ wrong. Add new rules here as the owner decides them.
   approved and why. Managers keep the permissions they are given.
 - **Riders get a fixed salary only,** paid outside the app and recorded in it. No
   incentives, bonuses, targets or extra pay, and riders don't see those features.
+  Riders don't see a Salary section either (switched off 2026-12-22, Admin → App
+  features → Riders); it is kept under rider management. What they see is orders
+  delivered today, cash collected and cash to submit.
 
 ## Customer wallet
 
@@ -57,6 +60,11 @@ for everyone or for one person or shop.
 - **Cash only for now.** Razorpay online payment comes later.
 - **The admin panel controls this:** whether online payment is on, and the cash limit.
   Above the cash limit, the order can only be paid online.
+
+## Riders are active by default
+
+- Opening the rider app or the rider website puts the rider online by itself. A rider
+  who switches off stays off until 4 am the next day, or until they switch on again.
 
 ## Rider cash
 
