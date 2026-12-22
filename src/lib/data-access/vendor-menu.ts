@@ -203,12 +203,36 @@ function rethrowMenuError(error: { code?: string; message?: string }, touchedInv
   throw error;
 }
 
+/**
+ * Whether a dish's sizes set what the customer pays. A chosen size replaces
+ * the dish's own price at checkout (guard_order_item_insert, 0062), so only
+ * then may the dish itself sit at ₹0. With no size on sale the dish's own
+ * price is charged, and ₹0 would give the food away.
+ */
+const sizesSetPrice = (variants: { price: number; available: boolean }[]) =>
+  variants.some((v) => v.available && v.price >= 1);
+
+/** Refuses ₹0 on an edit, unless the dish is already at ₹0 or its sizes set the price. */
+async function assertZeroPriceAllowed(menuItemId: string, restaurantId: string): Promise<void> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("menu_items")
+    .select("price")
+    .eq("id", menuItemId)
+    .eq("restaurant_id", restaurantId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data || data.price === 0) return;
+  const options = (await loadMenuOptions([menuItemId])).get(menuItemId);
+  if (!sizesSetPrice(options?.variants ?? [])) throw new Error("invalid_price");
+}
+
 function normalizeInput(input: MenuItemInput) {
   const name = input.name.trim();
   const category = input.category.trim() || "Popular";
   const price = Math.round(input.price);
   if (!name) throw new Error("name_required");
-  if (price < 0) throw new Error("invalid_price");
+  if (!(price >= 1)) throw new Error("invalid_price");
   const externalId = input.externalId?.trim() || null;
   const row: Record<string, unknown> = {
     name,
@@ -401,7 +425,8 @@ function editedDetails(input: Partial<MenuItemInput>): Record<string, unknown> {
     patch.description = input.description.trim() || null;
   if (input.price !== undefined) {
     const price = Math.round(input.price);
-    if (price < 0) throw new Error("invalid_price");
+    // 0 is settled by assertZeroPriceAllowed, which has to read the dish.
+    if (!(price >= 0)) throw new Error("invalid_price");
     patch.price = price;
   }
   if (input.category !== undefined)
@@ -435,6 +460,7 @@ export async function updateMenuItem(
   const patch = { ...editedDetails(input), ...editedFlags(input), ...inventory };
 
   if (Object.keys(patch).length === 0) return false;
+  if (patch.price === 0) await assertZeroPriceAllowed(menuItemId, restaurant.id);
 
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -610,6 +636,11 @@ export async function duplicateMenuItem(
 
   if (error) throw error;
   if (!source) return null;
+  // A copy is a new dish: ₹0 only where the sizes copied with it set the price.
+  if (source.price < 1) {
+    const options = (await loadMenuOptions([menuItemId])).get(menuItemId);
+    if (!sizesSetPrice(options?.variants ?? [])) throw new Error("invalid_price");
+  }
 
   const baseName = source.name.replace(/\(copy\)\s*$/i, "").trim();
   const { data, error: insertError } = await supabase
@@ -736,12 +767,14 @@ export async function replaceMenuOptions(menuItemId: string, input: MenuOptionsI
   const supabase = await createClient();
   const { data: item, error } = await supabase
     .from("menu_items")
-    .select("id")
+    .select("id, price")
     .eq("id", menuItemId)
     .eq("restaurant_id", restaurant.id)
     .maybeSingle();
   if (error) throw error;
   if (!item) return false;
+  // Taking the last size off a ₹0 dish would put it on sale for nothing.
+  if (item.price < 1 && !sizesSetPrice(input.variants)) throw new Error("invalid_price");
 
   try {
     await syncRows(supabase, "menu_item_variants", { column: "menu_item_id", id: menuItemId }, input.variants, (v) => ({

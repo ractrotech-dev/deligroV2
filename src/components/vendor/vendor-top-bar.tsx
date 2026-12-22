@@ -10,6 +10,7 @@ import {
   ShellModeToggle,
   type ShellMode,
 } from "@/components/shared/desktop-shell-switcher";
+import type { StoreStatusText } from "@/components/vendor/store-status";
 import type { OwnedRestaurant } from "@/lib/data-access/vendor-restaurant";
 
 /**
@@ -25,6 +26,7 @@ import type { OwnedRestaurant } from "@/lib/data-access/vendor-restaurant";
 export function VendorTopBar({
   restaurantName,
   isOpen,
+  status,
   restaurants,
   activeSlug,
   showControls,
@@ -35,6 +37,7 @@ export function VendorTopBar({
 }: {
   restaurantName: string;
   isOpen: boolean;
+  status: StoreStatusText;
   restaurants: OwnedRestaurant[];
   activeSlug: string;
   showControls: boolean;
@@ -81,15 +84,15 @@ export function VendorTopBar({
         )}
 
         <div className="ml-auto flex shrink-0 items-center gap-1">
-          {isOpen ? (
+          {status.open ? (
             <span className="hidden items-center gap-1.5 rounded-[var(--c-r)] border border-line bg-surface px-2.5 py-1.5 text-[11.5px] font-medium text-ink sm:inline-flex">
               <span className="c-dot bg-green" />
-              Accepting orders
+              {status.label}
             </span>
           ) : (
             <span className="hidden items-center gap-1.5 rounded-[var(--c-r)] bg-[var(--c-tint-amber)] px-2.5 py-1.5 text-[11.5px] font-semibold text-[color:var(--c-ink-amber)] sm:inline-flex">
               <span className="c-status-dot" />
-              Store paused
+              {status.label}
             </span>
           )}
 

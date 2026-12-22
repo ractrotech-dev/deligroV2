@@ -40,6 +40,8 @@ check("a complete dish passes", parseMenuItemBody(dish, false), dish);
 check("name is required", err(parseMenuItemBody({ ...dish, name: "  " }, false)), "name_required");
 check("price must be whole rupees", err(parseMenuItemBody({ ...dish, price: 99.5 }, false)), "invalid_price");
 check("negative price refused", err(parseMenuItemBody({ ...dish, price: -1 }, false)), "invalid_price");
+check("a new dish at ₹0 refused", err(parseMenuItemBody({ ...dish, price: 0 }, false)), "invalid_price");
+check("an edit may carry ₹0 (updateMenuItem decides)", parseMenuItemBody({ price: 0 }, true), { price: 0 });
 check("price as a string refused", err(parseMenuItemBody({ ...dish, price: "220" }, false)), "invalid_price");
 check("veg must be said", err(parseMenuItemBody({ name: "X", price: 1, category: "" }, false)), "invalid_veg");
 check("empty category becomes Popular", (parseMenuItemBody({ ...dish, category: "" }, false) as { category: string }).category, "Popular");
@@ -72,6 +74,7 @@ check("a full set parses", parseMenuOptions(opts), {
 });
 check("an empty set clears", parseMenuOptions({}), { variants: [], addonGroups: [] });
 check("a forged id is refused", err(parseMenuOptions({ variants: [{ id: "1 or 1=1", name: "X", price: 1 }] })), "invalid_variant");
+check("a size at ₹0 refused", err(parseMenuOptions({ variants: [{ name: "X", price: 0 }] })), "invalid_variant");
 check("variant price required", err(parseMenuOptions({ variants: [{ name: "X" }] })), "invalid_variant");
 check("max below min refused", err(parseMenuOptions({ addonGroups: [{ name: "G", minSelect: 2, maxSelect: 1, addons: [{ name: "a" }, { name: "b" }] }] })), "invalid_group");
 check("min above the add-ons on offer refused", err(parseMenuOptions({ addonGroups: [{ name: "G", minSelect: 3, maxSelect: 3, addons: [{ name: "a" }] }] })), "invalid_group");

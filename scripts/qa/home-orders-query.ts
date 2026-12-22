@@ -1,14 +1,14 @@
 /**
- * QA — Home reads one in-flight order, not the order history.
+ * QA — Home reads only the in-flight orders, not the order history.
  *
- * `getActiveOrderForHome` replaced a read of up to 101 full orders with a read
- * of one. The saving only counts if the narrower query keeps what the wide one
+ * `getActiveOrdersForHome` replaced a read of up to 101 full orders with a read
+ * of the few in flight. The saving only counts if the narrower query keeps what the wide one
  * guaranteed, so this pins, offline and structurally:
- *   - Home asks for the active order only, never the full orders page;
+ *   - Home asks for the active orders only, never the full orders page;
  *   - the query stays scoped to the signed-in account (`customer_id`), never
  *     the operator-wide list;
  *   - the statuses are the same list the Orders tab calls "active";
- *   - it asks for one row, newest first.
+ *   - it asks for a small page (every active order, not just one), newest first.
  *
  * Usage: npm run test:home-orders
  */
@@ -36,19 +36,19 @@ const ui = read("src/lib/orders-ui.ts");
 const orders = read("src/lib/data-access/orders.ts");
 
 console.log("\n═══ Home page ═══");
-check("Home uses getActiveOrderForHome", /getActiveOrderForHome\(\)/.test(page), true);
+check("Home uses getActiveOrdersForHome", /getActiveOrdersForHome\(\)/.test(page), true);
 check("Home no longer reads the full orders page", /getOrdersPageData/.test(page), false);
 
 console.log("\n═══ the narrow read ═══");
-const start = ui.indexOf("export async function getActiveOrderForHome");
+const start = ui.indexOf("export async function getActiveOrdersForHome");
 const fn = ui.slice(start, ui.indexOf("\n}\n", start) + 3);
-check("getActiveOrderForHome exists exactly once", ui.split("export async function getActiveOrderForHome").length - 1, 1);
+check("getActiveOrdersForHome exists exactly once", ui.split("export async function getActiveOrdersForHome").length - 1, 1);
 check("it reads through listMyOrders (the account's own orders)", /listMyOrders\(/.test(fn), true);
 check("it never uses the operator-wide list", /listVisibleOrders/.test(fn), false);
 check("it passes the shared ACTIVE_DB_STATUSES", /statuses:\s*ACTIVE_DB_STATUSES/.test(fn), true);
-check("it asks for one row", /limit:\s*1\b/.test(fn), true);
-check("a signed-out visitor gets null without a query", /if \(!profile\) return null/.test(fn), true);
-check("a failed read is logged and shown as no active order", /catch \(err\)[\s\S]*return null/.test(fn), true);
+check("it asks for a small page, not one row", /limit:\s*10\b/.test(fn), true);
+check("a signed-out visitor gets none without a query", /if \(!profile\) return \[\]/.test(fn), true);
+check("a failed read is logged and shown as no active order", /catch \(err\)[\s\S]*return \[\]/.test(fn), true);
 
 console.log("\n═══ listMyOrders ═══");
 const lm = orders.slice(orders.indexOf("export async function listMyOrders"));

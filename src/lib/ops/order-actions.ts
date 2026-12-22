@@ -56,7 +56,7 @@ function reasonOf(v: unknown): string | null {
 export function parseActionBody(body: Record<string, unknown> | null): { ok: true; action: ParsedAction } | Fail {
   if (!body) return bad("body");
   const action = body.action;
-  if (typeof action !== "string" || !(action in ACTION_PERMISSION)) return bad("action");
+  if (typeof action !== "string" || !Object.hasOwn(ACTION_PERMISSION, action)) return bad("action");
   const clientActionId = body.clientActionId;
   if (typeof clientActionId !== "string" || !isUuid(clientActionId)) return bad("clientActionId");
   const optionalReason = text(body.reason);

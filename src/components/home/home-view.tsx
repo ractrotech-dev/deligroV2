@@ -31,7 +31,7 @@ const HOME_SHOP_LIMIT = 4;
 export function HomeView({
   savedAddress,
   restaurants,
-  activeOrder,
+  activeOrders,
   banners,
   popular,
   nearby,
@@ -41,7 +41,7 @@ export function HomeView({
 }: Readonly<{
   savedAddress: SavedAddress | null;
   restaurants: Restaurant[];
-  activeOrder: Order | null;
+  activeOrders: Order[];
   banners: Banner[];
   popular: Restaurant[];
   nearby: Restaurant[];
@@ -126,9 +126,11 @@ export function HomeView({
         />
       ) : (
         <div className="space-y-6 pt-3">
-          {activeOrder ? (
-            <div className="px-4">
-              <ActiveOrderStrip order={activeOrder} />
+          {activeOrders.length ? (
+            <div className="space-y-3 px-4">
+              {activeOrders.map((o) => (
+                <ActiveOrderStrip key={o.id} order={o} />
+              ))}
             </div>
           ) : null}
 

@@ -127,7 +127,7 @@ export async function VendorOverview({
     {
       label: "Sales",
       value: formatINR(series.totals.gmv),
-      note: `${days} days`,
+      note: `${days} days, full bill`,
       // Against the prior 30 days, so only shown on the 30-day window.
       delta:
         days === 30
@@ -141,7 +141,7 @@ export async function VendorOverview({
       note:
         earnings && earnings.pendingCount > 0
           ? `${earnings.pendingCount} live`
-          : `${days} days`,
+          : `${days} days, not cancelled`,
       spark: series.days.map((d) => d.orders),
     },
     {
@@ -150,9 +150,9 @@ export async function VendorOverview({
       note: "this window",
     },
     {
-      label: "Today",
+      label: "Accepted today",
       value: formatINR(earnings?.todayRevenue ?? 0),
-      note: `${nf.format(earnings?.todayOrders ?? 0)} orders`,
+      note: `${nf.format(earnings?.todayOrders ?? 0)} orders, food only`,
     },
     {
       label: "Rating",

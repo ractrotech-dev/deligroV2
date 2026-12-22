@@ -70,6 +70,13 @@ export async function decideDepositAsOwnerAction(input: {
     : { ok: true };
 }
 
+/**
+ * The most one entry can record. A rider may hold ₹1,00,000 at the highest limit
+ * settings allow, and a manager carries several riders' cash; more than this in
+ * one handover is a typo. A real larger sum can be entered in parts.
+ */
+const MAX_CASH_RECEIVED = 500_000;
+
 /** Cash the owner received directly, from a rider or a manager. */
 export async function recordCashReceivedAction(input: {
   kind: "rider" | "manager";
@@ -84,6 +91,12 @@ export async function recordCashReceivedAction(input: {
   if (input.kind !== "rider" && input.kind !== "manager") return { ok: false, error: "Choose a rider or a manager." };
   if (typeof input.fromUserId !== "string" || !UUID.test(input.fromUserId)) {
     return { ok: false, error: input.kind === "rider" ? "Pick the rider." : "Pick the manager." };
+  }
+  if (typeof input.amount !== "number" || !Number.isFinite(input.amount) || input.amount <= 0) {
+    return { ok: false, error: "Enter the amount you received." };
+  }
+  if (input.amount > MAX_CASH_RECEIVED) {
+    return { ok: false, error: `One entry can be at most ${formatINR(MAX_CASH_RECEIVED)}. Check the amount.` };
   }
   const note = typeof input.note === "string" ? input.note.trim() : "";
   if (note.length > 500) return { ok: false, error: "That note is too long." };

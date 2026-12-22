@@ -7,6 +7,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { updateDeliveryRadius, updateSettings } from "@/lib/data-access/settings";
 import { getSettingsSnapshot } from "@/lib/settings";
+import { auditedChange } from "@/lib/data-access/ops-audit";
 import { DEFAULT_SETTINGS, POD_PHOTO_RULES } from "@/lib/settings-defaults";
 import {
   CommissionNotMigratedError,
@@ -35,6 +36,28 @@ export interface ActionResult {
 }
 
 /**
+ * Save platform settings with an audit entry holding only what changed. The entry
+ * is written first, so a log that can't be written stops the save.
+ */
+async function auditedSettings(
+  actorId: string,
+  action: string,
+  before: PlatformSettings,
+  changes: Partial<PlatformSettings>,
+  save: () => Promise<void>
+): Promise<void> {
+  const keys = (Object.keys(changes) as (keyof PlatformSettings)[]).filter(
+    (k) => JSON.stringify(before[k]) !== JSON.stringify(changes[k])
+  );
+  if (keys.length === 0) return save();
+  const pick = (s: Partial<PlatformSettings>) => Object.fromEntries(keys.map((k) => [k, s[k] ?? null]));
+  await auditedChange(
+    { action, actorId, entityType: "platform", reason: "Changed in the admin console", before: pick(before), after: pick(changes) },
+    save
+  );
+}
+
+/**
  * How far customers can order from the city centre. 0 removes the limit. Refused
  * rather than clamped: this decides who can order, so a typo must not become the
  * limit. An empty field arrives as 0, so the form refuses that before sending.
@@ -51,7 +74,13 @@ export async function saveDeliveryRadiusAction(input: { radiusKm: number }): Pro
   }
 
   try {
-    await updateDeliveryRadius(Math.round(radiusKm * 10) / 10);
+    const deliveryRadiusKm = Math.round(radiusKm * 10) / 10;
+    const snapshot = await getSettingsSnapshot();
+    // The audit entry needs the real old value, not an outage's stand-in.
+    if (snapshot.source === "unavailable") return { ok: false, error: "Couldn't save. Try again." };
+    await auditedSettings(admin.id, "settings.delivery_radius", snapshot.settings, { deliveryRadiusKm }, () =>
+      updateDeliveryRadius(deliveryRadiusKm)
+    );
   } catch {
     return { ok: false, error: "Couldn't save. Try again." };
   }
@@ -415,7 +444,7 @@ export async function saveSettingsAction(
   }
 
   try {
-    await updateSettings(parsed);
+    await auditedSettings(admin.id, "settings.update", snapshot.settings, parsed, () => updateSettings(parsed));
   } catch (err) {
     // 0177: the platform developer has paused ordering; only they can resume it.
     if (String((err as { message?: string })?.message ?? "").includes("platform_locked")) {

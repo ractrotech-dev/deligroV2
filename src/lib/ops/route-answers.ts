@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isDayKey } from "@/lib/metrics/ist";
+import { isQueryDay } from "@/lib/ops/query-input";
 import type { DateRange } from "@/lib/metrics/types";
 import type { OpsResult } from "@/lib/ops/order-actions";
 import { errorBody, httpStatusOf } from "@/lib/ops/marketing-contract";
@@ -27,8 +27,8 @@ export function actorOf(profile: { id: string; role: string }): OpsActor {
 export function parseOptionalRange(p: URLSearchParams): { ok: true; range: DateRange | null } | { ok: false; field: string } {
   const from = p.get("from"), to = p.get("to");
   if (!from && !to) return { ok: true, range: null };
-  if (!from || !isDayKey(from)) return { ok: false, field: "from" };
-  if (!to || !isDayKey(to) || to < from) return { ok: false, field: "to" };
+  if (!from || !isQueryDay(from)) return { ok: false, field: "from" };
+  if (!to || !isQueryDay(to) || to < from) return { ok: false, field: "to" };
   if ((Date.parse(to) - Date.parse(from)) / 86_400_000 > 366) return { ok: false, field: "to" };
   return { ok: true, range: { from, to } };
 }

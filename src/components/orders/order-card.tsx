@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { RotateCcw, Loader2 } from "lucide-react";
 import type { Order } from "@/types";
-import { useCart } from "@/stores/cart-store";
+import { useCartSwitch } from "@/stores/cart-switch-store";
 import { useUI } from "@/stores/ui-store";
 import { useReorderReview } from "@/stores/reorder-review-store";
 import { useFeature } from "@/components/features/features-provider";
@@ -44,7 +44,7 @@ function orderItemsSummary(order: Order ): string {
 /** One finished order: what it was, when, what it cost, and how to repeat it. */
 export function OrderCard({ order }: Readonly<{ order: UiOrder }>) {
   const router = useRouter();
-  const reorder = useCart((s) => s.reorder);
+  const requestReorder = useCartSwitch((s) => s.requestReorder);
   const canReorder = useFeature("customer.reorder");
   const openCart = useUI((s) => s.openCart);
   const showReorderReview = useReorderReview((s) => s.show);
@@ -85,15 +85,13 @@ export function OrderCard({ order }: Readonly<{ order: UiOrder }>) {
       // A failed price check must not silently ship stale prices — fall back
       // to the plain reorder rather than pretend nothing could have changed.
       if (!data?.ok || !data.items) {
-        reorder(restaurant, lines);
-        openCart();
+        requestReorder(restaurant, lines, openCart);
         return;
       }
 
       const diff = reconcileReorder(lines, data.items);
       if (diff.removed.length === 0 && diff.repriced.length === 0 && rechoose.length === 0) {
-        reorder(restaurant, diff.lines);
-        openCart();
+        requestReorder(restaurant, diff.lines, openCart);
       } else {
         showReorderReview({ restaurant, ...diff, rechoose });
       }

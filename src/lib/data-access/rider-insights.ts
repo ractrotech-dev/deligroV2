@@ -256,7 +256,9 @@ export async function getRiderDashboard(
       .select("id, order_id, status, assigned_at, arrived_pickup_at, departed_pickup_at, arrived_drop_at")
       .eq("driver_id", driverId)
       .in("status", ["assigned", "picked_up"])
-      .order("assigned_at", { ascending: false })
+      // The same order as the job board: food already collected first, then the oldest.
+      .order("status", { ascending: false })
+      .order("assigned_at", { ascending: true })
       .overrideTypes<ActiveRow[]>(),
     availabilityRead.then((a) => countPendingOffers(supabase, driverId, a.isOnline, now, windowSeconds)),
     opts.earnings ? readMoney(driverId, now) : Promise.resolve(null),

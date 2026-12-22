@@ -6,17 +6,14 @@ import { rateLimit } from "@/lib/rate-limit";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { cancelOrderAsOps, MIN_CANCEL_REASON } from "@/lib/data-access/order-cancellation";
-import { dispatchOrder } from "@/lib/dispatch/rider-dispatch";
-import {
-  notifyOrderAccepted,
-  stopVendorRing,
-  notifyOrderReady,
-  notifyOnTheWay,
-  notifyDelivered,
-} from "@/lib/notifications/order-events";
-import { vendorRingEnds } from "@/lib/alerts/ring";
-import { deferNotify } from "@/lib/notifications/defer";
-import { recordCodForStaffDelivery } from "@/lib/data-access/driver-orders";
+import { opsAdvance, type OpsResult } from "@/lib/data-access/manager-ops-actions";
+import { getSettings } from "@/lib/settings";
+import { isFeatureOn } from "@/lib/features/flags.server";
+import { FORWARD_STATUSES } from "@/lib/ops/order-actions";
+import type { DbOrderStatus } from "@/lib/ops/order-contract";
+import { isValidReason } from "@/lib/ops/reasons";
+import { shopAcceptWaitSeconds } from "@/lib/orders/accept-wait";
+import { cashDue } from "@/lib/wallet/money";
 
 export interface ActionResult {
   ok: boolean;
@@ -26,18 +23,29 @@ export interface ActionResult {
 const DEMO = "Demo mode: connect Supabase to intervene on orders.";
 const TOO_MANY = "Too many order changes in a minute. Wait a moment and try again.";
 
-/**
- * The statuses an admin may force an order into.
- *
- * `cancelled` is deliberately absent: cancelling needs a written reason and has
- * to notify the restaurant, so it is its own action rather than a value in this
- * list. Routing it through here would silently skip both.
- */
-const OVERRIDABLE = ["placed", "kitchen", "ready", "on_the_way", "delivered"] as const;
-type OverridableStatus = (typeof OVERRIDABLE)[number];
+const MOVED_MEANWHILE = "This order moved while you were looking at it. Refresh and retry.";
 
-function isOverridable(v: string): v is OverridableStatus {
-  return (OVERRIDABLE as readonly string[]).includes(v);
+/**
+ * The statuses an order moves through, in order. `cancelled` is not one of them:
+ * cancelling is its own action below.
+ */
+function isStage(v: string): v is DbOrderStatus {
+  return (FORWARD_STATUSES as readonly string[]).includes(v);
+}
+
+/** What the audited move answered, as a sentence for the admin. */
+function moveError(result: Extract<OpsResult, { ok: false }>): string {
+  switch (result.error) {
+    case "not_found":
+      return "That order no longer exists.";
+    case "reason_required":
+      return "Write why you are moving this order (3 to 300 characters).";
+    case "stale":
+    case "terminal":
+      return MOVED_MEANWHILE;
+    default:
+      return "That didn't go through. Try again.";
+  }
 }
 
 /** Terminal states — nothing an operator does moves an order back out of these. */
@@ -57,7 +65,7 @@ async function readOrder(orderId: string) {
   const supabase = createAdminClient();
   const { data, error } = await supabase
     .from("orders")
-    .select("id, status, restaurant_id")
+    .select("id, status, customer_id, created_at, total, payment_method, wallet_points_used, deliveries(driver_id)")
     .eq("id", orderId)
     .maybeSingle();
   if (error) throw error;
@@ -65,90 +73,108 @@ async function readOrder(orderId: string) {
 }
 
 /**
- * Force an order into a different stage.
+ * Move an order forward to a later stage, with a written reason.
  *
- * This is the escape hatch for when reality and the database disagree — the
- * kitchen phoned to say the food went out but nobody tapped the button. It is
- * not part of the normal flow, and it does not pretend to be: it writes only
- * `status` and lets `zz_orders_stamp_lifecycle` stamp the matching timestamp,
- * so an overridden order carries the same evidence as one that moved on its own.
+ * For when reality and the database disagree: the kitchen phoned to say the food
+ * went out but nobody tapped the button. It goes through `opsAdvance`, the same
+ * path the manager uses: one `ops_advance_order` call per step, each writing its
+ * audit row in the transaction that moves the order, then the usual messages,
+ * dispatch and staff cash record.
  *
- * `accepted_at` / `ready_at` / `cancelled_at` are in `guard_order_update()`'s
- * locked list. Admins are exempt from that guard, which means writing them here
- * would succeed and quietly produce a lifecycle the trigger did not author.
- * That is precisely why this only ever sends `status`.
+ * Refused here:
+ *   * a move backwards. The rider, the messages and the cash would not follow it.
+ *   * a move out of `placed` while the customer can still cancel (rule book,
+ *     "Cancelling"): the same wait the shop has.
+ *   * `delivered` on a cash order with no rider: nobody would hold the cash.
  */
 export async function overrideOrderStatus(
   orderId: string,
-  status: string
+  status: string,
+  reason: string
 ): Promise<ActionResult> {
   const admin = await requireRole("admin");
   const limit = await rateLimit(`admin-order-ops:${admin.id}`, 30, 60_000);
   if (!limit.ok) return { ok: false, error: TOO_MANY };
   if (!isSupabaseConfigured) return { ok: false, error: DEMO };
 
-  if (!isOverridable(status)) {
+  if (!isStage(status)) {
     return { ok: false, error: "That is not a status an order can be moved to." };
   }
+  const why = typeof reason === "string" ? reason.trim() : "";
+  if (!isValidReason(why)) {
+    return { ok: false, error: "Write why you are moving this order (3 to 300 characters)." };
+  }
 
-  let current: Awaited<ReturnType<typeof readOrder>>;
+  let after: Awaited<ReturnType<typeof readOrder>>;
   try {
-    current = await readOrder(orderId);
+    const current = await readOrder(orderId);
+    if (!current) return { ok: false, error: "That order no longer exists." };
+
+    const from = current.status as string;
+    if (from === status) {
+      return { ok: false, error: `This order is already ${status.replace(/_/g, " ")}.` };
+    }
+    // A delivered or cancelled order is finished. Re-opening one would strand the
+    // payment rows that were settled against its final state.
+    if (!isStage(from) || TERMINAL.has(from)) {
+      return { ok: false, error: `A ${from} order cannot be moved again.` };
+    }
+    if (FORWARD_STATUSES.indexOf(status) < FORWARD_STATUSES.indexOf(from)) {
+      return { ok: false, error: "An order can only be moved forward. If it can't go on, cancel it with a reason." };
+    }
+
+    if (from === "placed") {
+      const [settings, customerCanCancel] = await Promise.all([
+        getSettings(),
+        isFeatureOn("customer.cancel", current.customer_id as string | null),
+      ]);
+      const wait = shopAcceptWaitSeconds({
+        createdAt: current.created_at as string,
+        windowSeconds: settings.customerCancelSeconds,
+        customerCanCancel,
+      });
+      if (wait > 0) {
+        return {
+          ok: false,
+          error: `The customer can still cancel for ${wait} more second${wait === 1 ? "" : "s"}. Move it after that.`,
+        };
+      }
+    }
+
+    // Anything not paid online is cash (0025: older orders have no method).
+    const delivery = Array.isArray(current.deliveries) ? current.deliveries[0] : current.deliveries;
+    const cash =
+      current.payment_method === "online" ? 0 : cashDue(current.total ?? 0, current.wallet_points_used ?? 0);
+    if (status === "delivered" && cash > 0 && !delivery?.driver_id) {
+      return {
+        ok: false,
+        error: "Assign a rider first. This is a cash order, and no one is on it to collect the cash.",
+      };
+    }
+
+    const result = await opsAdvance(
+      { id: admin.id, role: "admin" },
+      orderId,
+      from,
+      why,
+      crypto.randomUUID(),
+      status
+    );
+    if (!result.ok) return { ok: false, error: moveError(result) };
+    after = await readOrder(orderId);
   } catch {
-    return { ok: false, error: "Could not read that order. Try again." };
+    refresh(orderId);
+    return { ok: false, error: "Could not finish that. Refresh to see where the order is now." };
   }
-  if (!current) return { ok: false, error: "That order no longer exists." };
-
-  if (current.status === status) {
-    return { ok: false, error: `This order is already ${status.replace(/_/g, " ")}.` };
-  }
-  // A delivered or cancelled order is finished. Re-opening one would strand the
-  // payment rows that were settled against its final state.
-  if (TERMINAL.has(current.status)) {
-    return {
-      ok: false,
-      error: `A ${current.status} order cannot be moved again.`,
-    };
-  }
-
-  const supabase = createAdminClient();
-  // Conditional on the status we just read, so an override decided against
-  // stale state cannot clobber a move the kitchen made in the meantime.
-  const { data: moved, error } = await supabase
-    .from("orders")
-    .update({ status })
-    .eq("id", orderId)
-    .eq("status", current.status)
-    .select("id");
-
-  if (error) return { ok: false, error: "That didn't go through. Try again." };
-  if (!moved || moved.length === 0) {
-    return {
-      ok: false,
-      error: "This order moved while you were looking at it. Refresh and retry.",
-    };
-  }
-
-  // Same customer-facing events the vendor and rider paths fire, so an
-  // overridden order is not a silent one. Fire-and-forget by contract.
-  // Support moved it out of New: the kitchen's phones stop ringing.
-  if (vendorRingEnds(current.status, status)) deferNotify(() => stopVendorRing(orderId));
-  if (status === "kitchen") deferNotify(() => notifyOrderAccepted(orderId));
-  else if (status === "ready") deferNotify(() => notifyOrderReady(orderId));
-  else if (status === "on_the_way") deferNotify(() => notifyOnTheWay(orderId));
-  else if (status === "delivered") {
-    deferNotify(() => notifyDelivered(orderId));
-    await recordCodForStaffDelivery(orderId);
-  }
-
-  // And the rider, as the vendor path does. An order support pushed to kitchen
-  // or ready used to get no dispatch at all: no offer, no rider told, and it
-  // sat until somebody happened to open the pool. After the response via
-  // after(), which guarantees the offer write finishes.
-  if (status === "kitchen") deferNotify(() => dispatchOrder(orderId, "accepted"));
-  else if (status === "ready") deferNotify(() => dispatchOrder(orderId, "ready"));
 
   refresh(orderId);
+  // Several steps, and a later one was refused: the earlier ones stand.
+  if (after && after.status !== status) {
+    return {
+      ok: false,
+      error: `The order is now ${String(after.status).replace(/_/g, " ")}, not ${status.replace(/_/g, " ")}. Refresh and check it.`,
+    };
+  }
   return { ok: true };
 }
 
@@ -195,7 +221,7 @@ export async function cancelOrderAsAdmin(
       case "delivered":
         return { ok: false, error: "This order was delivered, so it can't be cancelled." };
       case "stale":
-        return { ok: false, error: "This order moved while you were looking at it. Refresh and retry." };
+        return { ok: false, error: MOVED_MEANWHILE };
       case "reason_required":
         return { ok: false, error: `Write why you are cancelling (at least ${MIN_CANCEL_REASON} characters).` };
       default:

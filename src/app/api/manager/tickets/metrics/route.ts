@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { managerApiContext } from "@/lib/auth/manager-api.server";
 import { isUuid } from "@/lib/auth/manager-scope";
+import { isQueryDay } from "@/lib/ops/query-input";
 import { defaultMetricsRange, ticketMetrics } from "@/lib/data-access/manager-tickets";
 import { addDays } from "@/lib/metrics";
 
 export const dynamic = "force-dynamic";
 
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * GET /api/manager/tickets/metrics?from&to&zone — support performance over
@@ -27,8 +27,8 @@ export async function GET(request: Request) {
   const from = sp.get("from") ?? def.from;
   const to = sp.get("to") ?? def.to;
   const zone = sp.get("zone");
-  if (!DAY.test(from)) return NextResponse.json({ error: "bad_request", field: "from" }, { status: 400 });
-  if (!DAY.test(to) || to < from) return NextResponse.json({ error: "bad_request", field: "to" }, { status: 400 });
+  if (!isQueryDay(from)) return NextResponse.json({ error: "bad_request", field: "from" }, { status: 400 });
+  if (!isQueryDay(to) || to < from) return NextResponse.json({ error: "bad_request", field: "to" }, { status: 400 });
   if (addDays(from, 365) < to) return NextResponse.json({ error: "range_too_long" }, { status: 400 });
   if (zone && !isUuid(zone)) return NextResponse.json({ error: "bad_request", field: "zone" }, { status: 400 });
 

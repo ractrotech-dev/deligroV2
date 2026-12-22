@@ -707,7 +707,7 @@ export function VendorOverviewBoard({
 
       <VendorPanel
         title="Top customers this month"
-        subtitle="Tap a phone number to call your best buyers"
+        subtitle="Who ordered the most this month"
         action={
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted">
             <Users className="size-3.5" />

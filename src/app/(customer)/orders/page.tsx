@@ -25,18 +25,19 @@ export default async function OrdersPage() {
   // this backstops it server-side.
   await requireUser();
   const { active, past, ok, hasMore } = await getOrdersPageData();
-  const hasOrders = Boolean(active) || past.length > 0;
+  const hasOrders = active.length > 0 || past.length > 0;
 
   /**
-   * The live card headlines an arrival time, so it needs the same estimate the
+   * Each live card headlines an arrival time, so it needs the same estimate the
    * tracking screen does. One extra read, only when something is in flight, on
    * the screen whose entire reason to exist at that moment is that order — and
    * never fatal: a failed ETA drops the number, not the card.
    */
-  const eta =
-    active && isSupabaseConfigured
-      ? await getOrderEta(active.id).catch(() => null)
-      : null;
+  const etas = await Promise.all(
+    active.map((o) =>
+      isSupabaseConfigured ? getOrderEta(o.id).catch(() => null) : null,
+    ),
+  );
 
   return (
     <>
@@ -46,7 +47,7 @@ export default async function OrdersPage() {
           coming back to the tab show current data either way — and the pull
           gesture is how somebody asks in between. */}
       {isSupabaseConfigured ? (
-        <AutoRefresh interval={active ? REFRESH_MS : 0} />
+        <AutoRefresh interval={active.length ? REFRESH_MS : 0} />
       ) : null}
       <PullToRefresh />
 
@@ -58,13 +59,17 @@ export default async function OrdersPage() {
 
       {hasOrders && (
         <div className="space-y-5 px-4 pt-2">
-          {active ? (
+          {active.length ? (
             <section>
               <h2 className="mb-2 flex items-center gap-1.5 text-[15px] font-bold text-ink">
                 <span className="size-1.5 animate-pulse rounded-full bg-green" />
                 Happening now
               </h2>
-              <LiveOrderCard order={active} eta={eta} />
+              <div className="space-y-3">
+                {active.map((o, i) => (
+                  <LiveOrderCard key={o.id} order={o} eta={etas[i]} />
+                ))}
+              </div>
             </section>
           ) : null}
 

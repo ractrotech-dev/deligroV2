@@ -69,6 +69,19 @@ export function PromotionForm({
     promotion?.fundedBy ?? (fixedRestaurant ? "vendor" : "platform")
   );
 
+  // Every field is held here, not left to the browser: React resets a form when
+  // its action returns, so a refusal wiped whatever the DOM was holding.
+  const [code, setCode] = useState(promotion?.code ?? "");
+  const [label, setLabel] = useState(promotion?.label ?? "");
+  const [maxPerCustomer, setMaxPerCustomer] = useState(
+    promotion?.maxPerCustomer != null ? String(promotion.maxPerCustomer) : "1"
+  );
+  const [maxRedemptions, setMaxRedemptions] = useState(
+    promotion?.maxRedemptions != null ? String(promotion.maxRedemptions) : ""
+  );
+  const [expiresAt, setExpiresAt] = useState(isoToIstLocal(promotion?.expiresAt));
+  const [active, setActive] = useState(promotion?.active ?? true);
+
   const num = (s: string) => {
     const n = Number(s);
     return Number.isFinite(n) ? n : 0;
@@ -98,7 +111,7 @@ export function PromotionForm({
               <span className={labelCls}>Code customers type</span>
               <input
                 name="code"
-                defaultValue={promotion?.code ?? ""}
+                value={code}
                 // The primary key, and printed on things by the time anyone
                 // wants to change it. Retire a code and make a new one.
                 readOnly={editing}
@@ -108,9 +121,7 @@ export function PromotionForm({
                 className={`${fieldCls} font-mono uppercase tracking-[0.08em] ${
                   editing ? "opacity-60" : ""
                 }`}
-                onChange={(e) => {
-                  e.target.value = e.target.value.toUpperCase().replace(/\s+/g, "");
-                }}
+                onChange={(e) => setCode(e.target.value.toUpperCase().replace(/\s+/g, ""))}
               />
               <span className="block text-[11.5px] text-muted">
                 {editing
@@ -123,7 +134,8 @@ export function PromotionForm({
               <span className={labelCls}>Campaign name</span>
               <input
                 name="label"
-                defaultValue={promotion?.label ?? ""}
+                value={label}
+                onChange={(e) => setLabel(e.target.value)}
                 placeholder="Diwali week"
                 className={fieldCls}
               />
@@ -213,11 +225,8 @@ export function PromotionForm({
                 name="maxPerCustomer"
                 type="number"
                 min={1}
-                defaultValue={
-                  promotion?.maxPerCustomer != null
-                    ? String(promotion.maxPerCustomer)
-                    : "1"
-                }
+                value={maxPerCustomer}
+                onChange={(e) => setMaxPerCustomer(e.target.value)}
                 placeholder="Unlimited"
                 className={fieldCls}
               />
@@ -233,11 +242,8 @@ export function PromotionForm({
                 name="maxRedemptions"
                 type="number"
                 min={1}
-                defaultValue={
-                  promotion?.maxRedemptions != null
-                    ? String(promotion.maxRedemptions)
-                    : ""
-                }
+                value={maxRedemptions}
+                onChange={(e) => setMaxRedemptions(e.target.value)}
                 placeholder="Unlimited"
                 className={fieldCls}
               />
@@ -251,7 +257,8 @@ export function PromotionForm({
               <input
                 name="expiresAt"
                 type="datetime-local"
-                defaultValue={isoToIstLocal(promotion?.expiresAt)}
+                value={expiresAt}
+                onChange={(e) => setExpiresAt(e.target.value)}
                 className={fieldCls}
               />
               <span className="block text-[11.5px] text-muted">
@@ -285,7 +292,8 @@ export function PromotionForm({
             <input
               type="checkbox"
               name="active"
-              defaultChecked={promotion?.active ?? true}
+              checked={active}
+              onChange={(e) => setActive(e.target.checked)}
               className="size-4 accent-[var(--c-accent)]"
             />{" "}
             Live now

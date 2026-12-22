@@ -181,10 +181,14 @@ async function insertMenuRows(
   return (retry.data ?? []) as { id: string }[];
 }
 
+/** Thrown when a dish would be sold for nothing. */
+export const PRICE_TOO_LOW = "price_too_low";
+
 export async function createMenuItem(
   restaurantId: string,
   input: MenuItemInput
 ): Promise<string> {
+  if (!(Math.trunc(input.price) >= 1)) throw new Error(PRICE_TOO_LOW);
   const auto = await autoImageColumns(input);
   const [row] = await insertMenuRows([
     { restaurant_id: restaurantId, ...toRow(input), ...auto },
@@ -198,6 +202,16 @@ export async function updateMenuItem(
   input: MenuItemInput
 ): Promise<void> {
   const supabase = await createClient();
+  // A dish already at ₹0 (its sizes carry the price) can still be edited; none can be set to it.
+  if (!(Math.trunc(input.price) >= 1)) {
+    const { data: now, error: readError } = await supabase
+      .from("menu_items")
+      .select("price")
+      .eq("id", itemId)
+      .maybeSingle();
+    if (readError) throw readError;
+    if (now?.price !== 0) throw new Error(PRICE_TOO_LOW);
+  }
   // No auto-match on edit. Someone is looking at this item and has said what
   // its picture should be; silently re-matching it would undo a correction the
   // moment it was made.

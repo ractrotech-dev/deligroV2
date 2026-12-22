@@ -18,6 +18,7 @@ import { RestaurantSwitcher } from "@/components/vendor/restaurant-switcher";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { initials } from "@/lib/utils/format";
 import { cn } from "@/lib/utils/cn";
+import type { StoreStatusText } from "@/components/vendor/store-status";
 import type { OwnedRestaurant } from "@/lib/data-access/vendor-restaurant";
 
 /**
@@ -32,7 +33,7 @@ import type { OwnedRestaurant } from "@/lib/data-access/vendor-restaurant";
  */
 export function VendorSidebar({
   restaurantName,
-  isOpen,
+  status,
   restaurants = [],
   activeSlug = "",
   showControls,
@@ -40,7 +41,7 @@ export function VendorSidebar({
   email,
 }: {
   restaurantName: string;
-  isOpen: boolean;
+  status: StoreStatusText;
   restaurants?: OwnedRestaurant[];
   activeSlug?: string;
   showControls: boolean;
@@ -78,7 +79,7 @@ export function VendorSidebar({
             </span>
             {compact ? null : (
               <span className="min-w-0">
-                <span className="block truncate text-[13.5px] font-bold leading-none tracking-[-0.01em] text-white">
+                <span className="block truncate text-[13.5px] font-bold leading-none tracking-[-0.01em] text-[var(--ink)]">
                   Deligro
                 </span>
                 <span className="mt-1 block truncate text-[11px] font-medium uppercase leading-none tracking-[0.08em] text-[var(--sb-group)]">
@@ -136,7 +137,7 @@ export function VendorSidebar({
                             : "gap-[9px] px-[9px] py-[7px]",
                           current?.href === item.href
                             ? "bg-[var(--sb-active)] font-semibold text-[var(--sb-text-active)]"
-                            : "font-medium text-[var(--sb-text)] hover:bg-[var(--sb-hover)] hover:text-white"
+                            : "font-medium text-[var(--sb-text)] hover:bg-[var(--sb-hover)] hover:text-[var(--ink)]"
                         )}
                       >
                         {current?.href === item.href ? (
@@ -172,7 +173,7 @@ export function VendorSidebar({
           {compact ? null : (
           <StoreCard
             restaurantName={restaurantName}
-            isOpen={isOpen}
+            status={status}
             showControls={showControls}
             restaurants={restaurants}
             activeSlug={activeSlug}
@@ -188,7 +189,7 @@ export function VendorSidebar({
           >
             <span
               className="relative grid size-7 shrink-0 place-items-center rounded-lg bg-accent text-[11px] font-bold text-[var(--on-accent)]"
-              title={email ? `${name} · ${email}` : name}
+              title={[name, email, compact ? status.label : null].filter(Boolean).join(" · ")}
             >
               {initials(name)}
               {compact ? (
@@ -198,14 +199,14 @@ export function VendorSidebar({
                   aria-hidden
                   className="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full border-2 border-[var(--sb-bg)]"
                   style={{
-                    background: isOpen ? "var(--sb-ok)" : "#ffa060",
+                    background: status.open ? "var(--sb-ok)" : "var(--c-ink-amber)",
                   }}
                 />
               ) : null}
             </span>
             {compact ? null : (
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[11.5px] font-semibold text-white">
+                <span className="block truncate text-[11.5px] font-semibold text-[var(--ink)]">
                   {name}
                 </span>
                 {email ? (
@@ -222,7 +223,7 @@ export function VendorSidebar({
             <form action="/auth/signout?next=/vendor/login" method="post">
               <button
                 type="submit"
-                className="press flex w-full items-center gap-2 rounded-[7px] px-2 py-1.5 text-xs font-semibold text-[var(--sb-meta)] transition-colors hover:bg-[var(--sb-hover)] hover:text-white"
+                className="press flex w-full items-center gap-2 rounded-[7px] px-2 py-1.5 text-xs font-semibold text-[var(--sb-meta)] transition-colors hover:bg-[var(--sb-hover)] hover:text-[var(--ink)]"
               >
                 <LogOut className="size-[15px]" strokeWidth={1.7} />
                 Sign out
@@ -237,14 +238,14 @@ export function VendorSidebar({
 
 function StoreCard({
   restaurantName,
-  isOpen,
+  status,
   showControls,
   restaurants,
   activeSlug,
   multiStore,
 }: {
   restaurantName: string;
-  isOpen: boolean;
+  status: StoreStatusText;
   showControls: boolean;
   restaurants: OwnedRestaurant[];
   activeSlug: string;
@@ -259,16 +260,16 @@ function StoreCard({
         <span
           className={cn(
             "flex items-center gap-1.5 text-[11px] font-semibold",
-            isOpen ? "text-[var(--sb-ok)]" : "text-[#ffa060]"
+            status.open ? "text-[var(--sb-ok)]" : "text-[color:var(--c-ink-amber)]"
           )}
         >
           <span
             className="c-dot"
             style={{
-              background: isOpen ? "var(--sb-ok)" : "#ffa060",
+              background: status.open ? "var(--sb-ok)" : "var(--c-ink-amber)",
             }}
           />
-          {isOpen ? "Open" : "Paused"}
+          {status.short}
         </span>
       </div>
       {showControls && multiStore && activeSlug ? (
@@ -277,11 +278,11 @@ function StoreCard({
             restaurants={restaurants}
             activeSlug={activeSlug}
             fullWidth
-            className="w-full rounded-md border border-[var(--sb-border)] bg-transparent px-2 py-1.5 text-[12px] font-medium text-white outline-none"
+            className="w-full rounded-md border border-[var(--sb-border)] bg-transparent px-2 py-1.5 text-[12px] font-medium text-[var(--ink)] outline-none"
           />
         </div>
       ) : (
-        <p className="mt-2 truncate text-[12px] font-semibold text-[#e8e6e1]">
+        <p className="mt-2 truncate text-[12px] font-semibold text-[var(--ink)]">
           {restaurantName}
         </p>
       )}

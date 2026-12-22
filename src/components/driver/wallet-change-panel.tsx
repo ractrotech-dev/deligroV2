@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState, type TransitionStartFunction } from "react";
 import { useRouter } from "next/navigation";
 import { Coins } from "lucide-react";
 import { addWalletChangeAction } from "@/app/driver/actions";
@@ -15,13 +15,20 @@ import { formatINR } from "@/lib/utils/format";
 export function WalletChangePanel({
   orderId,
   payment,
-}: Readonly<{ orderId: string; payment: DriverPayment }>) {
+  pending,
+  startTransition,
+}: Readonly<{
+  orderId: string;
+  payment: DriverPayment;
+  /** The parent's transition: it holds "Confirm delivery" back while the change is added. */
+  pending: boolean;
+  startTransition: TransitionStartFunction;
+}>) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [received, setReceived] = useState("");
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
   // One id per attempt that reached the server and might have worked, so a lost answer
   // retried is the same action, not a second one.
   const actionId = useRef(crypto.randomUUID());
@@ -67,7 +74,8 @@ export function WalletChangePanel({
           setError(result.message);
           return;
         }
-        router.refresh();
+        // Inside a transition, so it stays pending until the recorded cash is on screen.
+        startTransition(() => router.refresh());
       } catch {
         setError("Couldn't reach Deligro. Check your internet, or give the change in cash.");
       }

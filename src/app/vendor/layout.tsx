@@ -7,6 +7,8 @@ import {
   listOwnedRestaurants,
   resolveVendorRestaurant,
 } from "@/lib/data-access/vendor-restaurant";
+import { getVendorStore } from "@/lib/data-access/vendor-store";
+import { storeStatusText } from "@/components/vendor/store-status";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { resolveShellMode } from "@/lib/shell-mode.server";
@@ -47,6 +49,7 @@ export default async function RestaurantLayout({
 
   let restaurantName = "";
   let isOpen = false;
+  let store: Awaited<ReturnType<typeof getVendorStore>> = null;
   let restaurants: Awaited<ReturnType<typeof listOwnedRestaurants>> = [];
   let activeSlug = "";
   let activeId: string | null = null;
@@ -60,6 +63,9 @@ export default async function RestaurantLayout({
         isOpen = active.isOpen;
         activeSlug = active.slug;
         activeId = active.id;
+        // Customers' view of the shop: the switch, plus holidays, hours and
+        // timed closes. Unreadable leaves it null, which never says "open".
+        store = await getVendorStore(active).catch(() => null);
       }
     } catch {
       // leave empty — pages show their own error states
@@ -86,6 +92,7 @@ export default async function RestaurantLayout({
         prefs={prefs}
         restaurantName={restaurantName || "No restaurant"}
         isOpen={isOpen}
+        status={storeStatusText(store)}
         restaurants={restaurants}
         activeSlug={activeSlug}
         showControls={isSupabaseConfigured && restaurants.length > 0}

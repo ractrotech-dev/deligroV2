@@ -5,12 +5,14 @@ import { after } from "next/server";
 import { getProfile } from "@/lib/auth";
 import { rateLimit } from "@/lib/rate-limit";
 import { acceptDelivery, advanceDelivery } from "@/lib/data-access/driver-orders";
+import { rejectOffer } from "@/lib/data-access/rider-jobs";
 import { isRiderSchemaPending, setRiderAvailability } from "@/lib/data-access/rider-status";
 import {
   riderPhase,
   type AvailabilityAction,
   type RiderAvailability,
 } from "@/lib/rider/availability";
+import { isRejectReason } from "@/lib/rider/offer-window";
 import { captureError } from "@/lib/obs/emit";
 import { riderWorkBlock } from "@/lib/data-access/rider-work";
 import { maybeSweepDispatch } from "@/lib/dispatch/sweep";
@@ -51,6 +53,36 @@ export async function acceptDeliveryAction(orderId: string) {
   }
   revalidatePath("/driver");
   return result;
+}
+
+/**
+ * Decline an order held for this rider: the twin of POST /api/rider/offers/:id/reject,
+ * same function and same rate limit. Only the current offeree can; the server decides.
+ */
+export async function rejectOfferAction(
+  orderId: string,
+  reason: string
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const driverId = await requireDriverId();
+
+  const limit = await rateLimit(`rider-reject:${driverId}`, 30, 60_000);
+  if (!limit.ok) return { ok: false, error: "rate_limited" };
+  if (!isRejectReason(reason)) return { ok: false, error: "invalid_reason" };
+
+  try {
+    const result = await rejectOffer(driverId, orderId, reason);
+    revalidatePath("/driver");
+    return result;
+  } catch (e) {
+    captureError(e, {
+      source: "driver/actions:rejectOffer",
+      actorRole: "driver",
+      actorId: driverId,
+      driverId,
+      attrs: { event: "reject_offer" },
+    });
+    return { ok: false, error: "server_error" };
+  }
 }
 
 /**

@@ -162,6 +162,11 @@ export function planSheet(existing: ExistingDish[], rows: SheetRow[], opts: Plan
         changes.push(describe("code", match.externalId, row.id));
       }
 
+      // Only a price being changed: a row that leaves an old ₹0 dish alone still imports.
+      if (patch.price !== undefined && (patch.price as number) < 1) {
+        items.push({ ...err("The price must be ₹1 or more."), dishId: match.id });
+        continue;
+      }
       const price = (patch.price as number | undefined) ?? match.price;
       const discount = "discount_price" in patch ? (patch.discount_price as number | null) : match.discountPrice;
       if (discount != null && discount >= price) {
@@ -187,6 +192,10 @@ export function planSheet(existing: ExistingDish[], rows: SheetRow[], opts: Plan
     }
     if (row.price === undefined) {
       items.push(err("A new dish needs a price."));
+      continue;
+    }
+    if (row.price < 1) {
+      items.push(err("The price must be ₹1 or more."));
       continue;
     }
     if (row.discountPrice != null && row.discountPrice >= row.price) {

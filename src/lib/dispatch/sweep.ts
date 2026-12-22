@@ -33,6 +33,7 @@ import {
 import { pushStartedAnnouncements } from "@/lib/data-access/announcements";
 import { purgeExpiredProofPhotos } from "@/lib/data-access/proof-retention";
 import { runPrivacyRetention } from "@/lib/data-access/privacy-retention";
+import { cancelOrderRow } from "@/lib/data-access/order-cancellation";
 import { captureError } from "@/lib/obs/emit";
 import { maybeRefreshZoneWeather } from "@/lib/data-access/zone-weather";
 
@@ -482,6 +483,35 @@ async function runPrivacyJobs(now: number): Promise<number> {
   return (await runPrivacyRetention(new Date(now))).erased;
 }
 
+/** Long past any request still writing its dishes. */
+const EMPTY_ORDER_AFTER_MS = 2 * 60_000;
+
+/**
+ * Cancel orders that never got their dishes. The order row is written first and
+ * the dishes after it, so a request killed in between leaves an empty ₹0 order on
+ * the kitchen's board. A retry of the checkout clears it (`finishedReplay` in
+ * data-access/orders.ts); this is for the customer who never retried.
+ */
+async function cancelEmptyOrders(supabase: ReturnType<typeof createAdminClient>, now: number): Promise<number> {
+  const { data, error } = await supabase
+    .from("orders")
+    .select("id, order_items(id)")
+    .eq("status", "placed")
+    .eq("total", 0)
+    .lt("created_at", new Date(now - EMPTY_ORDER_AFTER_MS).toISOString())
+    .limit(BATCH);
+  if (error) throw error;
+  const empty = (data ?? []).filter((o) => ((o.order_items as unknown[] | null) ?? []).length === 0);
+  for (const o of empty) {
+    const { error: cancelError } = await cancelOrderRow(
+      (patch) => supabase.from("orders").update(patch).eq("id", o.id).eq("status", "placed").select("id"),
+      { actor: "system", reason: "Order could not be completed" }
+    );
+    if (cancelError) captureError(cancelError, { source: "dispatch/sweep/empty-orders", orderId: o.id as string });
+  }
+  return empty.length;
+}
+
 /** One full pass. Never throws: each part fails on its own. */
 export async function sweepDispatch(now = Date.now()): Promise<SweepResult> {
   const supabase = createAdminClient();
@@ -522,6 +552,7 @@ export async function sweepDispatch(now = Date.now()): Promise<SweepResult> {
     safe(pushStartedAnnouncements(now)),
     safe(purgeProofPhotos(now)),
     safe(runPrivacyJobs(now)),
+    safe(cancelEmptyOrders(supabase, now)),
   ]);
   // 0160: campaign statuses follow their windows, and shops hear when theirs
   // starts or ends. Customer surfaces read the window and never wait on this.

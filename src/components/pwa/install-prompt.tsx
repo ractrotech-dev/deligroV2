@@ -42,6 +42,11 @@ export function InstallPrompt({
     if (!el) return;
     const root = document.documentElement;
     const publish = () => {
+      // Hidden behind an open dialog (below): it needs no room.
+      if (el.getClientRects().length === 0) {
+        root.style.setProperty("--install-inset", "0px");
+        return;
+      }
       const scroller = el
         .closest(".app-shell")
         ?.querySelector<HTMLElement>(".app-scroll");
@@ -68,12 +73,14 @@ export function InstallPrompt({
     };
   }, []);
 
+  // Hidden while a real dialog is open: this card floats above them (z-88 over
+  // z-50) and sat on their buttons, "Reject order" among them.
   return (
     <div
       ref={ref}
       role="dialog"
       aria-label="Install Deligro"
-      className="install-card pointer-events-auto fixed inset-x-3 z-[88] mx-auto max-w-sm rounded-xl border border-line bg-surface px-3.5 py-3 shadow-[var(--shadow-lg)]"
+      className="install-card [body:has([aria-modal=true])_&]:hidden pointer-events-auto fixed inset-x-3 z-[88] mx-auto max-w-sm rounded-xl border border-line bg-surface px-3.5 py-3 shadow-[var(--shadow-lg)]"
     >
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">

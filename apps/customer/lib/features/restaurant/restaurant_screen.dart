@@ -21,12 +21,41 @@ const _heroHeight = 230.0;
 const _tabsHeight = 56.0;
 const _searchHeight = 64.0;
 
-class RestaurantScreen extends ConsumerWidget {
+class RestaurantScreen extends ConsumerStatefulWidget {
   const RestaurantScreen({super.key, required this.slug});
   final String slug;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<RestaurantScreen> createState() => _RestaurantScreenState();
+}
+
+class _RestaurantScreenState extends ConsumerState<RestaurantScreen> {
+  String get slug => widget.slug;
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    // The shop is kept in memory for as long as the app runs, so without this a shop
+    // that reopened (or changed a price) stayed "Closed" here until a pull to refresh.
+    // The kept copy stays on screen while the new one loads.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _refreshKept());
+    _lifecycle = AppLifecycleListener(onResume: _refreshKept);
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  void _refreshKept() {
+    if (!mounted || !ref.read(restaurantProvider(slug)).hasValue) return;
+    ref.invalidate(restaurantProvider(slug));
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final value = ref.watch(restaurantProvider(slug));
     final r = value.value;
     if (r == null && value.hasError) {

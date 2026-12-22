@@ -1,6 +1,7 @@
 import { PAYMENT_STATUS_LABEL } from "../payment-status";
 import { requireRole } from "@/lib/auth";
 import { notFound } from "next/navigation";
+import { isUuid } from "@/lib/auth/manager-scope";
 import { captureError } from "@/lib/obs/emit";
 import {
   PageHeader,
@@ -52,6 +53,8 @@ export default async function SettlementDetailPage({
   if (!isSupabaseConfigured) notFound();
 
   const { id } = await params;
+  // Not a real id and no such payment are the same answer.
+  if (!isUuid(id)) notFound();
   const { changed } = await searchParams;
   let settlement;
   let pendingRequest: Awaited<ReturnType<typeof pendingRequestFor>> = null;

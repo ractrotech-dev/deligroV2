@@ -1,0 +1,2 @@
+import { sweep } from "../../pages";
+sweep("admin", ["/admin/cash-ledger", "/admin/reports", "/admin/settlements", "/admin/settlements/new", "/admin/settlements/orders", "/admin/announcements", "/admin/banners", "/admin/banners/new", "/admin/coupons", "/admin/coupons/new", "/admin/marketing", "/admin/sources", "/admin/settings", "/admin/settings/zones", "/admin/settings/privacy", "/admin/settings/sms", "/admin/settings/platform", "/admin/settings/alerts", "/admin/settings/feature-access", "/admin/settings/employees"]);

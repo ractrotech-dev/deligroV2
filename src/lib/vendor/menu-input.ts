@@ -53,7 +53,9 @@ export function parseMenuItemBody(body: unknown, partial: boolean): Partial<Menu
     out.name = body.name.trim();
   }
   if (has("price") || !partial) {
-    if (!intIn(body.price, 0, MENU_LIMITS.price)) return fail("invalid_price");
+    // A new dish costs at least ₹1. An edit may still carry 0: updateMenuItem
+    // accepts it only when nothing changes or the dish's sizes set the price.
+    if (!intIn(body.price, partial ? 0 : 1, MENU_LIMITS.price)) return fail("invalid_price");
     out.price = body.price as number;
   }
   if (has("category") || !partial) {
@@ -132,7 +134,7 @@ export function parseMenuOptions(body: unknown): MenuOptionsInput | Fail {
   for (const v of variants) {
     if (!isObj(v)) return fail("invalid_variant");
     const id = optId(v.id), name = optName(v.name);
-    if (id === null || !name || !intIn(v.price, 0, MENU_LIMITS.price)) return fail("invalid_variant");
+    if (id === null || !name || !intIn(v.price, 1, MENU_LIMITS.price)) return fail("invalid_variant");
     out.variants.push({ id, name, price: v.price as number, available: v.available !== false });
   }
   for (const g of addonGroups) {

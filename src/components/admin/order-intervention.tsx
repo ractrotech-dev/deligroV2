@@ -7,19 +7,18 @@ import {
   cancelOrderAsAdmin,
   overrideOrderStatus,
 } from "@/app/admin/orders/actions";
-import { ADMIN_STAGE_MOVES as STAGES } from "@/components/admin/order-stage-select";
+import { movesFrom } from "@/components/admin/order-stage-select";
 
 const TERMINAL = new Set(["delivered", "cancelled"]);
 
-/** The server wants the same (cancelOrderAsAdmin, ops_cancel_order). */
+/** The server wants the same for a move and a cancel. */
 const MIN_REASON = 3;
 
 /**
- * Admin intervention on a single order: force a stage, or cancel it.
+ * Admin intervention on a single order: move it to a later stage, or cancel it.
  *
- * Both controls confirm before firing, because an override rewrites what the
- * customer's tracker says and a cancel ends the order. The move uses `confirm()`;
- * the cancel gets an inline panel, because it needs a written reason.
+ * Both need a written reason before they fire, because a move rewrites what the
+ * customer's tracker says and a cancel ends the order. The reason is recorded.
  */
 export function OrderIntervention({
   orderId,
@@ -32,24 +31,28 @@ export function OrderIntervention({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [target, setTarget] = useState("");
+  const [moveReason, setMoveReason] = useState("");
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const [reason, setReason] = useState("");
   const reasonOk = reason.trim().length >= MIN_REASON;
 
+  const moveReasonOk = moveReason.trim().length >= MIN_REASON;
+
   const finished = TERMINAL.has(dbStatus);
+  const stages = movesFrom(dbStatus);
 
   const move = () => {
-    if (!target) return;
-    const label = STAGES.find((s) => s.value === target)?.label ?? target;
-    if (!confirm(`Move this order to "${label}"? The customer is told.`)) return;
+    if (!target || !moveReasonOk) return;
+    const label = stages.find((s) => s.value === target)?.label ?? target;
     startTransition(async () => {
       setError(null);
       setNotice(null);
-      const result = await overrideOrderStatus(orderId, target);
+      const result = await overrideOrderStatus(orderId, target, moveReason.trim());
       if (!result.ok) setError(result.error ?? "Failed");
       else {
         setNotice(`Moved to ${label}.`);
         setTarget("");
+        setMoveReason("");
       }
     });
   };
@@ -88,10 +91,7 @@ export function OrderIntervention({
           aria-label="Move this order to"
         >
           <option value="">Choose a stage</option>
-          {STAGES.filter(
-            // `ready` reads as Preparing, so "Preparing" would look like a no-op.
-            (s) => s.value !== dbStatus && !(dbStatus === "ready" && s.value === "kitchen")
-          ).map((s) => (
+          {stages.map((s) => (
             <option key={s.value} value={s.value}>
               {s.label}
             </option>
@@ -101,7 +101,7 @@ export function OrderIntervention({
           size="sm"
           variant="secondary"
           onClick={move}
-          disabled={pending || !target}
+          disabled={pending || !target || !moveReasonOk}
         >
           {pending ? (
             <LoaderCircle className="size-4 animate-spin" />
@@ -122,6 +122,24 @@ export function OrderIntervention({
           </Button>
         )}
       </div>
+
+      {target ? (
+        <div>
+          <label htmlFor="move-reason" className="block text-[12px] font-semibold text-muted">
+            Reason for the move (required)
+          </label>
+          <textarea
+            id="move-reason"
+            value={moveReason}
+            onChange={(e) => setMoveReason(e.target.value)}
+            disabled={pending}
+            maxLength={300}
+            rows={2}
+            placeholder="Why are you moving this order? The customer is told it moved."
+            className="mt-1 w-full resize-none rounded-lg border border-line bg-surface px-2.5 py-2 text-[13.5px] text-ink focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60"
+          />
+        </div>
+      ) : null}
 
       {confirmingCancel ? (
         <div className="border-l-2 border-deal pl-3">

@@ -5,6 +5,12 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  {
+    // Browser globals that type-check when a variable was forgotten: the order
+    // screen passed `window.status` (always "") as the order's status.
+    files: ["src/**/*.{ts,tsx}"],
+    rules: { "no-restricted-globals": ["error", "status", "name", "event"] },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

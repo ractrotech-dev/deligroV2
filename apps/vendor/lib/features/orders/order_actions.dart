@@ -186,7 +186,8 @@ class _RejectSheetState extends ConsumerState<_RejectSheet> {
             const SizedBox(height: 12),
             FilledButton(
               style: FilledButton.styleFrom(backgroundColor: c.deal, foregroundColor: c.onDeal),
-              onPressed: () => Navigator.pop(context, _reason),
+              // The customer is shown this reason, so there has to be one.
+              onPressed: _reason.isEmpty ? null : () => Navigator.pop(context, _reason),
               child: Text('Reject order'),
             ),
           ],

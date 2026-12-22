@@ -471,6 +471,49 @@ async function discardHalfMadeOrder(
   }
 }
 
+/** An order with no dishes this long after it was placed belongs to a request that died. */
+const HALF_MADE_AFTER_MS = 30_000;
+
+/**
+ * The order an earlier request with the same checkout key placed, once it is whole.
+ *
+ * The order row is written before its dishes, so the row existing proves nothing:
+ * a request cut off in between (a crash, a killed function) leaves an empty ₹0
+ * order, and handing that back told the customer their food was coming. So:
+ *   - dishes there      → that order, with its total worked out if it wasn't yet;
+ *   - none yet, recent  → the first request may still be running: wait for it a
+ *                         little, then `order_in_progress` so the app retries;
+ *   - none, and old     → cancel it, free the key, and answer null: place afresh.
+ */
+async function finishedReplay(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  orderId: string,
+): Promise<Order | null> {
+  for (let attempt = 0; ; attempt++) {
+    const [{ data: row, error }, { count, error: countError }] = await Promise.all([
+      supabase.from("orders").select("status, total, created_at").eq("id", orderId).maybeSingle(),
+      supabase.from("order_items").select("id", { count: "exact", head: true }).eq("order_id", orderId),
+    ]);
+    if (error ?? countError) throw error ?? countError;
+    if (!row) return null;
+
+    if (row.status !== "placed" || (count ?? 0) > 0) {
+      if (row.status === "placed" && row.total === 0) {
+        const { error: totalError } = await supabase.rpc("recompute_order_total", { oid: orderId });
+        if (totalError) throw totalError;
+      }
+      return getOrderById(orderId);
+    }
+
+    if (Date.now() - Date.parse(row.created_at as string) > HALF_MADE_AFTER_MS) {
+      await discardHalfMadeOrder(orderId, { freeIdempotencyKey: true });
+      return null;
+    }
+    if (attempt >= 6) throw new Error("order_in_progress");
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+}
+
 /**
  * Place an order — prices validated server-side from menu_items, never trusted from client.
  */
@@ -528,11 +571,14 @@ export async function createOrder(
         // sees what it really owes. The customer's own wallet switch is asked here
         // too: the database checks only the platform switch, and a retry must not
         // spend points the first request would have been refused.
-        if (walletPoints > 0 && (await walletIsOnFor(user.id))) {
-          await spendOnOrder(user.id, existing.id, walletPoints);
+        const whole = await finishedReplay(supabase, existing.id);
+        if (whole) {
+          if (walletPoints > 0 && (await walletIsOnFor(user.id))) {
+            await spendOnOrder(user.id, existing.id, walletPoints);
+          }
+          const already = await getOrderById(existing.id);
+          if (already) return already;
         }
-        const already = await getOrderById(existing.id);
-        if (already) return already;
       }
     }
   }
@@ -870,8 +916,9 @@ export async function createOrder(
       .eq("idempotency_key", input.idempotencyKey)
       .maybeSingle();
     if (!raceError && existing) {
-      const already = await getOrderById(existing.id);
+      const already = await finishedReplay(supabase, existing.id);
       if (already) return already;
+      throw new Error("order_in_progress");
     }
   }
 
@@ -903,7 +950,7 @@ export async function createOrder(
   if (itemsError) {
     // The order row is already real. Left alone it is an empty `placed` order the
     // customer cannot delete and the kitchen board would show.
-    await discardHalfMadeOrder(order.id);
+    await discardHalfMadeOrder(order.id, { freeIdempotencyKey: true });
     // The guard's refusals (0062: shop closed, stock, schedule, options) are
     // the customer's to act on; anything else is a fault.
     const refusal = refusalFromItemError(String(itemsError.message ?? ""));
@@ -942,7 +989,12 @@ export async function createOrder(
   const { error: totalError } = await supabase.rpc("recompute_order_total", {
     oid: order.id,
   });
-  if (totalError) throw totalError;
+  if (totalError) {
+    // Without a total this is a ₹0 order on the kitchen's board. Same answer as a
+    // failed items insert: the customer is told it failed, so it must not exist.
+    await discardHalfMadeOrder(order.id, { freeIdempotencyKey: true });
+    throw totalError;
+  }
 
   // The points, once the bill is final and before anyone is told about the order. One
   // transaction: both row locks, the check, the debit, the ledger row and the order's

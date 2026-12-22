@@ -39,7 +39,7 @@ const reasonOf = (v: unknown, min = 3, max = 300): string | null => {
 export function parseVendorActionBody(body: Record<string, unknown> | null): { ok: true; action: ParsedVendorAction } | Fail {
   if (!body) return bad("body");
   const action = body.action;
-  if (typeof action !== "string" || !(action in VENDOR_ACTION_PERMISSION)) return bad("action");
+  if (typeof action !== "string" || !Object.hasOwn(VENDOR_ACTION_PERMISSION, action)) return bad("action");
   const clientActionId = body.clientActionId;
   if (typeof clientActionId !== "string" || !isUuid(clientActionId)) return bad("clientActionId");
 

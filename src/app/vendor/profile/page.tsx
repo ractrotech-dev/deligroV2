@@ -3,6 +3,9 @@ import { VendorPageHeader } from "@/components/vendor/vendor-page-header";
 import { getProfile } from "@/lib/auth";
 import { hasVendorAccess } from "@/lib/auth/vendor-access";
 import { getVendorProfileSummary } from "@/lib/data-access/vendor-profile";
+import { resolveVendorRestaurant } from "@/lib/data-access/vendor-restaurant";
+import { getVendorStore } from "@/lib/data-access/vendor-store";
+import { storeStatusText } from "@/components/vendor/store-status";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 export const dynamic = "force-dynamic";
@@ -56,5 +59,9 @@ export default async function VendorProfilePage() {
     );
   }
 
-  return <VendorProfileView profile={profile} live />;
+  const store = await resolveVendorRestaurant()
+    .then((shop) => (shop ? getVendorStore(shop) : null))
+    .catch(() => null);
+
+  return <VendorProfileView profile={profile} live status={storeStatusText(store)} />;
 }

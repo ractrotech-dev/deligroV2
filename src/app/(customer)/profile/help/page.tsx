@@ -6,6 +6,7 @@ import { getSettings } from "@/lib/settings";
 import { onlinePaymentsEnabled } from "@/lib/payments/availability";
 import { customerFaq, pickFaq } from "@/lib/help/customer-faq";
 import { waMeNumber } from "@/lib/utils/phone";
+import { shortOrderId } from "@/lib/utils/order-map";
 
 const PROFILE_FAQ_IDS = ["track", "cancel", "pay", "refund", "cant-make", "change", "points", "code", "updates"] as const;
 
@@ -16,8 +17,21 @@ function digits(s: string) {
   return s.replace(/[^\d]/g, "");
 }
 
-export default async function HelpPage() {
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+export default async function HelpPage({
+  searchParams,
+}: Readonly<{
+  searchParams: Promise<{ order?: string | string[] }>;
+}>) {
   await requireUser();
+  // From "Get help with this order": the code support asks for goes into the
+  // message. Only an order id is accepted, so a link can't put words in it.
+  const { order } = await searchParams;
+  const about =
+    typeof order === "string" && UUID.test(order)
+      ? `Help with order ${shortOrderId(order)}`
+      : null;
   // Same gate the checkout and /api/orders use, not the raw toggle: what the
   // customer can actually pay with depends on the admin switch AND the gateway
   // keys, and answering from the switch alone would promise a method the order
@@ -44,14 +58,14 @@ export default async function HelpPage() {
       icon: MessageCircle,
       label: "WhatsApp",
       value: s.supportWhatsapp,
-      href: `https://wa.me/${waMeNumber(s.supportWhatsapp) ?? digits(s.supportWhatsapp)}`,
+      href: `https://wa.me/${waMeNumber(s.supportWhatsapp) ?? digits(s.supportWhatsapp)}${about ? `?text=${encodeURIComponent(about)}` : ""}`,
       tone: "bg-green/12 text-green",
     },
     s.supportEmail && {
       icon: Mail,
       label: "Email",
       value: s.supportEmail,
-      href: `mailto:${s.supportEmail}`,
+      href: `mailto:${s.supportEmail}${about ? `?subject=${encodeURIComponent(about)}` : ""}`,
       tone: "bg-accent/12 text-accent",
     },
   ].filter(Boolean) as {
@@ -64,6 +78,9 @@ export default async function HelpPage() {
 
   return (
     <ProfileSubpage title={"Help & support"}>
+      {about ? (
+        <p className="mb-3 text-sm font-semibold">{about}</p>
+      ) : null}
       <div className="space-y-3">
         {faq.map((item) => (
           <div key={item.q} className="card p-4">

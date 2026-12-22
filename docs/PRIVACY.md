@@ -39,7 +39,9 @@ permissions.ts  permission-sheet.tsx   permission-service.ts   device.ts    /api
 
 The rider's position is one value that the next one replaces. No position history is kept. Positions noted at delivery steps are erased after 90 days.
 
-**Known gap:** the website and apps hide a finished order's address from the shop, but a shop using its own login directly against the database can still read `orders.address` on its own orders. Closing it means moving that column behind a function, which touches every order screen.
+**Known gap:** the website and apps hide a finished order's address from the shop, but a shop using its own login directly against the database can still read two things about it: `orders.address` on its own orders, and the customer's row in `profiles`, **phone number included**, for the 31 days the name is kept (`shop_may_read_customer()`, migration 0208, opens the whole row, and the column grants on `profiles` include `phone`). Confirmed by a direct read on 2026-12-23.
+
+**Proposed fix, not built (needs a migration and the owner's yes):** limit the "profiles — vendor reads order customers" policy to orders that are still open, give the shop the name on a finished order through a definer function that returns only the name, and move `orders.address` behind a function that answers a shop only while the order is open. The first two touch the shop's order history and customer lists; the last touches every order screen.
 
 ## Closing an account
 

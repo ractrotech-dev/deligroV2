@@ -1,5 +1,6 @@
 import { isCursorTime } from "@/lib/ops/cursor-time";
 import { isUuid } from "@/lib/auth/manager-scope";
+import { isQueryDay } from "@/lib/ops/query-input";
 import { ALERT_KINDS, THRESHOLD_BOUNDS, alertKindDef, type AlertUnit, type OpsAlertKind } from "@/lib/ops/alerts/catalog";
 import { isOpsAlertKind } from "@/lib/ops-alerts/kinds";
 import { byCodeUnit } from "@/lib/utils/compare";
@@ -124,7 +125,6 @@ export function visibleKinds(viewer: { admin: boolean; permissions: Record<strin
 
 // ── queries and bodies ─────────────────────────────────────────────────────
 
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const list = (v: string | null) => (v ? v.split(",").map((s) => s.trim()).filter(Boolean) : null);
 type Bad = { error: "bad_request"; field: string };
 const bad = (field: string): Bad => ({ error: "bad_request", field });
@@ -163,8 +163,8 @@ export function parseAlertQuery(sp: URLSearchParams): AlertQuery | Bad {
   if (zone && !isUuid(zone)) return bad("zone");
   const from = sp.get("from");
   const to = sp.get("to");
-  if (from && !DAY.test(from)) return bad("from");
-  if (to && !DAY.test(to)) return bad("to");
+  if (from && !isQueryDay(from)) return bad("from");
+  if (to && !isQueryDay(to)) return bad("to");
   const rawCursor = sp.get("cursor");
   const cursor = rawCursor ? decodeCursor(rawCursor) : null;
   if (rawCursor && !cursor) return bad("cursor");
@@ -276,8 +276,8 @@ export function parseAuditQuery(sp: URLSearchParams): AuditQuery | Bad {
   if (zone && !isUuid(zone)) return bad("zone");
   const from = sp.get("from");
   const to = sp.get("to");
-  if (from && !DAY.test(from)) return bad("from");
-  if (to && !DAY.test(to)) return bad("to");
+  if (from && !isQueryDay(from)) return bad("from");
+  if (to && !isQueryDay(to)) return bad("to");
   const rawCursor = sp.get("cursor");
   const cursor = rawCursor ? decodeCursor(rawCursor) : null;
   if (rawCursor && !cursor) return bad("cursor");

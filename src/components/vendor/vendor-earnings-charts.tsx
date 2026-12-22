@@ -504,7 +504,7 @@ export function VendorEarningsCharts({
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart
                   data={stats.series}
-                  margin={{ top: 8, right: 8, left: -18, bottom: 0 }}
+                  margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
                 >
                   <CartesianGrid
                     stroke={C.line}
@@ -591,7 +591,7 @@ export function VendorEarningsCharts({
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart
                 data={stats.hourly}
-                margin={{ top: 8, right: 8, left: -18, bottom: 0 }}
+                margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
               >
                 <CartesianGrid
                   stroke={C.line}
@@ -863,7 +863,8 @@ function SettlementRow({
           value < 0 && "text-muted"
         )}
       >
-        {value < 0 ? `− ${formatINR(Math.abs(value))}` : formatINR(value)}
+        {/* `|| 0`: a deduction of nothing arrives as -0, which prints "₹-0". */}
+        {value < 0 ? `− ${formatINR(Math.abs(value))}` : formatINR(value || 0)}
       </dd>
     </div>
   );

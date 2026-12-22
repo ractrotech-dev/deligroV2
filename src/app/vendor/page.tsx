@@ -79,6 +79,8 @@ export default async function VendorOrdersPage() {
   let ready: KitchenOrder[] = [];
   let recent: KitchenOrder[] = [];
   let cancelled: KitchenOrder[] = [];
+  let completedTotal = 0;
+  let cancelledTotal = 0;
   // Soft: an un-migrated database simply doesn't offer the busy control.
   let pace: VendorPace = { extraMinutes: 0, until: null, supported: false };
 
@@ -91,6 +93,8 @@ export default async function VendorOrdersPage() {
     const history = await listVendorOrderHistory(restaurant.id);
     recent = history.completed;
     cancelled = history.cancelled;
+    completedTotal = history.completedTotal;
+    cancelledTotal = history.cancelledTotal;
     pace = await getVendorPace(restaurant.id).catch(() => pace);
     settings = await getSettings();
   } catch {
@@ -111,6 +115,8 @@ export default async function VendorOrdersPage() {
       initialReady={ready}
       initialRecent={recent}
       initialCancelled={cancelled}
+      completedTotal={completedTotal}
+      cancelledTotal={cancelledTotal}
       live
       restaurantName={restaurant.name}
       pace={pace}

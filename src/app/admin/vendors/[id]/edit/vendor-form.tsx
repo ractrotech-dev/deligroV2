@@ -17,6 +17,7 @@ import {
   type SettlementCycle,
 } from "@/lib/settlements/cycle";
 import { saveVendorAction, saveVendorLocationAction, type ActionResult } from "../../actions";
+import { vendorFormatProblem, type VendorFormatFields } from "../../format-rules";
 import type { VendorDetail } from "@/lib/data-access/admin-vendors";
 
 const DAYS = [
@@ -197,8 +198,39 @@ export function VendorForm({
   const placeChanged = (Object.keys(place) as (keyof typeof place)[]).some((k) => place[k] !== savedPlace[k]);
   const edit = (patch: Partial<typeof place>) => setPlace((p) => ({ ...p, ...patch }));
 
+  // Checked before sending, so a wrong number is named without losing what was
+  // typed. The server checks the same and is the one that decides.
+  const [formatError, setFormatError] = useState<string | null>(null);
+  const storedFormats: VendorFormatFields = {
+    ...vendor,
+    mobile: vendor.ownerMobile,
+    altMobile: vendor.ownerAltMobile,
+  };
+  const checkFormats = (e: React.FormEvent<HTMLFormElement>) => {
+    const form = new FormData(e.currentTarget);
+    const read = (name: string) => String(form.get(name) ?? "");
+    const problem = vendorFormatProblem(
+      {
+        mobile: read("ownerMobile"),
+        altMobile: read("ownerAltMobile"),
+        pincode: read("pincode"),
+        upiId: read("upiId"),
+        bankAccountNumber: read("bankAccountNumber"),
+        bankIfsc: read("bankIfsc"),
+        fssaiNumber: read("fssaiNumber"),
+        gstNumber: read("gstNumber"),
+        panNumber: read("panNumber"),
+      },
+      storedFormats
+    );
+    setFormatError(problem);
+    if (problem) e.preventDefault();
+  };
+
   const saveLocation = () => {
-    setPlaceError(null);
+    const badPincode = vendorFormatProblem({ pincode: place.pincode }, storedFormats);
+    setPlaceError(badPincode);
+    if (badPincode) return;
     startSavingPlace(async () => {
       const res = await saveVendorLocationAction(vendor.id, place);
       if (!res.ok) {
@@ -211,7 +243,7 @@ export function VendorForm({
   };
 
   return (
-    <form action={formAction} className="c-form">
+    <form action={formAction} onSubmit={checkFormats} className="c-form">
       <Group title="Shop" description="What customers see.">
         <div className="flex gap-5">
           <div id="photo" className="shrink-0 scroll-mt-24">
@@ -597,9 +629,9 @@ export function VendorForm({
         <Link href={`/admin/vendors/${vendor.id}`} className="c-btn c-btn-outline">
           Cancel
         </Link>
-        {state.error ? (
+        {formatError || state.error ? (
           <p role="alert" className="text-[12.5px] font-medium text-deal">
-            {state.error}
+            {formatError ?? state.error}
           </p>
         ) : null}
       </div>

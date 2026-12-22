@@ -60,7 +60,7 @@ export function isDay(s: unknown): s is string {
 export function parseRiderActionBody(body: Record<string, unknown> | null): { ok: true; action: ParsedRiderAction } | Fail {
   if (!body) return bad("body");
   const action = body.action;
-  if (typeof action !== "string" || !(action in RIDER_ACTION_PERMISSION)) return bad("action");
+  if (typeof action !== "string" || !Object.hasOwn(RIDER_ACTION_PERMISSION, action)) return bad("action");
   const clientActionId = body.clientActionId;
   if (typeof clientActionId !== "string" || !isUuid(clientActionId)) return bad("clientActionId");
 

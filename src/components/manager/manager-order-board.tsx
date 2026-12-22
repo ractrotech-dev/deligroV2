@@ -15,7 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { formatINR } from "@/lib/utils/format";
 import { cashDue } from "@/lib/wallet/money";
-import { advanceOrder, assignRider, riderCandidatesFor } from "@/app/manager/actions";
+import { advanceOrder, assignRider, cancelOrder, riderCandidatesFor } from "@/app/manager/actions";
 import type { ManagerOrderRow } from "@/lib/data-access/manager-orders";
 import type { RiderCandidate } from "@/lib/ops/order-contract";
 import { canOverride } from "@/lib/dispatch/eligibility";
@@ -153,6 +153,14 @@ function OrderCard({
     });
   };
 
+  const cancel = (why: string) => {
+    startTransition(async () => {
+      setError(null);
+      const result = await cancelOrder(o.id, why);
+      if (!result.ok) setError(result.error ?? "Failed");
+    });
+  };
+
   const dispatch = () => {
     if (!rider) return;
     if (needsOverride && !isValidReason(overrideReason)) {
@@ -271,6 +279,11 @@ function OrderCard({
               onAdvance={advance}
             />
           ) : null}
+
+          {/* The same switch as moving the order (catalog.ts, order-actions.ts). */}
+          {nextLabel ? (
+            <CancelControls code={o.code} pending={pending} onCancel={cancel} />
+          ) : null}
         </div>
       ) : null}
 
@@ -383,6 +396,74 @@ function AdvanceControls({
         )}
         {jump ? `Move to ${jump.label}` : label}
       </Button>
+    </div>
+  );
+}
+
+/**
+ * Cancel the order, behind a second step and a written reason (rule book). The
+ * reason is kept on the order and in the audit log.
+ */
+function CancelControls({
+  code,
+  pending,
+  onCancel,
+}: Readonly<{
+  code: string;
+  pending: boolean;
+  onCancel: (reason: string) => void;
+}>) {
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState("");
+
+  if (!open) {
+    return (
+      <Button
+        size="sm"
+        variant="ghost"
+        onClick={() => setOpen(true)}
+        disabled={pending}
+        className="w-full"
+        aria-label={`Cancel order ${code}`}
+      >
+        Cancel order
+      </Button>
+    );
+  }
+  return (
+    <div className="space-y-2">
+      <input
+        value={reason}
+        onChange={(e) => setReason(e.target.value)}
+        maxLength={300}
+        placeholder="Why are you cancelling this order?"
+        className="w-full rounded-xl border border-line bg-surface-2 px-3 py-2 text-sm text-ink"
+        aria-label={`Reason for cancelling ${code}`}
+      />
+      <div className="flex gap-2">
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => {
+            setOpen(false);
+            setReason("");
+          }}
+          disabled={pending}
+          className="flex-1"
+        >
+          Keep order
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => onCancel(reason)}
+          disabled={pending || !isValidReason(reason)}
+          className="flex-1"
+        >
+          {pending ? <LoaderCircle className="size-4 animate-spin" /> : null}
+          Cancel this order
+        </Button>
+      </div>
     </div>
   );
 }

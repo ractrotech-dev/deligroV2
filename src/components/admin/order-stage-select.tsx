@@ -20,6 +20,16 @@ export const ADMIN_STAGE_MOVES: { value: string; label: string }[] = [
   { value: "delivered", label: "Delivered" },
 ];
 
+/**
+ * The later stages an order can be moved to from where it is. Only forward: the
+ * server refuses a move back. `ready` reads as Preparing, so an order that is
+ * ready is not offered Preparing.
+ */
+export function movesFrom(dbStatus: string): { value: string; label: string }[] {
+  const at = ADMIN_STAGE_MOVES.findIndex((s) => s.value === (dbStatus === "ready" ? "kitchen" : dbStatus));
+  return at < 0 ? [] : ADMIN_STAGE_MOVES.slice(at + 1);
+}
+
 /** Labels for the stage an order is in now, including `ready`, which reads as Preparing. */
 const CURRENT_LABEL: Record<string, string> = {
   placed: "Order placed",
@@ -35,8 +45,8 @@ const CANCEL = "__cancel";
  * dropdown that moves it.
  *
  * Same two server actions as the order's intervention panel, and the same rule
- * that nothing fires on a single mis-tap: a move confirms first, and a cancel asks
- * for its reason, which the server requires.
+ * that nothing fires on a single mis-tap: a move and a cancel each ask for a
+ * reason, which the server requires and records.
  *
  * Only rendered for in-flight orders. The server refuses to move a delivered or
  * cancelled order anyway; this just does not offer it.
@@ -53,11 +63,7 @@ export function OrderStageSelect({
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
-  // `ready` and `kitchen` both read as Preparing; offering "Preparing" to an
-  // order that already says Preparing would look like a no-op.
-  const moves = ADMIN_STAGE_MOVES.filter(
-    (s) => s.value !== dbStatus && !(dbStatus === "ready" && s.value === "kitchen")
-  );
+  const moves = movesFrom(dbStatus);
 
   const choose = (target: string) => {
     if (!target || target === dbStatus) return;
@@ -75,9 +81,10 @@ export function OrderStageSelect({
     }
 
     const label = ADMIN_STAGE_MOVES.find((s) => s.value === target)?.label ?? target;
-    if (!confirm(`Move this order to "${label}"? The customer is told.`)) return;
+    const why = prompt(`Why are you moving this order to "${label}"? The customer is told, and your reason is recorded.`);
+    if (why === null) return;
     startTransition(async () => {
-      const result = await overrideOrderStatus(orderId, target);
+      const result = await overrideOrderStatus(orderId, target, why);
       if (!result.ok) setError(result.error ?? "Could not move");
       else router.refresh();
     });

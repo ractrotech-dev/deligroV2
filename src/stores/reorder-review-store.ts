@@ -2,7 +2,8 @@
 
 import { create } from "zustand";
 import type { CartLine } from "@/types";
-import { useCart } from "@/stores/cart-store";
+import { useCartSwitch } from "@/stores/cart-switch-store";
+import { useUI } from "@/stores/ui-store";
 
 /**
  * "Order again" used to copy a past order's prices straight into the cart with
@@ -34,8 +35,10 @@ export const useReorderReview = create<ReorderReviewState>((set, get) => ({
   confirm: () => {
     const pending = get().pending;
     if (!pending) return;
-    useCart.getState().reorder(pending.restaurant, pending.lines);
     set({ pending: null });
+    useCartSwitch
+      .getState()
+      .requestReorder(pending.restaurant, pending.lines, useUI.getState().openCart);
   },
 
   cancel: () => set({ pending: null }),

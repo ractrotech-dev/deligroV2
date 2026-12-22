@@ -236,6 +236,10 @@ const WALLET_COLUMN = "orders.wallet_points_used";
 const LIFECYCLE_COLUMNS = "orders.accepted_at";
 /** `tip` arrives in 0013, and is part of the charge breakdown. */
 const TIP_COLUMN = "orders.tip";
+/** `cancelled_by` / `cancellation_reason` travel together. */
+const CANCEL_COLUMNS = "orders.cancelled_by";
+/** `discount` / `coupon_code` travel together. */
+const DISCOUNT_COLUMNS = "orders.discount";
 /** Also 0026, but a different table and a different query. */
 const LOCATION_SOURCE_COLUMN = "deliveries.driver_location_source";
 /**
@@ -618,8 +622,14 @@ export interface AdminOrderFilters {
   page: number;
 }
 
+/** A row of the orders desk. */
+export type AdminOrderListRow = AdminOrderRow & {
+  /** Delivered cash orders only: whether a rider's cash was recorded. Null: couldn't be read. */
+  cashRecorded?: boolean | null;
+};
+
 export interface AdminOrdersPage {
-  rows: AdminOrderRow[];
+  rows: AdminOrderListRow[];
   page: number;
   pageSize: number;
   total: number;
@@ -698,6 +708,22 @@ async function searchFilter(q: string): Promise<{ or: string | null; capped: boo
       ids(shops.data).length >= SEARCH_CAP.shops ||
       ids(dishes.data).length >= SEARCH_CAP.dishes,
   };
+}
+
+/**
+ * Which of these orders have the cash taken at the door on record
+ * (`deliveries.cod_collected_at`). Null when it can't be read, so a failure
+ * never reads as "collected".
+ */
+async function cashRecordedFor(ids: string[]): Promise<Set<string> | null> {
+  if (!ids.length) return new Set();
+  const { data, error } = await createAdminClient()
+    .from("deliveries")
+    .select("order_id")
+    .in("order_id", ids)
+    .not("cod_collected_at", "is", null);
+  if (error) return null;
+  return new Set(((data ?? []) as { order_id: string }[]).map((d) => d.order_id));
 }
 
 /**
@@ -952,11 +978,15 @@ export async function listOrdersPage(f: AdminOrderFilters): Promise<AdminOrdersP
     ...(finishedRows.data ?? []).map(toRow),
   ];
 
-  const riders = await ridersByOrder(rows.map((r) => r.id as string));
+  const cashDelivered = rows.filter((r) => r.status === "DELIVERED" && r.paymentMethod === "cod");
+  const [riders, cashRecorded] = await Promise.all([
+    ridersByOrder(rows.map((r) => r.id as string)),
+    cashRecordedFor(cashDelivered.map((r) => r.id as string)),
+  ]);
   return {
     rows: rows.map((r) => {
       const rider = riders.get(r.id as string);
-      return { ...r, rider: rider?.name ?? null, riderPhone: rider?.phone ?? null };
+      return { ...r, rider: rider?.name ?? null, riderPhone: rider?.phone ?? null, cashRecorded: cashRecorded?.has(r.id as string) ?? null };
     }),
     page,
     pageSize,
@@ -990,6 +1020,8 @@ interface AdminOrderDelivery {
   assignedAt: string | null;
   pickedUpAt: string | null;
   deliveredAt: string | null;
+  /** When the cash was taken at the door. Null: no cash recorded. */
+  cashCollectedAt: string | null;
   rider: AdminOrderRider | null;
   /**
    * `deliveries.driver_location_source` (0026): 'gps' is the only value that
@@ -1020,12 +1052,20 @@ export interface AdminOrderDetail {
    * drawing a row of blanks that reads like the order never moved.
    */
   lifecycleKnown: boolean;
-  /** Sum of the line items. `total` = this + fee + tax + tip (0013's recompute). */
+  /** Who cancelled it: customer, vendor, manager, admin or system. Null: not cancelled, or not recorded. */
+  cancelledBy: string | null;
+  /** The staff member's name, when staff cancelled it. */
+  cancelledByName: string | null;
+  cancellationReason: string | null;
+  /** Sum of the line items. `total` = this + fee + tax + tip − discount. */
   subtotal: number;
   deliveryFee: number;
   taxAmount: number;
   /** Null on a pre-0013 database with no tip column — not the same as "no tip". */
   tip: number | null;
+  /** Taken off by a coupon, in whole rupees. 0: none. */
+  discount: number;
+  couponCode: string | null;
   total: number;
   paymentMethod: PaymentMethod | null;
   paymentStatus: PaymentStatus | null;
@@ -1044,6 +1084,8 @@ export interface AdminOrderDetail {
 
 const DETAIL_GROUPS: ProbeGroup[] = [
   { key: "wallet", column: WALLET_COLUMN },
+  { key: "cancel", column: CANCEL_COLUMNS },
+  { key: "discount", column: DISCOUNT_COLUMNS },
   { key: "kitchenPace", column: KITCHEN_PACE_COLUMN },
   { key: "lifecycle", column: LIFECYCLE_COLUMNS },
   { key: "payment", column: PAYMENT_COLUMNS },
@@ -1057,6 +1099,8 @@ function detailColumns(flags: Flags): string {
     flags.tip ? ", tip" : "",
     flags.payment ? ", payment_method, payment_status" : "",
     flags.lifecycle ? ", accepted_at, ready_at, cancelled_at" : "",
+    flags.cancel ? ", cancelled_by, cancellation_reason" : "",
+    flags.discount ? ", discount, coupon_code" : "",
     ", order_items(name, qty, price)",
     `, restaurants(id, name, slug, eta_min, eta_max${
       flags.kitchenPace ? ", busy_until, busy_extra_minutes" : ""
@@ -1072,6 +1116,10 @@ interface DetailRow {
   delivery_fee: number | null;
   tax_amount: number | null;
   tip?: number | null;
+  cancelled_by?: string | null;
+  cancellation_reason?: string | null;
+  discount?: number | null;
+  coupon_code?: string | null;
   created_at: string;
   address: { label?: string; line?: string } | null;
   payment_method?: PaymentMethod | null;
@@ -1093,7 +1141,7 @@ interface DetailRow {
 
 function deliveryColumns(flags: Flags): string {
   return [
-    "status, driver_id, assigned_at, picked_up_at, delivered_at",
+    "status, driver_id, assigned_at, picked_up_at, delivered_at, cod_collected_at",
     flags.source ? ", driver_location_source" : "",
   ].join("");
 }
@@ -1104,6 +1152,7 @@ interface DeliveryRow {
   assigned_at: string | null;
   picked_up_at: string | null;
   delivered_at: string | null;
+  cod_collected_at: string | null;
   driver_location_source?: string | null;
 }
 
@@ -1164,10 +1213,31 @@ async function readDelivery(
     assignedAt: row.assigned_at,
     pickedUpAt: row.picked_up_at,
     deliveredAt: row.delivered_at,
+    cashCollectedAt: row.cod_collected_at,
     rider,
     locationSource: row.driver_location_source ?? null,
     locationSourceKnown: sourceKnown,
   };
+}
+
+/** The staff member who cancelled an order, from the audit log. Null when not recorded. */
+async function readCancellerName(
+  supabase: ReturnType<typeof createAdminClient>,
+  orderId: string
+): Promise<string | null> {
+  const { data } = await supabase
+    .from("ops_audit_log")
+    .select("actor_id")
+    .eq("entity_type", "order")
+    .eq("entity_id", orderId)
+    .eq("action", "order.cancel")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const actorId = (data as { actor_id: string | null } | null)?.actor_id;
+  if (!actorId) return null;
+  const { data: person } = await supabase.from("profiles").select("full_name").eq("id", actorId).maybeSingle();
+  return (person as { full_name: string | null } | null)?.full_name?.trim() || null;
 }
 
 /**
@@ -1209,6 +1279,8 @@ export async function getAdminOrderDetail(
 
   const settings = await getSettings();
   const delivery = await readDelivery(supabase, row.id);
+  const byStaff = row.cancelled_by === "admin" || row.cancelled_by === "manager";
+  const cancelledByName = status === "CANCELLED" && byStaff ? await readCancellerName(supabase, row.id) : null;
 
   // Bumped by any live "we're slammed" band — see mapListRow's identical use
   // on the board.
@@ -1230,14 +1302,19 @@ export async function getAdminOrderDetail(
     readyAt: row.ready_at ?? null,
     cancelledAt: row.cancelled_at ?? null,
     lifecycleKnown: Boolean(flags.lifecycle),
+    cancelledBy: row.cancelled_by ?? null,
+    cancelledByName,
+    cancellationReason: row.cancellation_reason?.trim() || null,
     // Recomputed from the lines rather than read from a column, because there
     // isn't one: `recompute_order_total` (0013) writes
-    // total = sum(qty × price) + delivery_fee + tax_amount + tip, so the
-    // subtotal is the only part of the breakdown the database doesn't store.
+    // total = sum(qty × price) + delivery_fee + tax_amount + tip − discount, so
+    // the subtotal is the only part of the breakdown the database doesn't store.
     subtotal: items.reduce((sum, i) => sum + i.qty * i.price, 0),
     deliveryFee: row.delivery_fee ?? 0,
     taxAmount: row.tax_amount ?? 0,
     tip: flags.tip ? (row.tip ?? 0) : null,
+    discount: row.discount ?? 0,
+    couponCode: row.coupon_code ?? null,
     total: row.total,
     paymentMethod: row.payment_method ?? null,
     paymentStatus: row.payment_status ?? null,

@@ -8,6 +8,7 @@
  * The only exception is the contact-reveal answer, which is audited.
  */
 import { isUuid } from "@/lib/auth/manager-scope";
+import { hasNul } from "@/lib/ops/query-input";
 import { maskPhone } from "@/lib/ops/offer-rules";
 import type { Ref } from "@/lib/ops/marketing-contract";
 
@@ -126,7 +127,7 @@ export function phoneE164(raw: string): string | null {
 
 export function parseCustomerQuery(p: URLSearchParams): { ok: true; q: CustomerQuery } | { ok: false; field: string } {
   const q = p.get("q")?.trim() || null;
-  if (q !== null && (q.length < 2 || q.length > 60)) return { ok: false, field: "q" };
+  if (q !== null && (q.length < 2 || q.length > 60 || hasNul(q))) return { ok: false, field: "q" };
   const rawPhone = p.get("phone")?.trim() || null;
   const phone = rawPhone ? phoneE164(rawPhone) : null;
   if (rawPhone && !phone) return { ok: false, field: "phone" };

@@ -62,7 +62,7 @@ export function VendorNavDrawer({
             D
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-bold leading-none tracking-[-0.01em] text-white">
+            <span className="block truncate text-sm font-bold leading-none tracking-[-0.01em] text-[var(--ink)]">
               Deligro
             </span>
             <span className="mt-1 block truncate text-[11px] font-medium uppercase leading-none tracking-[0.06em] text-[var(--sb-group)]">
@@ -73,7 +73,7 @@ export function VendorNavDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close navigation"
-            className="press grid size-7 shrink-0 place-items-center rounded-md text-[var(--sb-meta)] transition-colors hover:bg-[var(--sb-hover)] hover:text-white"
+            className="press grid size-7 shrink-0 place-items-center rounded-md text-[var(--sb-meta)] transition-colors hover:bg-[var(--sb-hover)] hover:text-[var(--ink)]"
           >
             <X className="size-4" />
           </button>
@@ -103,8 +103,8 @@ export function VendorNavDrawer({
                           className={cn(
                             "flex items-center gap-[9px] rounded-[7px] px-[9px] py-[7px] text-[13px] transition-colors",
                             active
-                              ? "bg-[var(--sb-active)] font-semibold text-white"
-                              : "font-medium text-[var(--sb-text)] hover:bg-[var(--sb-hover)] hover:text-white"
+                              ? "bg-[var(--sb-active)] font-semibold text-[var(--sb-text-active)]"
+                              : "font-medium text-[var(--sb-text)] hover:bg-[var(--sb-hover)] hover:text-[var(--ink)]"
                           )}
                         >
                           <Icon className="size-[15px] shrink-0" strokeWidth={1.7} />
@@ -123,12 +123,12 @@ export function VendorNavDrawer({
 
         <div className="mt-auto flex items-center justify-between gap-2 border-t border-[var(--sb-border)] px-3 py-3">
           {/* The console's palette, not the app's — see AdminNavDrawer. */}
-            <ConsoleThemeToggle className="text-[var(--sb-meta)] hover:bg-[var(--sb-hover)] hover:text-white" />
+            <ConsoleThemeToggle className="text-[var(--sb-meta)] hover:bg-[var(--sb-hover)] hover:text-[var(--ink)]" />
           {isSupabaseConfigured ? (
             <form action="/auth/signout" method="post">
               <button
                 type="submit"
-                className="press flex items-center gap-2 rounded-[7px] px-2.5 py-1.5 text-xs font-semibold text-[var(--sb-meta)] transition-colors hover:bg-[var(--sb-hover)] hover:text-white"
+                className="press flex items-center gap-2 rounded-[7px] px-2.5 py-1.5 text-xs font-semibold text-[var(--sb-meta)] transition-colors hover:bg-[var(--sb-hover)] hover:text-[var(--ink)]"
               >
                 <LogOut className="size-4" strokeWidth={1.7} />
                 Sign out

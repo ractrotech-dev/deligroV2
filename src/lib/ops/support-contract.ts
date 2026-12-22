@@ -1,4 +1,5 @@
 import { isUuid } from "@/lib/auth/manager-scope";
+import { hasNul, isQueryDay } from "@/lib/ops/query-input";
 import { mapVendorRpcError } from "@/lib/ops/vendor-actions";
 import { toTicketSummary, type TicketRow, type TicketSummary } from "@/lib/ops/vendor-contract";
 import type { OpsResult } from "@/lib/ops/order-actions";
@@ -142,7 +143,6 @@ export interface TicketQuery {
   limit: number;
 }
 
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const list = (v: string | null) => (v ? v.split(",").map((s) => s.trim()).filter(Boolean) : null);
 
 export function encodeCursor(c: { at: string; id: string }): string {
@@ -188,8 +188,8 @@ export function parseTicketQuery(sp: URLSearchParams): TicketQuery | { error: "b
 
   const from = sp.get("from");
   const to = sp.get("to");
-  if (from && !DAY.test(from)) return fail("from");
-  if (to && !DAY.test(to)) return fail("to");
+  if (from && !isQueryDay(from)) return fail("from");
+  if (to && !isQueryDay(to)) return fail("to");
   if (from && to && from > to) return fail("from");
 
   const zone = sp.get("zone");
@@ -210,7 +210,7 @@ export function parseTicketQuery(sp: URLSearchParams): TicketQuery | { error: "b
   const rawQ = sp.get("q")?.trim().replace(/^#/, "");
   if (rawQ) {
     if (/^\d{1,12}$/.test(rawQ)) q = { kind: "number", value: Number(rawQ) };
-    else if (rawQ.length >= 3 && rawQ.length <= 80) q = { kind: "text", value: rawQ };
+    else if (rawQ.length >= 3 && rawQ.length <= 80 && !hasNul(rawQ)) q = { kind: "text", value: rawQ };
     else return fail("q");
   }
 

@@ -97,7 +97,10 @@ const src = (...p: string[]) => readFileSync(join(ROOT, ...p), "utf8");
 const events = src("src", "lib", "notifications", "order-events.ts");
 const assigned = events.slice(events.indexOf("export function notifyDriverAssigned"), events.indexOf("export async function notifyDriverOrderCancelled"));
 check("a manager's direct assignment does not ring (nothing to accept, nothing could stop it)", assigned.length > 0 && !assigned.includes("riderRing"));
-check("admin status override stops the vendor ring", /vendorRingEnds\(current\.status, status\)[\s\S]{0,80}stopVendorRing/.test(src("src", "app", "admin", "orders", "actions.ts")));
+// An admin's move goes through opsAdvance, whose effects stop the ring.
+check("admin status override stops the vendor ring",
+  /await opsAdvance\(/.test(src("src", "app", "admin", "orders", "actions.ts")) &&
+  /vendorRingEnds\(from, to\)[\s\S]{0,80}stopVendorRing/.test(src("src", "lib", "data-access", "manager-ops-actions.ts")));
 // A manager's move (web board and Manager app alike) is opsAdvance (Phase 3).
 check("manager move stops the vendor ring", /vendorRingEnds\(from, to\)[\s\S]{0,80}stopVendorRing/.test(src("src", "lib", "data-access", "manager-ops-actions.ts")));
 check("the web board's move goes through opsAdvance", /opsAdvance\(/.test(src("src", "app", "manager", "actions.ts")));

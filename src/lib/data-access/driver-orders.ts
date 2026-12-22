@@ -130,6 +130,14 @@ interface DriverActive {
    * ship to every rider who opens the board.
    */
   customerPhone: string | null;
+  /** The customer's note for the rider. On the job they hold only, never on an offer. */
+  instructions: string | null;
+}
+
+/** Another delivery the rider holds (staff can assign more than one), waiting its turn. */
+export interface AlsoActive {
+  job: DeliveryJob;
+  leg: Leg;
 }
 
 /** An order in the open pool, plus whether dispatch is holding it for this rider. */
@@ -172,7 +180,10 @@ export interface DriverBoardData {
   available: AvailableJob[];
   /** Accepted by a kitchen, offered to this rider, not packed yet. */
   upcoming: UpcomingPickup[];
+  /** The job to work on now: food already collected comes before a pickup. */
   active: DriverActive | null;
+  /** Everything else the rider holds, so food they are carrying is never off the screen. */
+  alsoActive: AlsoActive[];
   // `earnings` used to sit here beside `trips`, and a money figure does not
   // belong on a salaried rider's board (see the "Salary model on the board"
   // task in build-plan.ts) — so the FIELD is gone, not merely the tile that
@@ -562,6 +573,18 @@ export async function readPoolPayments(
   return out;
 }
 
+/** The customer's note (0082). On its own, so a database without the column loses only the note. */
+async function readDeliveryNote(supabase: AdminClient, orderId: string): Promise<string | null> {
+  const { data, error } = await supabase
+    .from("orders")
+    .select("delivery_instructions")
+    .eq("id", orderId)
+    .maybeSingle()
+    .overrideTypes<{ delivery_instructions: string | null }>();
+  if (error) return null;
+  return text(data?.delivery_instructions) ?? null;
+}
+
 export async function getDriverBoard(driverId: string): Promise<DriverJobsBoard> {
   const supabase = createAdminClient();
 
@@ -570,7 +593,9 @@ export async function getDriverBoard(driverId: string): Promise<DriverJobsBoard>
   // `defaultPrepMinutes`, which the upcoming-pickup cards need.
   const settings = await getSettings();
 
-  // Active delivery for this driver (assigned or picked up).
+  // This driver's deliveries (assigned or picked up). One is worked at a time; staff can
+  // assign more. Food already collected first (`picked_up` sorts after `assigned`), then
+  // the oldest: the same order as the app's board (readActiveDelivery in rider-jobs.ts).
   type ActiveRow = { status: string; order: OrderRow | OrderRow[] | null };
   const activeRows = await selectJobs<ActiveRow[]>((columns) =>
     supabase
@@ -578,20 +603,26 @@ export async function getDriverBoard(driverId: string): Promise<DriverJobsBoard>
       .select(`status, order:orders(${columns})`)
       .eq("driver_id", driverId)
       .in("status", ["assigned", "picked_up"])
-      .order("assigned_at", { ascending: false })
-      .limit(1)
+      .order("status", { ascending: false })
+      .order("assigned_at", { ascending: true })
       .overrideTypes<ActiveRow[]>()
   );
 
+  const legOf = (status: string): Leg => (status === "picked_up" ? "TO_CUSTOMER" : "TO_PICKUP");
   const activeRow = one(activeRows);
+  const alsoActive: AlsoActive[] = (activeRows ?? []).slice(1).flatMap((r) => {
+    const order = one(r.order);
+    return order ? [{ job: toJob(order), leg: legOf(r.status) }] : [];
+  });
   let active: DriverActive | null = null;
   if (activeRow) {
     const order = one(activeRow.order);
     if (order) {
-      const leg: Leg = activeRow.status === "picked_up" ? "TO_CUSTOMER" : "TO_PICKUP";
-      const [detail, customerPhone] = await Promise.all([
+      const leg = legOf(activeRow.status);
+      const [detail, customerPhone, instructions] = await Promise.all([
         activeOrderDetail(supabase, order.id),
         activeCustomerPhone(supabase, order.id),
+        readDeliveryNote(supabase, order.id),
       ]);
       const riderSwitch = (await getFeatures("driver", driverId))["driver.cod_change"] !== false;
       const walletChange = await walletChangeState(supabase, order.id, settings, riderSwitch);
@@ -604,19 +635,28 @@ export async function getDriverBoard(driverId: string): Promise<DriverJobsBoard>
         leg,
         payment: { ...driverPaymentFor(detail, order.total), walletChange },
         customerPhone,
+        instructions,
       };
     }
   }
 
+  const now = Date.now();
+  // Offline: no offers, as on the app's board. `acceptDelivery` would refuse them. Null is
+  // a database without 0081, where accept makes no presence check either.
+  const presence = await readRiderPresence(driverId, now);
+  const offline = presence !== null && !presence.online;
+
   // Available pool: orders that are ready and not already taken by a rider.
-  const readyRows = await selectJobs<OrderRow[]>((columns) =>
-    supabase
-      .from("orders")
-      .select(columns)
-      .eq("status", "ready")
-      .order("created_at", { ascending: true })
-      .overrideTypes<OrderRow[]>()
-  );
+  const readyRows = offline
+    ? []
+    : await selectJobs<OrderRow[]>((columns) =>
+        supabase
+          .from("orders")
+          .select(columns)
+          .eq("status", "ready")
+          .order("created_at", { ascending: true })
+          .overrideTypes<OrderRow[]>()
+      );
   const readyIds = (readyRows ?? []).map((r) => r.id);
 
   // Scoped to the orders on this board. This used to select every delivery on
@@ -636,14 +676,16 @@ export async function getDriverBoard(driverId: string): Promise<DriverJobsBoard>
   // Who each open order is currently held for. Empty map on a database without
   // 0042, which is exactly the old free-for-all: nothing is held, everything is
   // offered to everyone, first thumb wins.
-  const now = Date.now();
-  const offers = await readOffers(supabase, readyIds);
+  const [offers, declined] = await Promise.all([
+    readOffers(supabase, readyIds),
+    declinedByRider(supabase, driverId, readyIds),
+  ]);
   const windowSeconds = await getOfferWindowSeconds();
   const stateOf = (orderId: string) =>
     offerState(driverId, offers.get(orderId), windowSeconds, new Date(now));
 
   const offered = (readyRows ?? []).filter((r) => {
-    if (takenIds.has(r.id)) return false;
+    if (takenIds.has(r.id) || declined.has(r.id)) return false;
     // Held for somebody else: not shown at all, rather than shown and refused.
     return stateOf(r.id) !== "held";
   });
@@ -658,12 +700,9 @@ export async function getDriverBoard(driverId: string): Promise<DriverJobsBoard>
   // on the screen that will stop being theirs if they scroll past it.
   available.sort((a, b) => Number(b.reservedForYou) - Number(a.reservedForYou));
 
-  const upcoming = await readUpcomingPickups(
-    supabase,
-    driverId,
-    settings.defaultPrepMinutes,
-    now
-  );
+  const upcoming = offline
+    ? []
+    : await readUpcomingPickups(supabase, driverId, settings.defaultPrepMinutes, now);
 
   // Today's completed trips. A count, and only a count: this used to embed the
   // charge columns off every delivered order so it could total the day's
@@ -682,8 +721,29 @@ export async function getDriverBoard(driverId: string): Promise<DriverJobsBoard>
     available,
     upcoming,
     active,
+    alsoActive,
     today: { trips: count ?? 0 },
   };
+}
+
+/** Orders this rider has already turned down: they do not reappear on their board. */
+export async function declinedByRider(
+  supabase: AdminClient,
+  driverId: string,
+  orderIds: string[]
+): Promise<Set<string>> {
+  if (orderIds.length === 0) return new Set();
+  const { data, error } = await supabase
+    .from("delivery_events")
+    .select("order_id")
+    .eq("driver_id", driverId)
+    .eq("kind", "rejected")
+    .in("order_id", orderIds)
+    .overrideTypes<{ order_id: string }[]>();
+  // Missing table (no 0081): nothing has ever been rejected. Any other failure
+  // costs the filter, never the board.
+  if (error) return new Set();
+  return new Set((data ?? []).map((r) => r.order_id));
 }
 
 /**
@@ -829,6 +889,8 @@ export type AcceptError =
   | "reserved"
   | "offer_expired"
   | "not_online"
+  /** This rider is already carrying a delivery: one at a time. Only staff can add another. */
+  | "active_delivery"
   /** This rider declined the order; it stays off their board and cannot be taken by them. */
   | "rejected"
   /**
@@ -1136,6 +1198,7 @@ export async function acceptDelivery(
       };
     }
     const ctx = await acceptContext(supabase, orderId, presence);
+    if (await holdsDelivery(supabase, driverId)) return { ok: false, error: "active_delivery" };
     const claimed = await claimOffer(supabase, existing.id, driverId, ctx);
     if (claimed.ok) {
       await afterAccepted(
@@ -1155,6 +1218,7 @@ export async function acceptDelivery(
   // know where they are, recorded as 'none' so the tracking map can say
   // "estimated" instead of drawing a confident position.
   const ctx = await acceptContext(supabase, orderId, presence);
+  if (await holdsDelivery(supabase, driverId)) return { ok: false, error: "active_delivery" };
   const insert = (columns: AcceptColumns) =>
     supabase
       .from("deliveries")
@@ -1187,6 +1251,23 @@ export async function acceptDelivery(
     opts
   );
   return { ok: true };
+}
+
+/**
+ * Whether the rider already has a delivery in hand. Asked right before the claiming write,
+ * and an unreadable answer throws. It is still a read and then a write: two accepts for
+ * different orders in the same instant can both pass.
+ */
+async function holdsDelivery(supabase: AdminClient, driverId: string): Promise<boolean> {
+  const { data, error } = await supabase
+    .from("deliveries")
+    .select("id")
+    .eq("driver_id", driverId)
+    .in("status", ["assigned", "picked_up"])
+    .limit(1)
+    .overrideTypes<{ id: string }[]>();
+  if (error) throw error;
+  return (data ?? []).length > 0;
 }
 
 /**

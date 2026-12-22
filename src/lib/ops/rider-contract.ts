@@ -5,6 +5,7 @@
 
 import { decodeHistoryCursor } from "@/lib/rider/figures";
 import { isUuid } from "@/lib/auth/manager-scope";
+import { hasNul, isQueryDay } from "@/lib/ops/query-input";
 import { decodeNameCursor, parseLimit, type PersonRef, type TicketSummary } from "./vendor-contract";
 
 export type RiderState = "online" | "available" | "on_delivery" | "break" | "stale" | "offline";
@@ -293,7 +294,7 @@ type Parsed<T> = { ok: true; query: T } | { ok: false; field: string };
 
 export function parseRiderQuery(params: URLSearchParams): Parsed<RiderQuery> {
   const qRaw = (params.get("q") ?? "").trim();
-  if (qRaw !== "" && (qRaw.length < 2 || qRaw.length > 80)) return { ok: false, field: "q" };
+  if (qRaw !== "" && (qRaw.length < 2 || qRaw.length > 80 || hasNul(qRaw))) return { ok: false, field: "q" };
   const states = (params.get("state") ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
   if (states.some((s) => !RIDER_STATES.includes(s as RiderState))) return { ok: false, field: "state" };
   const verification = params.get("verification");
@@ -324,8 +325,6 @@ export function parseRiderQuery(params: URLSearchParams): Parsed<RiderQuery> {
   };
 }
 
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const validDay = (s: string) => DAY.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`));
 
 /** Keyset cursor for time-ordered pages: [iso, id]. */
 export function encodeTimeCursor(at: string, id: string): string {
@@ -363,8 +362,8 @@ export function percentToRatio(percent: number | null): number | null {
 export function parseHistoryQuery(params: URLSearchParams): Parsed<HistoryQuery> {
   const from = params.get("from");
   const to = params.get("to");
-  if (from && !validDay(from)) return { ok: false, field: "from" };
-  if (to && !validDay(to)) return { ok: false, field: "to" };
+  if (from && !isQueryDay(from)) return { ok: false, field: "from" };
+  if (to && !isQueryDay(to)) return { ok: false, field: "to" };
   if (from && to && from > to) return { ok: false, field: "from" };
   const outcome = params.get("outcome");
   if (outcome && !["delivered", "failed", "cancelled", "reassigned"].includes(outcome)) return { ok: false, field: "outcome" };
@@ -383,8 +382,8 @@ export interface LedgerQuery {
 export function parseLedgerQuery(params: URLSearchParams): Parsed<LedgerQuery> {
   const from = params.get("from");
   const to = params.get("to");
-  if (from && !validDay(from)) return { ok: false, field: "from" };
-  if (to && !validDay(to)) return { ok: false, field: "to" };
+  if (from && !isQueryDay(from)) return { ok: false, field: "from" };
+  if (to && !isQueryDay(to)) return { ok: false, field: "to" };
   if (from && to && from > to) return { ok: false, field: "from" };
   const status = params.get("status");
   if (status && status !== "pending" && status !== "paid") return { ok: false, field: "status" };

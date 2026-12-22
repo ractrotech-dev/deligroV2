@@ -159,7 +159,9 @@ export async function getActiveDeliveryId(driverId: string): Promise<string | nu
     .select("id")
     .eq("driver_id", driverId)
     .in("status", ["assigned", "picked_up"])
-    .order("assigned_at", { ascending: false, nullsFirst: false })
+    // The same order as the job board: food already collected first, then the oldest.
+    .order("status", { ascending: false })
+    .order("assigned_at", { ascending: true, nullsFirst: false })
     .limit(1)
     .overrideTypes<{ id: string }[]>();
   if (error) throw error;

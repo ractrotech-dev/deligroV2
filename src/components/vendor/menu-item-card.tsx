@@ -92,14 +92,16 @@ export function VendorMenuItemCard({
   }
 
   function savePrice() {
+    // Blank reads as 0, and a dish can't be sold for nothing: the old price
+    // comes back (the server refuses it too).
     const next = Math.round(Number(priceDraft));
-    if (!Number.isFinite(next) || next < 0) {
-      setPriceError("Invalid");
-      setPriceDraft(String(item.price));
+    if (next === item.price && priceDraft.trim()) {
+      setPriceError(null);
       return;
     }
-    if (next === item.price) {
-      setPriceError(null);
+    if (!Number.isFinite(next) || next < 1) {
+      setPriceError("₹1 or more");
+      setPriceDraft(String(item.price));
       return;
     }
     setPriceError(null);
@@ -241,7 +243,7 @@ export function VendorMenuItemCard({
                   <span className="text-xs font-semibold text-muted">₹</span>
                   <input
                     type="number"
-                    min={0}
+                    min={1}
                     step={1}
                     value={priceDraft}
                     disabled={pending}
@@ -260,6 +262,8 @@ export function VendorMenuItemCard({
                   />
                   {pending ? (
                     <span className="text-[11px] text-muted">Saving…</span>
+                  ) : priceError ? (
+                    <span role="alert" className="text-[11px] text-deal">{priceError}</span>
                   ) : null}
                 </label>
               ) : (

@@ -166,8 +166,9 @@ export function MenuItemFormSheet({
       setError("Name is required.");
       return;
     }
-    if (!Number.isFinite(price) || price < 0) {
-      setError("Enter a valid price in rupees.");
+    // An unchanged price passes, so a dish already saved at ₹0 stays editable.
+    if (!Number.isFinite(price) || (price < 1 && price !== item?.price)) {
+      setError("Enter a price of ₹1 or more.");
       return;
     }
 
@@ -255,7 +256,7 @@ export function MenuItemFormSheet({
               <Field label="Price (₹)" required>
                 <input
                   type="number"
-                  min={0}
+                  min={item?.price === 0 ? 0 : 1}
                   step={1}
                   value={values.price}
                   onChange={(e) => set("price", e.target.value)}

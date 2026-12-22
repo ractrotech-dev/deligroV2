@@ -306,7 +306,12 @@ function OrderCard({
               ) : null}
               <p className="flex items-start gap-1.5 text-xs text-muted">
                 <MapPin className="mt-0.5 size-3.5 shrink-0" />
-                <span className="line-clamp-2">{order.area}</span>
+                {/* The label ("Home") alone doesn't say where to: the address
+                    follows it while the order is live. */}
+                <span className="line-clamp-3">
+                  {order.area}
+                  {order.deliveryLine ? `, ${order.deliveryLine}` : null}
+                </span>
               </p>
             </div>
           </div>
@@ -356,6 +361,51 @@ function OrderCard({
   );
 }
 
+/**
+ * The customer's cancel window (owner's rule, 2026-12-21): Accept counts down
+ * and opens when it ends. The server refuses an early Accept either way.
+ *
+ * The clock belongs to the card, so it starts when the order appears. Kept by
+ * the list it stood still while nothing was waiting, and the next order opened
+ * on "Accept in 70s". Capped at the window for a tablet whose clock is behind.
+ */
+function AcceptButton({
+  createdAt,
+  waitSeconds,
+  busy,
+  onAccept,
+}: {
+  createdAt?: string | null;
+  waitSeconds?: number;
+  busy: boolean;
+  onAccept: () => void;
+}) {
+  const [now, setNow] = useState(() => new Date());
+  const wait = createdAt
+    ? Math.min(
+        shopAcceptWaitSeconds({ createdAt, windowSeconds: waitSeconds, customerCanCancel: true, now }),
+        waitSeconds ?? 20
+      )
+    : 0;
+  const waiting = wait > 0;
+  useEffect(() => {
+    if (!waiting) return;
+    const t = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(t);
+  }, [waiting]);
+  return (
+    <Button
+      size="sm"
+      className="w-full"
+      disabled={busy || waiting}
+      onClick={onAccept}
+      title={waiting ? "The customer can still cancel. Accept opens when the time is up." : undefined}
+    >
+      <Check className="size-4" /> {waiting ? `Accept in ${wait}s` : "Accept"}
+    </Button>
+  );
+}
+
 function IncomingList({
   orders,
   busy,
@@ -370,19 +420,6 @@ function IncomingList({
 }) {
   // Admin → Feature access; PATCH /api/orders/[id]/status refuses it too.
   const canReject = useFeature("vendor.reject_orders");
-  // The customer's cancel window (owner's rule, 2026-12-21): Accept counts down
-  // and opens when it ends. The server refuses an early Accept either way.
-  const [now, setNow] = useState(() => new Date());
-  const waitFor = (o: KitchenOrder) =>
-    o.createdAt
-      ? shopAcceptWaitSeconds({ createdAt: o.createdAt, windowSeconds: acceptWaitSeconds, customerCanCancel: true, now })
-      : 0;
-  const anyWaiting = orders.some((o) => waitFor(o) > 0);
-  useEffect(() => {
-    if (!anyWaiting) return;
-    const t = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(t);
-  }, [anyWaiting]);
   if (orders.length === 0) {
     return (
       <VendorEmptyState
@@ -406,15 +443,12 @@ function IncomingList({
               <X className="size-4" /> Reject
             </Button>
           ) : null}
-          <Button
-            size="sm"
-            className="w-full"
-            disabled={busy === o.id || waitFor(o) > 0}
-            onClick={() => onPatch(o, "kitchen")}
-            title={waitFor(o) > 0 ? "The customer can still cancel. Accept opens when the time is up." : undefined}
-          >
-            <Check className="size-4" /> {waitFor(o) > 0 ? `Accept in ${waitFor(o)}s` : "Accept"}
-          </Button>
+          <AcceptButton
+            createdAt={o.createdAt}
+            waitSeconds={acceptWaitSeconds}
+            busy={busy === o.id}
+            onAccept={() => onPatch(o, "kitchen")}
+          />
         </OrderCard>
       ))}
     </div>
@@ -703,6 +737,8 @@ export function VendorOrdersBoard({
   initialReady = [],
   initialRecent = [],
   initialCancelled = [],
+  completedTotal,
+  cancelledTotal,
   live,
   restaurantName,
   pace,
@@ -715,6 +751,9 @@ export function VendorOrdersBoard({
   initialReady?: KitchenOrder[];
   initialRecent?: KitchenOrder[];
   initialCancelled?: KitchenOrder[];
+  /** All of the shop's, where the two lists above hold only the newest few. */
+  completedTotal?: number;
+  cancelledTotal?: number;
   live: boolean;
   restaurantName?: string;
   /** Absent in demo mode, unsupported before migration 0036. */
@@ -922,6 +961,11 @@ export function VendorOrdersBoard({
     setMobileTab("ready");
   }
 
+  // The totals, plus anything rejected here that the server hasn't counted yet.
+  const cancelledCount =
+    (cancelledTotal ?? initialCancelled.length) + cancelled.length - initialCancelled.length;
+  const completedCount = completedTotal ?? recent.length;
+
   const mobileTabs: { id: OrderTab; label: string; count: number }[] = [
     { id: "new", label: "New", count: incoming.length },
     { id: "prep", label: "Prep", count: preparing.length },
@@ -931,9 +975,9 @@ export function VendorOrdersBoard({
           {
             id: "cancelled" as const,
             label: "Cancelled",
-            count: cancelled.length,
+            count: cancelledCount,
           },
-          { id: "done" as const, label: "Done", count: recent.length },
+          { id: "done" as const, label: "Done", count: completedCount },
         ]
       : []),
   ];
@@ -996,7 +1040,7 @@ export function VendorOrdersBoard({
         <VendorMetricCard label="New" value={String(incoming.length)} />
         <VendorMetricCard label="Preparing" value={String(preparing.length)} />
         <VendorMetricCard label="Ready" value={String(ready.length)} />
-        <VendorMetricCard label="Cancelled" value={String(cancelled.length)} />
+        <VendorMetricCard label="Cancelled" value={String(cancelledCount)} />
       </div>
 
       <div className="space-y-4 @3xl:hidden">

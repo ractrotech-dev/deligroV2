@@ -10,6 +10,7 @@ import {
   listOrdersPage,
   type AdminOrderDetail,
   type AdminOrderFilters,
+  type AdminOrderListRow,
   type AdminOrdersPage,
 } from "@/lib/data-access/admin-orders";
 import { UNASSIGNED_AFTER_MIN } from "@/lib/dispatch/thresholds";
@@ -149,19 +150,23 @@ function paymentWord(o: { paymentMethod?: string; total: number; pointsUsed?: nu
 }
 
 /** The line under the payment method: what is still owed, if anything. */
-function PaymentNote({ order: o }: Readonly<{ order: AdminOrderRow }>) {
+function PaymentNote({ order: o }: Readonly<{ order: AdminOrderListRow }>) {
   if (
     o.paymentMethod === "cod" &&
     o.status === "DELIVERED" &&
     o.paymentStatus === "pending"
   ) {
-    // Delivered cash: the rider confirmed collection at the door, so
-    // "pending" read as unpaid while the rider's own screen said
-    // "CASH COLLECTED". payment_status deliberately stays 'pending'
-    // until the handover chain reconciles it (0047 and the note in
-    // advanceDelivery) — this changes the word, not the money.
-    return <p className="truncate text-[12px] text-muted">Collected</p>;
+    // payment_status stays 'pending' until the handover chain reconciles it
+    // (0047), so "Collected" comes from the cash the rider recorded instead.
+    if (cashDue(o.total, o.pointsUsed ?? 0) <= 0 || o.cashRecorded == null) return null;
+    return o.cashRecorded ? (
+      <p className="truncate text-[12px] text-muted">Collected</p>
+    ) : (
+      <p className="truncate text-[12px] text-[color:var(--c-ink-amber)]">No cash recorded</p>
+    );
   }
+  // A cancelled order has nothing left to pay.
+  if (o.status === "CANCELLED" && o.paymentStatus === "pending") return null;
   if (o.paymentStatus && o.paymentStatus !== "paid") {
     return (
       <p
@@ -298,10 +303,10 @@ function renderOrders(
   const late = view.late;
   const worst = view.worstLate;
   const cancelled = !f.status || f.status === "CANCELLED" ? view.counts.CANCELLED : 0;
-  const value = orders.reduce((sum, o) => sum + o.total, 0);
+  const value = orders.reduce((sum, o) => sum + (o.status === "CANCELLED" ? 0 : o.total), 0);
   const earned = orders.reduce((sum, o) => sum + (o.profit ?? 0), 0);
 
-  const orderCol: Column<AdminOrderRow> = {
+  const orderCol: Column<AdminOrderListRow> = {
     key: "code",
     header: "Order",
     width: "w-[150px]",
@@ -314,7 +319,7 @@ function renderOrders(
       </div>
     ),
   };
-  const stageCol: Column<AdminOrderRow> = {
+  const stageCol: Column<AdminOrderListRow> = {
     key: "status",
     header: "Stage",
     width: "w-[160px]",
@@ -333,7 +338,7 @@ function renderOrders(
       </span>
     ),
   };
-  const totalCol: Column<AdminOrderRow> = {
+  const totalCol: Column<AdminOrderListRow> = {
     key: "total",
     header: "Total",
     align: "right",
@@ -353,7 +358,7 @@ function renderOrders(
   // Everything an operator acts on, one row per order, so most questions are
   // answered without opening anything. With an order open beside it the list
   // keeps only what finds the next one.
-  const columns: Column<AdminOrderRow>[] = opened
+  const columns: Column<AdminOrderListRow>[] = opened
     ? [
         orderCol,
         {

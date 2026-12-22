@@ -10,8 +10,10 @@ import { VendorEditRefused, VendorNotPinnedError, parsePin } from "@/lib/vendors
 import { auditedChange, logOpsAction } from "@/lib/data-access/ops-audit";
 import { getVendorCredential } from "@/lib/data-access/vendor-credentials";
 import { isUuid } from "@/lib/auth/manager-scope";
+import { tidyVendorCodes, vendorFormatProblem, type VendorFormatFields } from "./format-rules";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import {
+  getVendorDetail,
   updateVendor,
   updateVendorLocation,
   setVendorStatus,
@@ -174,6 +176,14 @@ function commissionOverride(form: FormData): number | null {
   return Math.min(100, Math.max(0, n));
 }
 
+/** The most a per-order rupee field takes. Above it is a typo. */
+const MAX_RUPEES = 100_000;
+
+/** The shop row calls the contact numbers ownerMobile / ownerAltMobile. */
+function formatFields(v: Omit<VendorFormatFields, "mobile" | "altMobile"> & { ownerMobile: string | null; ownerAltMobile: string | null }): VendorFormatFields {
+  return { ...v, mobile: v.ownerMobile, altMobile: v.ownerAltMobile };
+}
+
 function validateVendor(input: VendorInput): string | null {
   if (!input.name) return "Shop name is required.";
   if (
@@ -195,6 +205,9 @@ function validateVendor(input: VendorInput): string | null {
     return "Turn on at least one payment method — cash on delivery or online payment.";
   // A cash limit with cash switched off is a setting that does nothing. Saying
   // so is cheaper than letting someone believe the limit is in force.
+  if (input.minOrder > MAX_RUPEES) return "The minimum order can't be more than ₹1,00,000.";
+  if (input.codMaxOrder > MAX_RUPEES) return "The cash limit per order can't be more than ₹1,00,000.";
+  if (input.otherChargesPerOrder > MAX_RUPEES) return "Other charges per order can't be more than ₹1,00,000.";
   if (input.codMaxOrder > 0 && !input.acceptCod)
     return "The cash limit only applies when cash on delivery is on. Turn it on, or clear the limit.";
   return null;
@@ -215,11 +228,18 @@ export async function saveVendorAction(
   const pin = parsePin(form.get("lat"), form.get("lng"));
   if (!pin.ok) return { ok: false, error: pin.error };
 
-  const input = parseVendor(form, pin);
+  const input = tidyVendorCodes(parseVendor(form, pin));
   const problem = validateVendor(input);
   if (problem) return { ok: false, error: problem };
 
   try {
+    // Only read the stored values when something looks wrong: what was already
+    // there and is unchanged may stay.
+    if (vendorFormatProblem(formatFields(input))) {
+      const stored = await getVendorDetail(id);
+      const badFormat = vendorFormatProblem(formatFields(input), stored ? formatFields(stored) : null);
+      if (badFormat) return { ok: false, error: badFormat };
+    }
     await updateVendor(id, input, admin.id);
   } catch (err) {
     if (err instanceof VendorEditRefused) return { ok: false, error: err.message };
@@ -252,11 +272,16 @@ export async function saveVendorLocationAction(
   const text = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim().slice(0, 300) : null);
   const zoneId = text(input.zoneId);
   if (zoneId && !isUuid(zoneId)) return { ok: false, error: "Pick an area from the list." };
+  const { pincode } = tidyVendorCodes({ pincode: text(input.pincode) });
 
   try {
+    if (vendorFormatProblem({ pincode })) {
+      const badPincode = vendorFormatProblem({ pincode }, { pincode: (await getVendorDetail(id))?.pincode });
+      if (badPincode) return { ok: false, error: badPincode };
+    }
     await updateVendorLocation(
       id,
-      { zoneId, address: text(input.address), landmark: text(input.landmark), pincode: text(input.pincode), lat: pin.lat, lng: pin.lng },
+      { zoneId, address: text(input.address), landmark: text(input.landmark), pincode, lat: pin.lat, lng: pin.lng },
       admin.id
     );
   } catch (err) {
@@ -726,6 +751,9 @@ function validateFullDraft(d: VendorDraftData): string | null {
   const hasBank = Boolean(d.bankAccountNumber?.trim() && d.bankIfsc?.trim());
   if (!hasUpi && !hasBank)
     return "Add a UPI ID or bank account (number + IFSC) for payouts.";
+  const badFormat = vendorFormatProblem(d);
+  if (badFormat) return badFormat;
+  if ((d.minOrder ?? 0) > MAX_RUPEES) return "The minimum order can't be more than ₹1,00,000.";
   if (!d.tcAccepted) return "Accept the terms & conditions to continue.";
   return null;
 }
@@ -747,12 +775,13 @@ export interface CreateVendorActionResult extends ActionResult {
  * requireRole("admin"); the operator's id is the T&C acceptor on the record.
  */
 export async function createVendorAccountAction(
-  data: VendorDraftData,
+  draft: VendorDraftData,
   draftId?: string
 ): Promise<CreateVendorActionResult> {
   const profile = await requireRole("admin");
   if (!isSupabaseConfigured) return { ok: false, error: DEMO };
 
+  const data = tidyVendorCodes(draft);
   const problem = validateFullDraft(data);
   if (problem) return { ok: false, error: problem };
 
@@ -820,13 +849,14 @@ export async function createVendorAccountAction(
  * owning the shop. Only reachable from the admin wizard's confirm popup.
  */
 export async function convertCustomerToVendorAction(
-  data: VendorDraftData,
+  draft: VendorDraftData,
   customerId: string,
   draftId?: string
 ): Promise<CreateVendorActionResult> {
   const profile = await requireRole("admin");
   if (!isSupabaseConfigured) return { ok: false, error: DEMO };
 
+  const data = tidyVendorCodes(draft);
   const problem = validateFullDraft(data);
   if (problem) return { ok: false, error: problem };
 

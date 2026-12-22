@@ -2,7 +2,6 @@
 
 import { TriangleAlert } from "lucide-react";
 import { useReorderReview } from "@/stores/reorder-review-store";
-import { useUI } from "@/stores/ui-store";
 import { formatINR } from "@/lib/utils/format";
 
 /**
@@ -14,7 +13,6 @@ export function ReorderReviewDialog() {
   const pending = useReorderReview((s) => s.pending);
   const confirm = useReorderReview((s) => s.confirm);
   const cancel = useReorderReview((s) => s.cancel);
-  const openCart = useUI((s) => s.openCart);
 
   if (!pending) return null;
 
@@ -80,10 +78,7 @@ export function ReorderReviewDialog() {
             <button
               type="button"
               disabled={nothingLeft}
-              onClick={() => {
-                confirm();
-                openCart();
-              }}
+              onClick={confirm}
               className="press h-12 flex-1 rounded-full bg-accent text-[15px] font-bold text-[var(--on-accent)] shadow-[var(--glow-accent)] disabled:cursor-not-allowed disabled:opacity-40"
             >
               {nothingLeft

@@ -714,6 +714,7 @@ async function main(): Promise<void> {
   assert.equal(deliveryOf(O1)!.distance_km, undefined);
   assert.equal(deliveryOf(O1)!.driver_id, A);
   assert.equal(deliveryOf(O1)!.driver_location_source, "gps", "the older optional column is not dropped by the newer one's absence");
+  deliveryOf(O1)!.status = "delivered"; // one at a time: the first is done before the second is taken
   seedDelivery(O2, { offered_driver_id: A, offered_at: ago(10 * SEC) });
   assert.deepEqual(await jobs.acceptOffer(A, O2, opts), { ok: true });
   assert.equal(deliveryOf(O2)!.status, "assigned");
@@ -1079,7 +1080,7 @@ async function main(): Promise<void> {
   assert.equal(first.shop.name, "Saffron Kitchen");
   assert.equal(first.shop.phone, null, "the shop's number is only in the active delivery");
   assert.equal(first.drop.phone, null, "the customer's number is only in the active delivery");
-  assert.equal(first.instructions, "Gate code 4411");
+  assert.equal(first.instructions, null, "the note comes with the job, not the offer (rule book, Privacy)");
   assert.deepEqual(first.payment, { instruction: "collect", collectAmount: 350 });
   assert.equal(first.estimatedEarning, null, "no rate set (the ₹0 card): no estimate");
   assert.ok(first.shopToDropKm !== null && Math.abs(first.shopToDropKm - Math.round(haversineKm(SHOP, DROP) * 10) / 10) < 0.001);
@@ -1124,6 +1125,24 @@ async function main(): Promise<void> {
   assert.deepEqual(board.offers, []);
   mode.missingTables.delete("rider_status");
   ok("board without rider_status: reads degrade (offline, no offers) instead of throwing");
+
+  // one delivery at a time by the rider's own hand; staff can add more, and the food in hand stays on screen
+  reset();
+  seedRider(A, "alpha");
+  seedOrder(O1, { status: "on_the_way" });
+  seedDelivery(O1, { driver_id: A, status: "picked_up", assigned_at: ago(20 * MIN) });
+  seedOrder(O2);
+  const refused = { ok: false, error: "active_delivery" };
+  assert.deepEqual(await jobs.acceptOffer(A, O2, opts), refused);
+  assert.equal(deliveryOf(O2), undefined, "nothing written");
+  const second = seedDelivery(O2, { offered_driver_id: A, offered_at: ago(5 * SEC) });
+  assert.deepEqual(await jobs.acceptOffer(A, O2, opts), refused, "an offer held for them too");
+  assert.deepEqual(await orders.acceptDelivery(A, O2, { windowSeconds: WINDOW, ...routingOpts }), refused, "and the web portal's path");
+  assert.equal(second.status, "unassigned", "the offer still stands");
+  ok("accept: a rider with a delivery in hand is refused a second one (active_delivery) on both paths");
+  Object.assign(second, { driver_id: A, status: "assigned", assigned_at: ago(1 * MIN) });
+  assert.equal((await jobs.getRiderBoard(A, { ...opts, canCall: true })).active!.orderId, O1);
+  ok("board: a newer job assigned by staff does not hide the food the rider is carrying");
 
   // active delivery
   reset();

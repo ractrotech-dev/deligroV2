@@ -71,10 +71,10 @@ export function VendorPerformance({
           <Panel title="Order mix" subtitle={`${days} days`} className="flex-1">
             <ShareBar segments={segments} />
           </Panel>
-          <Panel title="Top dishes" subtitle="Last 30 days">
+          <Panel title="Top dishes" subtitle="Accepted orders, last 30 days">
             {dishes.length === 0 ? (
               <p className="py-4 text-center text-[13px] text-muted">
-                No dishes sold in this window.
+                No accepted orders in the last 30 days.
               </p>
             ) : (
               <ul>
@@ -106,10 +106,10 @@ export function VendorPerformance({
       </div>
 
       <div className="gap-4 grid grid-cols-2">
-        <Panel title="Recent orders" subtitle="Last 30 days">
+        <Panel title="Recent accepted orders" subtitle="Last 30 days">
           {recent.length === 0 ? (
             <p className="py-6 text-center text-[13px] text-muted">
-              No orders in this window.
+              No accepted orders in the last 30 days.
             </p>
           ) : (
             <ul>
@@ -145,8 +145,8 @@ export function VendorPerformance({
           title="Busy hours"
           subtitle={
             earnings?.bestBucketLabel
-              ? `Best day ${earnings.bestBucketLabel}`
-              : "Last 30 days"
+              ? `Accepted orders · best day ${earnings.bestBucketLabel}`
+              : "Accepted orders, last 30 days"
           }
         >
           {hourMax === 0 ? (

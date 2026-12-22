@@ -87,6 +87,8 @@ p = parseActionBody({ action: "note", note: "hi", clientActionId: CID });
 check("a 2-character note → reason_required", !p.ok && p.error === "reason_required");
 p = parseActionBody({ action: "teleport", clientActionId: CID });
 check("an unknown action → 400 field action", !p.ok && p.field === "action");
+p = parseActionBody({ action: "toString", clientActionId: CID });
+check("an inherited name is not an action → 400 field action", !p.ok && p.field === "action");
 p = parseActionBody(null);
 check("no body → 400", !p.ok && p.status === 400);
 
@@ -133,6 +135,9 @@ check("the web board's advance carries the manager's reason (no null reason)",
   /reason: string/.test(advanceBody) && !/,\s*null,\s*crypto\.randomUUID\(\)/.test(advanceBody));
 check("the web board lists riders through the shared candidate list (eligibility and reasons)",
   /export async function riderCandidatesFor\(/.test(web) && /listRiderCandidates\(/.test(web));
+const cancelWeb = web.slice(web.indexOf("export async function cancelOrder"), web.indexOf("export async function assignRider"));
+check("the web board's cancel opens with the role check, needs a reason and goes through opsCancel",
+  /^[^{]*\{\s*const profile = await requireRole\(\["manager", "admin"\]\)/.test(cancelWeb) && /isValidReason\(reason\)/.test(cancelWeb) && /opsCancel\(/.test(cancelWeb));
 const board = readFileSync("src/components/manager/manager-order-board.tsx", "utf8");
 check("the board offers the shared quick reasons and an override with a reason",
   /ADVANCE_QUICK_REASONS/.test(board) && /override/.test(board) && /riderCandidatesFor\(/.test(board));

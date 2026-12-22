@@ -5,7 +5,7 @@ import { staffFeatureOn } from "@/lib/features/guards.server";
 import { FEATURE_OFF_MESSAGE } from "@/lib/features/catalog";
 import { requireRole } from "@/lib/auth";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { listRiderCandidates, opsAdvance, opsAssign, type OpsResult } from "@/lib/data-access/manager-ops-actions";
+import { listRiderCandidates, opsAdvance, opsAssign, opsCancel, type OpsResult } from "@/lib/data-access/manager-ops-actions";
 import { staffScopeFor } from "@/lib/auth/manager-api.server";
 import { isValidReason } from "@/lib/ops/reasons";
 import type { DbOrderStatus, RiderCandidate } from "@/lib/ops/order-contract";
@@ -104,6 +104,38 @@ export async function advanceOrder(
     target as DbOrderStatus | undefined
   );
   if (result.ok) revalidatePath("/manager");
+  return answer(result);
+}
+
+/**
+ * Cancel an order at any stage, with a written reason (rule book, "Cancelling").
+ * The same audited RPC as the Manager app (`ops_cancel_order`, 0191): the
+ * cancellation, who did it and why land together, the zone is re-checked in the
+ * database, and the customer, kitchen and rider are told after the response.
+ */
+export async function cancelOrder(orderId: string, reason: string): Promise<ActionResult> {
+  const profile = await requireRole(["manager", "admin"]);
+  if (!(await staffFeatureOn("manager.move_status"))) return { ok: false, error: FEATURE_OFF_MESSAGE };
+  if (!isSupabaseConfigured) return { ok: false, error: DEMO };
+
+  const limit = await rateLimit(`manager-cancel:${profile.id}`, 30, 60_000);
+  if (!limit.ok) return { ok: false, error: TOO_FAST };
+
+  if (typeof orderId !== "string" || !UUID.test(orderId)) return { ok: false, error: MESSAGES.not_found };
+  if (typeof reason !== "string" || !isValidReason(reason)) {
+    return { ok: false, error: "Write why you are cancelling (3 to 300 characters)." };
+  }
+
+  const result = await opsCancel(
+    { id: profile.id, role: profile.role === "admin" ? "admin" : "manager" },
+    orderId,
+    reason.trim(),
+    crypto.randomUUID()
+  );
+  if (result.ok) revalidatePath("/manager");
+  if (!result.ok && result.error === "terminal") {
+    return { ok: false, error: "This order is already delivered or cancelled." };
+  }
   return answer(result);
 }
 

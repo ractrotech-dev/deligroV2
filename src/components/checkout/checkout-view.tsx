@@ -254,7 +254,7 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
   // go with cash only for now, and they can bring a bill back under the cash limit.
   const pointsUsed =
     showWallet && useWallet && paymentMethod !== "online"
-      ? Math.min(Number(walletAmount) || 0, walletMax)
+      ? Math.min(Math.floor(Number(walletAmount) || 0), walletMax)
       : 0;
   const cashToPay = cashDue(payTotal, pointsUsed);
 

@@ -447,11 +447,19 @@ async function ridersForOrders(
   return out;
 }
 
-/** Completed + cancelled order history for the selected restaurant. */
+/**
+ * The newest completed and cancelled orders of one restaurant, and how many
+ * there are of each in all (the lists stop at `limit`; the board's counts must not).
+ */
 export async function listVendorOrderHistory(
   restaurantId: string,
   limit = 6
-): Promise<{ completed: KitchenOrder[]; cancelled: KitchenOrder[] }> {
+): Promise<{
+  completed: KitchenOrder[];
+  cancelled: KitchenOrder[];
+  completedTotal: number;
+  cancelledTotal: number;
+}> {
   const supabase = await createClient();
 
   // History is deliberately NOT payment-filtered: an online order that was
@@ -461,7 +469,7 @@ export async function listVendorOrderHistory(
     selectVendorOrders<Record<string, unknown>[]>((columns) =>
       supabase
         .from("orders")
-        .select(columns)
+        .select(columns, { count: "exact" })
         .eq("restaurant_id", restaurantId)
         .eq("status", status)
         .order("created_at", { ascending: false })
@@ -474,9 +482,13 @@ export async function listVendorOrderHistory(
     byStatus("cancelled"),
   ]);
 
+  const completed = rowsOf(completedRes.data).map(mapKitchenOrder);
+  const cancelled = rowsOf(cancelledRes.data).map(mapKitchenOrder);
   return {
-    completed: rowsOf(completedRes.data).map(mapKitchenOrder),
-    cancelled: rowsOf(cancelledRes.data).map(mapKitchenOrder),
+    completed,
+    cancelled,
+    completedTotal: completedRes.count ?? completed.length,
+    cancelledTotal: cancelledRes.count ?? cancelled.length,
   };
 }
 

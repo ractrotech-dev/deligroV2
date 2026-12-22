@@ -36,6 +36,7 @@ import {
   convertCustomerToVendorAction,
   createCategoryInlineAction,
 } from "../actions";
+import { vendorFormatProblem } from "../format-rules";
 
 const TC_VERSION = "2026-07-v2";
 
@@ -102,7 +103,7 @@ function validateBasics(d: WizardData): string | null {
       return "Password must be at least 8 characters.";
     if (d.password !== d.confirmPassword) return "Passwords don't match.";
   }
-  return null;
+  return vendorFormatProblem({ mobile: d.mobile, altMobile: d.altMobile });
 }
 
 /** Step 3: somewhere to send the money — UPI, or a full bank account. */
@@ -111,7 +112,7 @@ function validatePayment(d: WizardData): string | null {
   const hasBank = Boolean(d.bankAccountNumber?.trim() && d.bankIfsc?.trim());
   if (!hasUpi && !hasBank)
     return "Add a UPI ID or bank account (number + IFSC).";
-  return null;
+  return vendorFormatProblem({ upiId: d.upiId, bankIfsc: d.bankIfsc, bankAccountNumber: d.bankAccountNumber });
 }
 
 /** Step 5: every dish that has a name has a usable price. */
@@ -127,8 +128,9 @@ function validateMenu(d: WizardData): string | null {
 const STEP_RULES: Partial<Record<number, (d: WizardData) => string | null>> = {
   0: validateBasics,
   1: (d) => (d.category?.trim() ? null : "Select a vendor category."),
-  2: (d) => (d.address?.trim() ? null : "Shop address is required."),
+  2: (d) => (d.address?.trim() ? vendorFormatProblem({ pincode: d.pincode }) : "Shop address is required."),
   3: validatePayment,
+  4: (d) => vendorFormatProblem({ fssaiNumber: d.fssaiNumber, gstNumber: d.gstNumber, panNumber: d.panNumber }),
   5: validateMenu,
   6: (d) => (d.tcAccepted ? null : "Accept the terms & conditions to continue."),
 };

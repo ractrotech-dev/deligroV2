@@ -295,6 +295,13 @@ export function TrackingView({
     return () => window.clearTimeout(timer);
   }, [justPlaced]);
 
+  // Who cancelled and why travel with the page, not with the poll: when the poll
+  // is first to say "cancelled", fetch the page's copy of the order again.
+  const cancelNoteMissing = cancelled && order.status !== "CANCELLED";
+  useEffect(() => {
+    if (cancelNoteMissing) router.refresh();
+  }, [cancelNoteMissing, router]);
+
   async function cancelOrder() {
     setCancelBusy(true);
     setCancelMsg(null);
@@ -469,6 +476,16 @@ export function TrackingView({
             moment (see use-live-tracking). */}
             <StaleNotice health={live.health} />
 
+            {/* First, because it lasts seconds: further down it was below the
+                fold and the time ran out before anyone scrolled to it. */}
+            <CancelOrder
+              canCancel={canCancel}
+              cancelSeconds={cancelSeconds}
+              cancelBusy={cancelBusy}
+              cancelMsg={displayStatus === "CANCELLED" ? null : cancelMsg}
+              setShowCancelConfirm={setShowCancelConfirm}
+            />
+
             {onlinePayments &&
             isUuid &&
             !cancelled &&
@@ -548,14 +565,9 @@ export function TrackingView({
 
             <OrderFollowUp
               order={order}
-              status={status}
+              status={displayStatus}
               walletOn={walletOn}
               delivered={delivered}
-              canCancel={canCancel}
-              cancelSeconds={cancelSeconds}
-              cancelBusy={cancelBusy}
-              cancelMsg={cancelMsg}
-              setShowCancelConfirm={setShowCancelConfirm}
             />
           </div>
         </TrackingSheet>
@@ -946,29 +958,65 @@ function CourierInfo({
   );
 }
 
-/** The bill, and everything left to do with the order from here. */
-function OrderFollowUp({
-  order,
-  status,
-  walletOn,
-  delivered,
+/** The customer's few seconds to change their mind, and what came of trying. */
+function CancelOrder({
   canCancel,
   cancelSeconds,
   cancelBusy,
   cancelMsg,
   setShowCancelConfirm,
 }: Readonly<{
-  order: UiOrder;
-  /** The live status, which the order prop can trail. */
-  status: string;
-  walletOn: boolean;
-  delivered: boolean;
   canCancel: boolean;
   /** Whole seconds left, from the database's last answer. */
   cancelSeconds: number;
   cancelBusy: boolean;
   cancelMsg: string | null;
   setShowCancelConfirm: (open: boolean) => void;
+}>) {
+  return (
+    <>
+      {canCancel ? (
+        <div className="space-y-1">
+          <button
+            onClick={() => setShowCancelConfirm(true)}
+            disabled={cancelBusy}
+            className="press flex w-full items-center justify-center gap-2 rounded-full border border-line bg-surface py-3.5 text-sm font-bold text-deal disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {cancelBusy ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <XCircle className="size-4" />
+            )}
+            {`Cancel order (${cancelSeconds}s)`}
+          </button>
+        </div>
+      ) : null}
+
+      {/* Outside the block above: "too late" has to survive the button going away. */}
+      {cancelMsg ? (
+        <p
+          role="status"
+          className="rounded-xl bg-deal-soft px-3 py-2 text-center text-sm font-medium text-deal"
+        >
+          {cancelMsg}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+/** The bill, and everything left to do with the order from here. */
+function OrderFollowUp({
+  order,
+  status,
+  walletOn,
+  delivered,
+}: Readonly<{
+  order: UiOrder;
+  /** The live status, which the order prop can trail. */
+  status: OrderStatus;
+  walletOn: boolean;
+  delivered: boolean;
 }>) {
   return (
     <>
@@ -993,6 +1041,29 @@ function OrderFollowUp({
             </li>
           ))}
         </ul>
+        {/* What takes the dishes to the total, as the receipt lists it. Absent on
+            a mock order. */}
+        {order.charges ? (
+          <dl className="mt-3 space-y-1 border-t border-line pt-3 text-sm">
+            <ChargeRow label="Delivery" value={order.charges.deliveryFee} />
+            {order.charges.tax > 0 ? (
+              <ChargeRow label="Taxes" value={order.charges.tax} />
+            ) : null}
+            {order.charges.tip > 0 ? (
+              <ChargeRow label="Tip for the rider" value={order.charges.tip} />
+            ) : null}
+            {order.charges.discount > 0 ? (
+              <ChargeRow
+                label={
+                  order.charges.couponCode
+                    ? `Discount (${order.charges.couponCode})`
+                    : "Discount"
+                }
+                value={-order.charges.discount}
+              />
+            ) : null}
+          </dl>
+        ) : null}
         <div className="mt-3 flex justify-between border-t border-line pt-3">
           <span className="font-extrabold">
             {totalLabel(order, delivered)}
@@ -1031,33 +1102,6 @@ function OrderFollowUp({
         <WalletCodeCard orderId={order.id} />
       ) : null}
 
-      {canCancel ? (
-        <div className="space-y-1">
-          <button
-            onClick={() => setShowCancelConfirm(true)}
-            disabled={cancelBusy}
-            className="press flex w-full items-center justify-center gap-2 rounded-full border border-line bg-surface py-3.5 text-sm font-bold text-deal disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {cancelBusy ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <XCircle className="size-4" />
-            )}
-            {`Cancel order (${cancelSeconds}s)`}
-          </button>
-        </div>
-      ) : null}
-
-      {/* Outside the block above: "too late" has to survive the button going away. */}
-      {cancelMsg ? (
-        <p
-          role="status"
-          className="rounded-xl bg-deal-soft px-3 py-2 text-center text-sm font-medium text-deal"
-        >
-          {cancelMsg}
-        </p>
-      ) : null}
-
       {/* A delivered order is a completed sale, and until now the app
           produced no record of one. The receipt is its own page so it has
           a URL to come back to and can be printed without the phone frame
@@ -1080,6 +1124,17 @@ function OrderFollowUp({
         {"Get help with this order"}
       </Link>
     </>
+  );
+}
+
+function ChargeRow({ label, value }: Readonly<{ label: string; value: number }>) {
+  return (
+    <div className="flex justify-between gap-3">
+      <dt className="text-muted">{label}</dt>
+      <dd className="text-data">
+        {value < 0 ? `−${formatINR(-value)}` : formatINR(value)}
+      </dd>
+    </div>
   );
 }
 

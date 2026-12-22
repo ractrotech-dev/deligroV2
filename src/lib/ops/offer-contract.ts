@@ -4,6 +4,7 @@
  * scripts/qa/manager-offers.ts.
  */
 import { isUuid } from "@/lib/auth/manager-scope";
+import { hasNul } from "@/lib/ops/query-input";
 import { exactTimestamp } from "@/lib/ops/exact-timestamp";
 import { OFFER_STATES, offerState, validateOfferTerms, type OfferState, type OfferTerms, type OfferUsage as UsageFigures } from "@/lib/ops/offer-rules";
 import type { Ref } from "@/lib/ops/marketing-contract";
@@ -193,7 +194,7 @@ export function parseOfferQuery(p: URLSearchParams): { ok: true; q: OfferQuery }
   const zone = p.get("zone");
   if (zone && !isUuid(zone)) return { ok: false, field: "zone" };
   const q = p.get("q")?.trim() || null;
-  if (q && q.length > 40) return { ok: false, field: "q" };
+  if (q && (q.length > 40 || hasNul(q))) return { ok: false, field: "q" };
   const raw = p.get("cursor");
   const cursor = raw ? decodeOfferCursor(raw) : null;
   if (raw && !cursor) return { ok: false, field: "cursor" };

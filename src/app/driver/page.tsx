@@ -25,6 +25,7 @@ const DEMO_BOARD: DriverBoardData = {
   })),
   upcoming: [],
   active: null,
+  alsoActive: [],
   today: { trips: DRIVER_TODAY.trips },
   availability: { isOnline: false, breakUntil: null, onlineSince: null, lastFixAt: null },
 };

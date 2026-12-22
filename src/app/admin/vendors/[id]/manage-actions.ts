@@ -9,6 +9,7 @@ import {
   deleteMenuItem,
   setMenuItemAvailable,
   setMenuItemImage,
+  PRICE_TOO_LOW,
   type MenuItemInput,
 } from "@/lib/data-access/admin-menu";
 import { deleteVendorDocument } from "@/lib/data-access/vendor-documents";
@@ -23,6 +24,11 @@ const DEMO = "Demo mode: connect Supabase and apply 0019 to manage the menu.";
 function revalidateVendor(id: string) {
   revalidatePath(`/admin/vendors/${id}`);
   revalidatePath("/", "layout");
+}
+
+function saveError(e: unknown, fallback: string): ActionResult {
+  const tooLow = e instanceof Error && e.message === PRICE_TOO_LOW;
+  return { ok: false, error: tooLow ? "The price must be ₹1 or more." : fallback };
 }
 
 async function guard(): Promise<string | null> {
@@ -44,8 +50,8 @@ export async function createMenuItemAction(
     const id = await createMenuItem(restaurantId, input);
     revalidateVendor(restaurantId);
     return { ok: true, id };
-  } catch {
-    return { ok: false, error: "Couldn't add the item." };
+  } catch (e) {
+    return saveError(e, "Couldn't add the item.");
   }
 }
 
@@ -61,8 +67,8 @@ export async function updateMenuItemAction(
     await updateMenuItem(itemId, input);
     revalidateVendor(restaurantId);
     return { ok: true };
-  } catch {
-    return { ok: false, error: "Couldn't save the item." };
+  } catch (e) {
+    return saveError(e, "Couldn't save the item.");
   }
 }
 

@@ -27,6 +27,7 @@ import { RestaurantOpenToggle } from "@/components/vendor/restaurant-open-toggle
 import { RestaurantSwitcher } from "@/components/vendor/restaurant-switcher";
 import { VendorStoreEditSheet } from "@/components/vendor/vendor-store-edit-sheet";
 import { formatINR } from "@/lib/utils/format";
+import type { StoreStatusText } from "@/components/vendor/store-status";
 import type { VendorProfileSummary } from "@/lib/data-access/vendor-profile";
 
 function priceLabel(tier: number) {
@@ -122,9 +123,12 @@ function QuickLink({
 export function VendorProfileView({
   profile,
   live,
+  status,
 }: {
   profile: VendorProfileSummary;
   live: boolean;
+  /** Whether customers can order right now and, if not, why. */
+  status: StoreStatusText;
 }) {
   // Admin → Feature access.
   const features = useFeatures();
@@ -161,10 +165,10 @@ export function VendorProfileView({
         <div className="relative flex min-h-[280px] flex-col justify-end p-5 sm:min-h-[320px] sm:p-7">
           <div className="mb-auto flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              {live && r?.isOpen ? (
+              {live && r ? (
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur-sm">
-                  <LivePulse />
-                  Accepting orders
+                  {status.open ? <LivePulse /> : null}
+                  {status.label}
                 </span>
               ) : null}
               {r && !r.approved ? (

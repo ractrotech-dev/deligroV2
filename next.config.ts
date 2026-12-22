@@ -70,6 +70,9 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   // No reason to advertise the framework to scanners.
   poweredByHeader: false,
+  // `next dev` prints Server Action arguments by default, and the portal sign-in
+  // action's arguments are a mobile number and a password.
+  logging: { serverFunctions: false },
   // Parent ~/package-lock.json (unrelated) + this app's lockfiles confuse
   // Turbopack's workspace-root inference — pin explicitly to this project.
   turbopack: {

@@ -6,6 +6,7 @@ import { allOn } from "@/lib/features/catalog";
 import { requireRole } from "@/lib/auth";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { resolveShellMode } from "@/lib/shell-mode.server";
+import { resolveConsolePrefs } from "@/lib/console-theme.server";
 import type { Metadata } from "next";
 
 /**
@@ -34,9 +35,10 @@ export default async function ManagerLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [profile, shellMode] = await Promise.all([
+  const [profile, shellMode, prefs] = await Promise.all([
     requireRole(["manager", "admin"]),
     resolveShellMode("manager"),
+    resolveConsolePrefs(),
   ]);
 
   // Switches apply to managers; an admin using this portal has everything.
@@ -47,7 +49,7 @@ export default async function ManagerLayout({
     <FeaturesProvider features={features}>
       {/* Ops alarms ("kitchen hasn't accepted", "no rider yet") are pushed. */}
       <OneSignalInit userId={isSupabaseConfigured ? profile.id : null} />
-      <ManagerShell initialMode={shellMode}>{children}</ManagerShell>
+      <ManagerShell initialMode={shellMode} prefs={prefs}>{children}</ManagerShell>
     </FeaturesProvider>
   );
 }

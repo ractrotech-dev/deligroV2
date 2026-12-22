@@ -1,7 +1,7 @@
 "use client";
 
 import { create } from "zustand";
-import type { MenuItem } from "@/types";
+import type { CartLine, MenuItem } from "@/types";
 import { NO_CHOICE, type OptionChoice } from "@/lib/orders/order-options";
 import { useCart } from "@/stores/cart-store";
 
@@ -16,26 +16,31 @@ import { useCart } from "@/stores/cart-store";
  *
  * So every Add goes through `request`: same shop (or empty cart) adds straight
  * away, a different shop parks the intent here until the customer confirms.
+ * "Again" on a past order replaces the basket too, so it asks the same way.
  */
-interface PendingAdd {
-  item: MenuItem;
+interface PendingSwitch {
   restaurant: { slug: string; name: string };
-  /** null = "one more" (the Add pill); a number = "exactly this" (item sheet). */
-  qty: number | null;
-  /** The size and add-ons picked in the item sheet. */
-  choice: OptionChoice;
+  /** What to do once the customer agrees. */
+  apply: () => void;
   /** The cart that would be discarded — named so the prompt can say whose. */
   currentName: string;
   currentCount: number;
 }
 
 interface CartSwitchState {
-  pending: PendingAdd | null;
+  pending: PendingSwitch | null;
+  /** `qty`: null = "one more" (the Add pill); a number = "exactly this" (item sheet). */
   request: (
     item: MenuItem,
     restaurant: { slug: string; name: string },
     qty?: number | null,
     choice?: OptionChoice
+  ) => void;
+  /** Put a past order in the basket; `onDone` runs only once it is there. */
+  requestReorder: (
+    restaurant: { slug: string; name: string },
+    lines: CartLine[],
+    onDone: () => void
   ) => void;
   confirm: () => void;
   cancel: () => void;
@@ -53,10 +58,9 @@ function commit(
   if (qty !== null) cart.setQty(key, qty);
 }
 
-export const useCartSwitch = create<CartSwitchState>((set, get) => ({
-  pending: null,
-
-  request: (item, restaurant, qty = null, choice = NO_CHOICE) => {
+export const useCartSwitch = create<CartSwitchState>((set, get) => {
+  /** Run it now, or ask first when it would empty another shop's basket. */
+  const guard = (restaurant: { slug: string; name: string }, apply: () => void) => {
     const cart = useCart.getState();
     const conflict =
       cart.lines.length > 0 &&
@@ -64,28 +68,39 @@ export const useCartSwitch = create<CartSwitchState>((set, get) => ({
       cart.restaurantSlug !== restaurant.slug;
 
     if (!conflict) {
-      commit(item, restaurant, qty, choice);
+      apply();
       return;
     }
 
     set({
       pending: {
-        item,
         restaurant,
-        qty,
-        choice,
+        apply,
         currentName: cart.restaurantName ?? "your current basket",
         currentCount: cart.count(),
       },
     });
-  },
+  };
 
-  confirm: () => {
-    const pending = get().pending;
-    if (!pending) return;
-    commit(pending.item, pending.restaurant, pending.qty, pending.choice);
-    set({ pending: null });
-  },
+  return {
+    pending: null,
 
-  cancel: () => set({ pending: null }),
-}));
+    request: (item, restaurant, qty = null, choice = NO_CHOICE) =>
+      guard(restaurant, () => commit(item, restaurant, qty, choice)),
+
+    requestReorder: (restaurant, lines, onDone) =>
+      guard(restaurant, () => {
+        useCart.getState().reorder(restaurant, lines);
+        onDone();
+      }),
+
+    confirm: () => {
+      const pending = get().pending;
+      if (!pending) return;
+      set({ pending: null });
+      pending.apply();
+    },
+
+    cancel: () => set({ pending: null }),
+  };
+});

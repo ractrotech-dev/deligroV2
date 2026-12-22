@@ -129,6 +129,7 @@
     "test:privacy-api": "npx tsx scripts/qa/privacy-api.ts",
     "test:permission-gate": "npx tsx scripts/qa/permission-gate.ts",
     "test:migration-0208": "node scripts/qa/sql/migration-0208.mjs",
+    "test:migration-0209": "node scripts/qa/sql/migration-0209.mjs",
     "test:migration-0191": "node scripts/qa/sql/migration-0191.mjs",
     "test:admin-money-screens": "tsx --conditions=react-server scripts/qa/admin-money-screens.ts",
     "test:weather": "tsx scripts/qa/weather.ts",
@@ -195,6 +196,7 @@
     "zustand": "^5.0.14"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",

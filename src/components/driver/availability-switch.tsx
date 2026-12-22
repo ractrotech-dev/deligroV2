@@ -16,10 +16,12 @@ type AvailabilityAnswer = Awaited<ReturnType<typeof setAvailabilityAction>>;
 type AvailabilityError = Extract<AvailabilityAnswer, { ok: false }>["error"];
 
 /** The sentence a rider reads when the server said no. */
-function errorMessage(code: AvailabilityError): string {
+function errorMessage(code: AvailabilityError, delivering: boolean): string {
   switch (code) {
     case "active_delivery":
-      return "Finish or hand back your current order first.";
+      return delivering
+        ? "Finish or hand back your current order first."
+        : "An order is held for you. Accept or decline it first.";
     case "unavailable":
       return "Online status isn't available yet — Deligro is updating.";
     case "rate_limited":
@@ -127,7 +129,7 @@ export function AvailabilitySwitch({
     startTransition(async () => {
       try {
         const result = await setAvailabilityAction(action, minutes);
-        if (!result.ok) setMessage(errorMessage(result.error));
+        if (!result.ok) setMessage(errorMessage(result.error, delivering));
       } catch {
         // No signal, or the server threw. Uncaught, this would replace the whole
         // board with the route's error page.

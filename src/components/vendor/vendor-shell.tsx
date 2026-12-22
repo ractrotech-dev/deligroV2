@@ -13,13 +13,17 @@ import {
   ConsoleChromeProvider,
   useConsoleChrome,
 } from "@/components/admin/console/chrome";
+import type { StoreStatusText } from "@/components/vendor/store-status";
 import type { OwnedRestaurant } from "@/lib/data-access/vendor-restaurant";
 import type { ConsolePrefs } from "@/lib/console-theme.server";
 import type { ShellMode } from "@/lib/shell-mode";
 
 export type VendorShellProps = {
   restaurantName: string;
+  /** The owner's switch: what the open/closed button shows and flips. */
   isOpen: boolean;
+  /** Whether customers can order right now and, if not, why. */
+  status: StoreStatusText;
   restaurants: OwnedRestaurant[];
   activeSlug: string;
   showControls: boolean;
@@ -74,6 +78,7 @@ function VendorShellChrome({
   children,
   restaurantName,
   isOpen,
+  status,
   restaurants,
   activeSlug,
   showControls,
@@ -93,7 +98,7 @@ function VendorShellChrome({
 
   const shellProps = {
     restaurantName,
-    isOpen,
+    status,
     restaurants,
     activeSlug,
     showControls,
@@ -107,7 +112,8 @@ function VendorShellChrome({
             <div className="app-scroll no-scrollbar pb-[80px]">
               <VendorHeader
                 title={restaurantName}
-                subtitle={isOpen ? "Accepting orders" : "Store paused"}
+                subtitle={status.label}
+                accepting={status.open}
                 isOpen={isOpen}
                 showControls={showControls}
               />
@@ -140,6 +146,7 @@ function VendorShellChrome({
         <div className="vendor-content">
           <VendorTopBar
             {...shellProps}
+            isOpen={isOpen}
             onMenu={() => setNavOpen(true)}
             shellMode={preference}
             onShellModeChange={setMode}

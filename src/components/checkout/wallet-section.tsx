@@ -65,8 +65,11 @@ export function WalletSection({
             <input
               inputMode="numeric"
               value={amount}
-              onChange={(e) => onAmount(e.target.value.replace(/\D/g, ""))}
-              onBlur={() => onAmount(String(Math.min(Number(amount) || 0, max)))}
+              // The point is kept while typing: dropping it turned 12.7 into 127.
+              onChange={(e) =>
+                onAmount(e.target.value.replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1"))
+              }
+              onBlur={() => onAmount(String(Math.min(Math.floor(Number(amount) || 0), max)))}
               className="w-24 rounded-xl border border-line bg-surface px-3 py-2 text-right text-base font-bold"
               aria-describedby="wallet-points-max"
             />

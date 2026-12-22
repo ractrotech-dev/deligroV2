@@ -307,6 +307,7 @@ export type PhoneOrderError =
   | "cod_not_accepted"
   | "cod_over_limit"
   | "instructions_too_long"
+  | "address_required"
   | "account_restricted"
   | "order_not_created";
 
@@ -476,6 +477,10 @@ export async function placePhoneOrder(
 
   assertCartSize(input.lines);
 
+  // The form asks for it too, but an action takes whatever it is sent.
+  const addressText = typeof input.address?.line === "string" ? input.address.line.trim() : "";
+  if (!addressText) throw new PhoneOrderFailure("address_required");
+
   // The caller's note, checked before anything is written.
   const noted = normalizeInstructions(input.note);
   if (!noted.ok) throw new PhoneOrderFailure("instructions_too_long");
@@ -587,8 +592,7 @@ export async function placePhoneOrder(
   if (!account) throw new PhoneOrderFailure("account_failed");
 
   // ---- the order ------------------------------------------------------
-  const addressLabel = input.address.label.trim() || "Phone order";
-  const addressText = input.address.line.trim();
+  const addressLabel = input.address.label?.trim() || "Phone order";
 
   const insertOrder = (withInstructions: boolean) =>
     admin

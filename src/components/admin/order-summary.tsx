@@ -143,7 +143,7 @@ function DetailsTable({ order }: Readonly<{ order: AdminOrderDetail }>) {
       value: (
         <>
           {paymentMethodLabel(order)}
-          {order.paymentKnown && order.paymentStatus ? (
+          {order.paymentKnown && order.paymentStatus && paymentLabel(order) ? (
             <span className={paymentClass(order.paymentStatus)}>{paymentLabel(order)}</span>
           ) : null}
         </>
@@ -198,7 +198,7 @@ const MONEY_COLUMNS: Column<MoneyRow>[] = [
     cell: (r) => (
       <span className={cn("text-data text-[13.5px]", r.charge ? "text-muted" : "font-medium text-ink")}>
         {/* Null: this database has no such column, which is not the same as ₹0. */}
-        {r.amount === null ? "—" : formatINR(r.amount)}
+        {r.amount === null ? "—" : r.amount < 0 ? `−${formatINR(-r.amount)}` : formatINR(r.amount)}
       </span>
     ),
   },
@@ -217,6 +217,16 @@ function MoneyTable({ order }: Readonly<{ order: AdminOrderDetail }>) {
     { key: "delivery", label: "Delivery fee", amount: order.deliveryFee, charge: true },
     { key: "tax", label: "Tax", amount: order.taxAmount, charge: true },
     { key: "tip", label: "Tip", amount: order.tip, charge: true },
+    ...(order.discount > 0
+      ? [
+          {
+            key: "discount",
+            label: order.couponCode ? `Discount (${order.couponCode})` : "Discount",
+            amount: -order.discount,
+            charge: true,
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -253,13 +263,17 @@ function paymentMethodLabel(
   return "Not recorded";
 }
 
-function paymentLabel(order: AdminOrderDetail): string {
+function paymentLabel(order: AdminOrderDetail): string | null {
   if (order.paymentStatus === "paid") return "Paid";
   if (order.paymentStatus === "failed") return "Failed";
-  // Delivered cash: the rider collected it at the door. payment_status stays
-  // 'pending' until the handover chain reconciles it (0047), so the word
-  // changes, not the money.
-  if (order.paymentMethod === "cod" && order.status === "DELIVERED") return "Collected";
+  // A cancelled order has nothing left to pay.
+  if (order.status === "CANCELLED") return null;
+  // Delivered cash: payment_status stays 'pending' until the handover chain
+  // reconciles it (0047), so "Collected" comes from the cash the rider recorded.
+  if (order.paymentMethod === "cod" && order.status === "DELIVERED") {
+    if (cashDue(order.total, order.pointsUsed) <= 0) return null;
+    return order.delivery?.cashCollectedAt ? "Collected" : "No cash recorded";
+  }
   return "Not paid yet";
 }
 
@@ -269,6 +283,14 @@ function paymentClass(status: NonNullable<AdminOrderDetail["paymentStatus"]>): s
   return "ml-2 font-semibold text-[color:var(--c-ink-amber)]";
 }
 
+const CANCELLED_BY: Record<string, string> = {
+  customer: "the customer",
+  vendor: "the shop",
+  manager: "a manager",
+  admin: "an admin",
+  system: "the system",
+};
+
 /**
  * The progress bar: placed, preparing, picked up, delivered, joined by a line that
  * fills as the order moves. "Ready" and "rider assigned" are kitchen and dispatch
@@ -277,15 +299,23 @@ function paymentClass(status: NonNullable<AdminOrderDetail["paymentStatus"]>): s
  */
 function Steps({ order }: Readonly<{ order: AdminOrderDetail }>) {
   if (order.status === "CANCELLED") {
+    const role = order.cancelledBy ? (CANCELLED_BY[order.cancelledBy] ?? order.cancelledBy) : null;
     return (
-      <p className="text-[13.5px] font-semibold text-deal">
-        Cancelled
-        {order.cancelledAt ? (
-          <span className="ml-2 font-normal text-muted">
-            {formatDateTime(order.cancelledAt)}
-          </span>
-        ) : null}
-      </p>
+      <div className="text-[13.5px]">
+        <p className="font-semibold text-deal">
+          Cancelled
+          {role ? ` by ${role}` : ""}
+          {order.cancelledByName ? ` (${order.cancelledByName})` : ""}
+          {order.cancelledAt ? (
+            <span className="ml-2 font-normal text-muted">
+              {formatDateTime(order.cancelledAt)}
+            </span>
+          ) : null}
+        </p>
+        <p className="mt-1 text-muted">
+          {order.cancellationReason ? `Reason: ${order.cancellationReason}` : "No reason recorded."}
+        </p>
+      </div>
     );
   }
 

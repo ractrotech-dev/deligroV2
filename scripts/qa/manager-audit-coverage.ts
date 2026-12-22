@@ -122,6 +122,8 @@ for (const f of files("src", (p) => /\.tsx?$/.test(p))) {
   const src = readFileSync(f, "utf8");
   if (!src.includes("logOpsAction(") && !src.includes("auditedChange(")) continue;
   for (const m of src.matchAll(/(?:logOpsAction|auditedChange)\(\s*\{[^}]*action:\s*"([a-z_.]+)"/g)) logged.add(m[1]);
+  // The admin settings screen hands its code to a small wrapper around auditedChange().
+  for (const m of src.matchAll(/auditedSettings\(\s*[\w.]+,\s*"([a-z_.]+)"/g)) logged.add(m[1]);
 }
 check("every _ops_log action argument resolves to codes", unresolved.length === 0, unresolved.join(" | "));
 const catalog = new Set(AUDIT_ACTIONS.map((a) => a.code));

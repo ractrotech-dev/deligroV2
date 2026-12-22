@@ -8,11 +8,14 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 export function VendorHeader({
   title,
   subtitle,
+  accepting,
   isOpen,
   showControls,
 }: {
   title: string;
   subtitle: string;
+  /** Customers can order right now: colours the dot beside `subtitle`. */
+  accepting: boolean;
   isOpen: boolean;
   showControls: boolean;
 }) {
@@ -20,7 +23,7 @@ export function VendorHeader({
     <header className="vendor-top-bar sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-[color:var(--bg)]/90 px-4 py-3 backdrop-blur-md">
       <span
         className={
-          isOpen
+          accepting
             ? "size-2.5 shrink-0 rounded-full bg-green"
             : "size-2.5 shrink-0 rounded-full bg-muted"
         }

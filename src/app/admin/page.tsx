@@ -194,13 +194,15 @@ export default async function AdminOverviewPage({
 
   // The orders read behind revenue, orders and AOV failed: say so, never ₹0.
   const salesUnavailable = dash.today.salesUnavailable;
+  // The arrows compare rolling weeks (lib/metrics/admin.ts), not today with a day.
+  const TREND_WINDOW = "7 days vs 7 before";
   const UNAVAILABLE_NOTE = "Couldn't load — refresh to retry";
 
   const metrics: MetricItem[] = [
     {
       label: "Revenue today",
       value: salesUnavailable ? "—" : formatINR(dash.today.gmv),
-      note: salesUnavailable ? UNAVAILABLE_NOTE : "vs same day last week",
+      note: salesUnavailable ? UNAVAILABLE_NOTE : TREND_WINDOW,
       delta: {
         label: deltaLabel(dash.trends.gmv),
         direction: dash.trends.gmv.direction,
@@ -212,7 +214,7 @@ export default async function AdminOverviewPage({
       // orders too: the label says which this is.
       label: "Orders today (excl. cancelled)",
       value: salesUnavailable ? "—" : nf.format(dash.today.orders),
-      note: salesUnavailable ? UNAVAILABLE_NOTE : "vs same day last week",
+      note: salesUnavailable ? UNAVAILABLE_NOTE : TREND_WINDOW,
       delta: {
         label: deltaLabel(dash.trends.orders),
         direction: dash.trends.orders.direction,
@@ -223,7 +225,7 @@ export default async function AdminOverviewPage({
     {
       label: "Platform earnings today",
       value: formatINR(earnings.today),
-      note: "commission + GST + charges",
+      note: `all fees, ${TREND_WINDOW}`,
       delta: {
         label: deltaLabel(earnings.trend),
         direction: earnings.trend.direction,

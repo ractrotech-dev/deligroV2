@@ -18,6 +18,10 @@ export async function GET(request: Request) {
   }
 
   const profile = await getProfile();
+  // 401, not 403: the Partner app signs the shop in again on a 401.
+  if (!profile) {
+    return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
+  }
   if (!(await hasVendorAccess(profile))) {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }

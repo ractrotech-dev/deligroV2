@@ -90,8 +90,10 @@ export default async function CustomerLayout({
         <div className="device">
           <div className="app-shell customer-app">
             <div className="app-scroll no-scrollbar pb-[80px]">
-              {/* The content landmark screen readers jump to. */}
-              <main>{children}</main>
+              {/* The content landmark screen readers jump to. `contents`: no box of
+                  its own, so a full-height screen (order tracking, checkout)
+                  still sizes against .app-scroll and not against its content. */}
+              <main className="contents">{children}</main>
             </div>
             <StatusBar />
             <ItemSheet />

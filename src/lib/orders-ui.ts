@@ -16,7 +16,8 @@ import {
  * `Order`, so the mock orders below and every list consumer are unaffected.
  */
 export interface OrdersPageData {
-  active: UiOrder | null;
+  /** Everything in flight, newest first. A customer can have several at once. */
+  active: UiOrder[];
   past: UiOrder[];
   /** True when showing mock orders (no backend). */
   isDemo: boolean;
@@ -48,7 +49,7 @@ const PAGE_SIZE = 100;
 
 function demoOrders(): OrdersPageData {
   return {
-    active: ACTIVE_ORDER,
+    active: [ACTIVE_ORDER],
     past: PAST_ORDERS,
     isDemo: true,
     ok: true,
@@ -67,7 +68,7 @@ export async function getOrdersPageData(): Promise<OrdersPageData> {
   const profile = await getProfile();
   if (!profile) {
     // A genuine, known "no orders": nobody is signed in.
-    return { active: null, past: [], isDemo: false, ok: true, hasMore: false };
+    return { active: [], past: [], isDemo: false, ok: true, hasMore: false };
   }
 
   try {
@@ -80,7 +81,7 @@ export async function getOrdersPageData(): Promise<OrdersPageData> {
     const rows = await listMyOrders({ limit: PAGE_SIZE + 1 });
     if (!rows.length) {
       return {
-        active: null,
+        active: [],
         past: [],
         isDemo: false,
         ok: true,
@@ -91,11 +92,9 @@ export async function getOrdersPageData(): Promise<OrdersPageData> {
     const hasMore = rows.length > PAGE_SIZE;
     const page = hasMore ? rows.slice(0, PAGE_SIZE) : rows;
 
-    const activeRow = page.find((r) => isActiveDbStatus(r.status)) ?? null;
-    const active = activeRow ? mapDbOrderRow(activeRow) : null;
+    const active = page.filter((r) => isActiveDbStatus(r.status)).map(mapDbOrderRow);
 
     const past = page
-      .filter((r) => r.id !== activeRow?.id)
       .filter((r) => {
         const ui = dbStatusToUi(r.status);
         return ui === "DELIVERED" || ui === "CANCELLED";
@@ -105,30 +104,30 @@ export async function getOrdersPageData(): Promise<OrdersPageData> {
     return { active, past, isDemo: false, ok: true, hasMore };
   } catch (err) {
     console.error("[orders-ui] getOrdersPageData failed", err);
-    return { active: null, past: [], isDemo: false, ok: false, hasMore: false };
+    return { active: [], past: [], isDemo: false, ok: false, hasMore: false };
   }
 }
 
 /**
- * The newest in-flight order, for Home's "your order" strip — and nothing else.
+ * The in-flight orders, for Home's "your order" strips — and nothing else.
  *
  * Home used to call `getOrdersPageData()` for this, which reads up to 101 full
  * orders (items and restaurant included) on every visit just to find one.
  * Same account filter (`listMyOrders`, never the operator-wide list), same
- * statuses, same newest-first order, one row.
+ * statuses, same newest-first order, a handful of rows.
  */
-export async function getActiveOrderForHome(): Promise<UiOrder | null> {
+export async function getActiveOrdersForHome(): Promise<UiOrder[]> {
   if (!isSupabaseConfigured) return demoOrders().active;
 
   const profile = await getProfile();
-  if (!profile) return null;
+  if (!profile) return [];
 
   try {
-    const [row] = await listMyOrders({ statuses: ACTIVE_DB_STATUSES, limit: 1 });
-    return row ? mapDbOrderRow(row) : null;
+    const rows = await listMyOrders({ statuses: ACTIVE_DB_STATUSES, limit: 10 });
+    return rows.map(mapDbOrderRow);
   } catch (err) {
-    console.error("[orders-ui] getActiveOrderForHome failed", err);
-    return null;
+    console.error("[orders-ui] getActiveOrdersForHome failed", err);
+    return [];
   }
 }
 

@@ -33,6 +33,9 @@ function mapCreateError(message: string) {
     case "instructions_too_long":
     case "invalid_instructions":
       return { status: 400, error: message };
+    case "order_in_progress":
+      // The same checkout is still being written by an earlier request.
+      return { status: 503, error: "order_in_progress" };
     case "tip_unsupported":
       // The database predates migration 0013 and has nowhere to record a tip.
       return { status: 503, error: "tip_unsupported" };

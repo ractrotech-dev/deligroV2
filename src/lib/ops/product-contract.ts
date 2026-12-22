@@ -4,6 +4,7 @@
  * builder. Pure: no I/O.
  */
 import { isUuid } from "@/lib/auth/manager-scope";
+import { hasNul } from "@/lib/ops/query-input";
 import { decodeNameCursor, parseLimit, type PersonRef } from "./vendor-contract";
 import {
   availabilityStats,
@@ -112,11 +113,11 @@ export interface ProductQuery {
 
 export function parseProductQuery(params: URLSearchParams): { ok: true; query: ProductQuery } | { ok: false; field: string } {
   const q = (params.get("q") ?? "").trim();
-  if (q !== "" && (q.length < 2 || q.length > 80)) return { ok: false, field: "q" };
+  if (q !== "" && (q.length < 2 || q.length > 80 || hasNul(q))) return { ok: false, field: "q" };
   const vendor = params.get("vendor");
   if (vendor && !isUuid(vendor)) return { ok: false, field: "vendor" };
   const category = (params.get("category") ?? "").trim();
-  if (category.length > 60) return { ok: false, field: "category" };
+  if (category.length > 60 || hasNul(category)) return { ok: false, field: "category" };
   const availability = params.get("availability");
   if (availability && !AVAILABILITY_FILTERS.includes(availability as AvailabilityFilter)) return { ok: false, field: "availability" };
   const approval = params.get("approval");

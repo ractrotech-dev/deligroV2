@@ -149,7 +149,31 @@ export async function listActiveBannersFromDb(
     return [];
   }
   if (!data) return [];
-  return (data as BannerRow[]).map(mapBanner);
+  return withLiveShops(supabase, (data as BannerRow[]).map(mapBanner));
+}
+
+/**
+ * Drop campaigns whose target shop has no page to open: the same `approved`
+ * test the shop page makes, so a banner never leads to "Not found". Also when
+ * the check itself fails: no banner beats a dead one.
+ */
+async function withLiveShops(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  banners: Banner[]
+): Promise<Banner[]> {
+  const slugs = banners.flatMap((b) =>
+    b.target.type === "restaurant" && b.target.value ? [b.target.value] : []
+  );
+  if (!slugs.length) return banners;
+  const { data } = await supabase
+    .from("restaurants")
+    .select("slug")
+    .in("slug", slugs)
+    .eq("approved", true);
+  const live = new Set((data ?? []).map((r) => r.slug as string));
+  return banners.filter(
+    (b) => b.target.type !== "restaurant" || !b.target.value || live.has(b.target.value)
+  );
 }
 
 /** Every campaign, any status — the Admin list. Empty for non-admins. */

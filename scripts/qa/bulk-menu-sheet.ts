@@ -100,6 +100,8 @@ check("a name shared by two dishes is ambiguous without a category", plan("name,
 check("a category settles it", plan("name,category,price\nDal,Sides,90\n").items[0].dishId === "44444444-4444-4444-8444-444444444444");
 check("a new name creates a dish", plan("name,price,veg\nGulab Jamun,80,yes\n").items[0].action === "create");
 check("a new dish with a shop code keeps it", plan("id,name,price\nsku-9,Kheer,70\n").items[0].insert?.external_id === "sku-9");
+check("a new dish at ₹0 is refused", plan("name,price\nKheer,0\n").items[0].action === "error");
+check("an existing dish cannot be set to ₹0", plan("id,price\nitem-1,0\n").items[0].action === "error");
 check("a new dish needs a price", plan("name\nKheer\n").items[0].action === "error");
 check("an unknown dish id (uuid) is an error, not a new dish", plan(`id,price\n99999999-9999-4999-8999-999999999999,5\n`).items[0].action === "error");
 check("when creating is not allowed an unknown dish is an error", plan("name,price\nKheer,70\n", { canCreate: false }).items[0].action === "error");

@@ -2,7 +2,11 @@
 
 import Link from "next/link";
 import { StatusBar } from "@/components/layout/status-bar";
-import { ThemeToggle } from "@/components/shared/theme-toggle";
+import {
+  ConsoleChromeProvider,
+  ConsoleThemeToggle,
+  useConsoleChrome,
+} from "@/components/admin/console/chrome";
 import {
   DesktopShellSwitcher,
   ShellModeToggle,
@@ -12,6 +16,7 @@ import {
   useShellModeState,
 } from "@/components/shared/shell-mode-provider";
 import type { ShellMode } from "@/lib/shell-mode";
+import type { ConsolePrefs } from "@/lib/console-theme.server";
 
 /**
  * Manager chrome, with the same app ↔ web switch admin and vendor have.
@@ -33,20 +38,26 @@ import type { ShellMode } from "@/lib/shell-mode";
  */
 export function ManagerShell({
   initialMode,
+  prefs,
   children,
 }: Readonly<{
   initialMode: ShellMode;
+  /** The console palette, resolved server-side. See `resolveConsolePrefs`. */
+  prefs: ConsolePrefs;
   children: React.ReactNode;
 }>) {
   return (
     <ShellModeProvider portal="manager" initialMode={initialMode}>
-      <ManagerShellChrome>{children}</ManagerShellChrome>
+      <ConsoleChromeProvider initialTheme={prefs.theme} initialRail={prefs.rail}>
+        <ManagerShellChrome>{children}</ManagerShellChrome>
+      </ConsoleChromeProvider>
     </ShellModeProvider>
   );
 }
 
 function ManagerShellChrome({ children }: Readonly<{ children: React.ReactNode }>) {
   const { mode, preference, setPreference, hydrated } = useShellModeState();
+  const { theme } = useConsoleChrome();
 
   if (mode === "app") {
     return (
@@ -69,7 +80,7 @@ function ManagerShellChrome({ children }: Readonly<{ children: React.ReactNode }
   }
 
   return (
-    <div className="console-theme dashboard-shell">
+    <div className="console-theme dashboard-shell" data-console={theme}>
       <header className="border-b border-line bg-surface">
         <div className="mx-auto flex w-full max-w-[1120px] items-center justify-between gap-3 px-4 py-3 md:px-7">
           <Link href="/manager" className="min-w-0">
@@ -86,7 +97,7 @@ function ManagerShellChrome({ children }: Readonly<{ children: React.ReactNode }
               onChange={setPreference}
               hydrated={hydrated}
             />
-            <ThemeToggle />
+            <ConsoleThemeToggle />
           </div>
         </div>
       </header>

@@ -19,6 +19,7 @@ import {
   acceptDelivery,
   activeCustomerPhone,
   activeOrderDetail,
+  declinedByRider,
   driverPaymentFor,
   pointOf,
   readPoolPayments,
@@ -411,26 +412,6 @@ async function readDeliveriesFor(
   return data ?? [];
 }
 
-/** Orders this rider has already turned down: they do not reappear on their board. */
-async function declinedByRider(
-  supabase: AdminClient,
-  driverId: string,
-  orderIds: string[]
-): Promise<Set<string>> {
-  if (orderIds.length === 0) return new Set();
-  const { data, error } = await supabase
-    .from("delivery_events")
-    .select("order_id")
-    .eq("driver_id", driverId)
-    .eq("kind", "rejected")
-    .in("order_id", orderIds)
-    .overrideTypes<{ order_id: string }[]>();
-  // Missing table (no 0081): nothing has ever been rejected. Any other failure
-  // costs the filter, never the board.
-  if (error) return new Set();
-  return new Set((data ?? []).map((r) => r.order_id));
-}
-
 /** Orders read per page, and the most offers one board lists. */
 const BOARD_PAGE = 50;
 const BOARD_SIZE = 50;
@@ -608,7 +589,11 @@ interface ActiveDeliveryRow {
   distance_km?: number | null;
 }
 
-/** The rider's delivery in flight, on whatever stamp columns this database has. */
+/**
+ * The rider's delivery in flight, on whatever stamp columns this database has. Staff can
+ * assign more than one: food already collected comes first (`picked_up` sorts after
+ * `assigned`), then the oldest, so a new job never hides what the rider is carrying.
+ */
 async function readActiveDelivery(
   supabase: AdminClient,
   driverId: string
@@ -620,7 +605,8 @@ async function readActiveDelivery(
       .select(withStamps ? `id, order_id, status, ${STAMP_COLUMNS}` : "id, order_id, status")
       .eq("driver_id", driverId)
       .in("status", ["assigned", "picked_up"])
-      .order("assigned_at", { ascending: false })
+      .order("status", { ascending: false })
+      .order("assigned_at", { ascending: true })
       .limit(1)
       .overrideTypes<ActiveDeliveryRow[]>();
     if (!error) {

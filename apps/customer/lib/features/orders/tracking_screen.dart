@@ -282,6 +282,32 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (_failures >= 3 && !_pollingDone) _StaleNotice(signedOut: _signedOut),
+              // First on the sheet: it lasts 20 seconds, too short to go looking for it.
+              if (status.customerCanCancel && _cancelLeft > 0 && features.can(cancelFeature)) ...[
+                OutlinedButton.icon(
+                  key: const Key('cancel-order'),
+                  onPressed: _cancelBusy ? null : () => _cancel(order),
+                  style: OutlinedButton.styleFrom(foregroundColor: c.deal),
+                  icon: _cancelBusy
+                      ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.cancel_outlined, size: 18),
+                  label: Text('Cancel order (${_cancelLeft}s)'),
+                ),
+                const SizedBox(height: 10),
+              ],
+              // Outside the button's block: "too late" has to outlive the button, but not
+              // a cancel by the shop or by Deligro.
+              if (_cancelMsg != null && !cancelled) ...[
+                Container(
+                  key: const Key('cancel-message'),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                  decoration: BoxDecoration(color: c.dealSoft, borderRadius: BorderRadius.circular(12)),
+                  child: Text(_cancelMsg!,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: c.deal, fontSize: 13, fontWeight: FontWeight.w600)),
+                ),
+                const SizedBox(height: 10),
+              ],
               _EtaHeadline(order: order, snap: snap, status: status, riderArrived: riderArrived),
               if (inFlight && _road != null) ...[
                 const SizedBox(height: 6),
@@ -380,30 +406,6 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                 WalletCodeCard(orderId: order.id),
               ],
               const SizedBox(height: 16),
-              if (status.customerCanCancel && _cancelLeft > 0 && features.can(cancelFeature)) ...[
-                OutlinedButton.icon(
-                  key: const Key('cancel-order'),
-                  onPressed: _cancelBusy ? null : () => _cancel(order),
-                  style: OutlinedButton.styleFrom(foregroundColor: c.deal),
-                  icon: _cancelBusy
-                      ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(Icons.cancel_outlined, size: 18),
-                  label: Text('Cancel order (${_cancelLeft}s)'),
-                ),
-                const SizedBox(height: 10),
-              ],
-              // Outside the button's block: "too late" has to outlive the button.
-              if (_cancelMsg != null) ...[
-                Container(
-                  key: const Key('cancel-message'),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                  decoration: BoxDecoration(color: c.dealSoft, borderRadius: BorderRadius.circular(12)),
-                  child: Text(_cancelMsg!,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: c.deal, fontSize: 13, fontWeight: FontWeight.w600)),
-                ),
-                const SizedBox(height: 10),
-              ],
               if (!inFlight && features.can(reorderFeature)) ...[
                 FilledButton.icon(
                   key: const Key('order-again'),
@@ -1397,19 +1399,10 @@ class _CourierCard extends StatelessWidget {
           Container(
             color: c.ink,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text('Deligro rider',
-                      style: TextStyle(color: c.surface, fontSize: 12, fontWeight: FontWeight.w800)),
-                ),
-                Icon(Icons.verified_user_rounded, size: 13, color: c.surface.withValues(alpha: .8)),
-                const SizedBox(width: 4),
-                Text('Verified',
-                    style: TextStyle(
-                        color: c.surface.withValues(alpha: .8), fontSize: 12, fontWeight: FontWeight.w700)),
-              ],
-            ),
+            alignment: Alignment.centerLeft,
+            // No "Verified" mark: the app is not told whether this rider's documents were checked.
+            child: Text('Deligro rider',
+                style: TextStyle(color: c.surface, fontSize: 12, fontWeight: FontWeight.w800)),
           ),
           Padding(
             padding: const EdgeInsets.all(14),

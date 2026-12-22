@@ -71,6 +71,13 @@ async function riderName(riderId: string): Promise<string | null> {
   return (data as { full_name: string | null } | null)?.full_name ?? null;
 }
 
+/** Whether this person already sent this client action id (the RPCs log it with the change); null when it can't be read. */
+async function alreadySent(actorId: string, clientActionId: string): Promise<boolean | null> {
+  const { data, error } = await createAdminClient()
+    .from("ops_audit_log").select("id").eq("client_action_id", clientActionId).eq("actor_id", actorId).limit(1);
+  return error ? null : (data ?? []).length > 0;
+}
+
 /** A rider who was offered this order and is not the one now on it stops ringing. */
 function stopStaleOffer(orderId: string, offered: string | null | undefined, nowOn: string): void {
   if (offered && offered !== nowOn) deferNotify(() => stopRiderRing(offered, orderId));
@@ -114,6 +121,16 @@ export async function opsAdvance(
 ): Promise<OpsResult> {
   const order = await scopedOrder(actor, orderId);
   if (!order) return NOT_FOUND;
+  // Someone else moved it: say so here. Until 0209 is applied the RPC's own
+  // `stale` refusal hangs until the statement timeout. A replay of an advance
+  // that worked also finds a later status, so that one still goes to the RPC,
+  // as does a finished order (`terminal`). The RPC stays the authority.
+  const finished = order.status === "delivered" || order.status === "cancelled";
+  if (!finished && order.status !== expected) {
+    const sent = await alreadySent(actor.id, clientActionId);
+    if (sent === null) return { ok: false, status: 500, error: "action_failed" };
+    if (!sent) return { ok: false, status: 409, error: "stale" };
+  }
   const goal = target ?? NEXT[expected];
   let at = expected;
   let first = true;

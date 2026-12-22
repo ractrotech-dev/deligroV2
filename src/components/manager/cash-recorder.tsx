@@ -77,6 +77,10 @@ function HandoverForm({
   const [saved, setSaved] = useState(false);
 
   const submit = () => {
+    if (leg === "rider_to_manager" && !riderId) {
+      setError("Pick the rider who handed over the cash.");
+      return;
+    }
     const value = Number(amount);
     if (!Number.isInteger(value) || value <= 0) {
       setError("Enter a valid amount in whole rupees.");
@@ -125,13 +129,13 @@ function HandoverForm({
       </div>
 
       {leg === "rider_to_manager" ? (
-        <Field label="Rider" hint="Optional, if you know who handed it over.">
+        <Field label="Rider" hint="Who handed you the cash." required>
           <select
             value={riderId}
             onChange={(e) => setRiderId(e.target.value)}
             className={cn(fieldCls, "appearance-none")}
           >
-            <option value="">Not specified</option>
+            <option value="">Pick a rider</option>
             {riders.map((r) => (
               <option key={r.id} value={r.id}>
                 {r.name}

@@ -28,8 +28,9 @@ import type {
 } from "@/lib/data-access/driver-orders";
 import type { DeliveryStop } from "@/lib/roles-data";
 import type { TrackPoint } from "@/lib/tracking/rider-position";
+import { REJECT_REASONS, type RejectReason } from "@/lib/rider/offer-window";
 import { cn } from "@/lib/utils/cn";
-import { acceptDeliveryAction, advanceDeliveryAction } from "@/app/driver/actions";
+import { acceptDeliveryAction, advanceDeliveryAction, rejectOfferAction } from "@/app/driver/actions";
 import { AvailabilitySwitch } from "@/components/driver/availability-switch";
 import { TodayPanel } from "@/components/driver/today-panel";
 import { WalletChangePanel } from "@/components/driver/wallet-change-panel";
@@ -341,15 +342,16 @@ function useLocationReporting(
  * line, only above it. The label is how the rider recognises the stop; the line
  * is how they find it.
  */
-function StopLines({ stop }: Readonly<{ stop: DeliveryStop }>) {
+function StopLines({
+  stop,
+  missing = "No street address recorded — call before you set off.",
+}: Readonly<{ stop: DeliveryStop; missing?: string }>) {
   return (
     <>
       {stop.address ? (
         <p className="text-sm leading-snug text-ink">{stop.address}</p>
       ) : (
-        <p className="text-sm leading-snug text-muted">
-          No street address recorded — call before you set off.
-        </p>
+        <p className="text-sm leading-snug text-muted">{missing}</p>
       )}
       {stop.landmark ? (
         <p className="text-sm leading-snug text-muted">{stop.landmark}</p>
@@ -368,10 +370,13 @@ function JobStop({
   icon,
   label,
   stop,
+  missing,
 }: Readonly<{
   icon: React.ReactNode;
   label: string;
   stop: DeliveryStop;
+  /** What to say when there is no address: on an offer the drop's is held back on purpose. */
+  missing?: string;
 }>) {
   return (
     <div className="flex items-start gap-2">
@@ -380,10 +385,27 @@ function JobStop({
         <p className="text-[11px] font-bold uppercase tracking-wider text-muted">
           {label} · {stop.area}
         </p>
-        <StopLines stop={stop} />
+        <StopLines stop={stop} missing={missing} />
       </div>
     </div>
   );
+}
+
+const ADDRESS_AFTER_ACCEPT = "Full address after you accept.";
+
+/** The app's reasons, in its words (apps/rider reject_sheet.dart). */
+const REJECT_LABELS: Record<RejectReason, string> = {
+  too_far: "Too far",
+  vehicle_issue: "Vehicle problem",
+  on_break: "On a break",
+  low_battery: "Low battery",
+  other: "Other",
+};
+
+function rejectErrorMessage(code: string): string {
+  if (code === "not_offered") return "This order is no longer offered to you.";
+  if (code === "rate_limited") return "Too many attempts — wait a minute and try again.";
+  return "Couldn't decline the order. Try again.";
 }
 
 function acceptErrorMessage(code: string | undefined): string {
@@ -393,6 +415,9 @@ function acceptErrorMessage(code: string | undefined): string {
   }
   if (code === "offer_expired") {
     return "Your time to accept that one ran out, and it has gone to another rider.";
+  }
+  if (code === "active_delivery") {
+    return "Finish your current delivery first.";
   }
   if (code === "rejected") {
     return "You declined that order.";
@@ -502,7 +527,7 @@ export function DriverBoard({
   const [pending, startTransition] = useTransition();
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const { available, upcoming, active, today, availability } = initial;
+  const { available, upcoming, active, alsoActive, today, availability } = initial;
   // Admin → Feature access. Calling also can't happen with it off: the page
   // doesn't send the customer's number (driver/page.tsx).
   const features = useFeatures();
@@ -554,6 +579,22 @@ export function DriverBoard({
         // Refresh either way: on success the job becomes active; on a lost race
         // it leaves the available pool.
         router.refresh();
+      } finally {
+        setBusyId(null);
+      }
+    });
+  }
+
+  function decline(orderId: string, reason: RejectReason) {
+    setBusyId(orderId);
+    setAcceptError(null);
+    startTransition(async () => {
+      try {
+        const result = await rejectOfferAction(orderId, reason);
+        if (!result.ok) setAcceptError(rejectErrorMessage(result.error));
+        router.refresh();
+      } catch {
+        setAcceptError("Couldn't reach Deligro — check your internet and try again.");
       } finally {
         setBusyId(null);
       }
@@ -668,6 +709,7 @@ export function DriverBoard({
            A route panel on top, one sheet below, one main button. */
         <ActiveDelivery
           active={active}
+          alsoActive={alsoActive}
           reporting={reporting}
           position={position}
           destination={destination}
@@ -692,6 +734,7 @@ export function DriverBoard({
           pending={pending}
           busyId={busyId}
           accept={accept}
+          decline={decline}
         />
       )}
 
@@ -939,9 +982,32 @@ function LegActions({
   );
 }
 
+/** The rider's other deliveries, when staff gave them more than one. */
+function AlsoActiveJobs({ jobs }: Readonly<{ jobs: DriverBoardData["alsoActive"] }>) {
+  if (jobs.length === 0) return null;
+  return (
+    <div className="mt-5 space-y-3">
+      <SectionTitle>Also yours</SectionTitle>
+      {jobs.map(({ job, leg }) => (
+        <div key={job.id} className="card space-y-2.5 p-4">
+          <p className="text-sm font-bold">
+            Order {job.code} · {leg === "TO_CUSTOMER" ? "You have the food" : "Not picked up yet"}
+          </p>
+          {leg === "TO_PICKUP" ? (
+            <JobStop icon={<Store className="size-3.5" />} label="Pick up" stop={job.pickup} />
+          ) : null}
+          <JobStop icon={<MapPin className="size-3.5" />} label="Drop" stop={job.drop} />
+        </div>
+      ))}
+      <p className="text-xs text-muted">Next, once you finish the delivery above.</p>
+    </div>
+  );
+}
+
 /** An active delivery: one route, one sheet, one main button. */
 function ActiveDelivery({
   active,
+  alsoActive,
   reporting,
   position,
   destination,
@@ -955,6 +1021,7 @@ function ActiveDelivery({
   advance,
 }: Readonly<{
   active: ActiveJob;
+  alsoActive: DriverBoardData["alsoActive"];
   reporting: ReportingState;
   position: TrackPoint | null;
   destination: DeliveryStop | null;
@@ -976,6 +1043,7 @@ function ActiveDelivery({
   const panelFromKind = position ? "rider" : "shop";
   const panelTo = destination?.point ?? null;
   const hasPanel = Boolean(active && panelFrom && panelTo);
+  const [addingChange, startAddingChange] = useTransition();
 
   return (
     <section aria-label="Active delivery">
@@ -1000,7 +1068,14 @@ function ActiveDelivery({
         {/* Money first on the way to the customer — a rider glances at this
             once, at the door, with a bag in one hand. */}
         {!legIsPickup ? <CashNotice payment={active.payment} /> : null}
-        {!legIsPickup ? <WalletChangePanel orderId={active.job.id} payment={active.payment} /> : null}
+        {!legIsPickup ? (
+          <WalletChangePanel
+            orderId={active.job.id}
+            payment={active.payment}
+            pending={addingChange}
+            startTransition={startAddingChange}
+          />
+        ) : null}
 
         {/* The address, in full and not truncated. An address cut off at the
             width of a phone is not an address — it wraps. */}
@@ -1010,6 +1085,15 @@ function ActiveDelivery({
           stopName={stopName}
           destination={destination}
         />
+
+        {active.instructions ? (
+          <div className="rounded-xl bg-surface-2 px-3 py-2.5">
+            <p className="text-xs font-bold text-muted">Note from the customer</p>
+            <p className="mt-0.5 whitespace-pre-line break-words text-sm font-medium leading-snug text-ink">
+              {active.instructions}
+            </p>
+          </div>
+        ) : null}
 
         {/* Navigate is the one control that has to be unmissable. It opens
             Google Maps with turn-by-turn; it falls back to the written
@@ -1038,7 +1122,7 @@ function ActiveDelivery({
         <Button
           className="w-full"
           size="lg"
-          disabled={pending}
+          disabled={pending || addingChange}
           onClick={() => advance(active.job.id)}
         >
           <AdvanceLabel
@@ -1047,7 +1131,54 @@ function ActiveDelivery({
           />
         </Button>
       </div>
+
+      <AlsoActiveJobs jobs={alsoActive} />
     </section>
+  );
+}
+
+/** Decline an order held for this rider: the reason is asked, as in the app. */
+function DeclineOffer({
+  orderId,
+  pending,
+  decline,
+}: Readonly<{
+  orderId: string;
+  pending: boolean;
+  decline: (orderId: string, reason: RejectReason) => void;
+}>) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button
+        variant="outline"
+        size="lg"
+        className="w-full"
+        disabled={pending}
+        onClick={() => setOpen(true)}
+      >
+        Decline
+      </Button>
+      <Modal open={open} onClose={() => setOpen(false)} title="Why are you declining?">
+        <div className="space-y-2">
+          {REJECT_REASONS.map((reason) => (
+            <Button
+              key={reason}
+              variant="outline"
+              size="lg"
+              className="w-full"
+              disabled={pending}
+              onClick={() => {
+                setOpen(false);
+                decline(orderId, reason);
+              }}
+            >
+              {REJECT_LABELS[reason]}
+            </Button>
+          ))}
+        </div>
+      </Modal>
+    </>
   );
 }
 
@@ -1057,11 +1188,13 @@ function FeaturedOffer({
   pending,
   busyId,
   accept,
+  decline,
 }: Readonly<{
   featured: OfferJob;
   pending: boolean;
   busyId: string | null;
   accept: (orderId: string) => void;
+  decline: (orderId: string, reason: RejectReason) => void;
 }>) {
   return (
     <div>
@@ -1129,6 +1262,7 @@ function FeaturedOffer({
             icon={<MapPin className="size-3.5" />}
             label="Drop"
             stop={featured.drop}
+            missing={ADDRESS_AFTER_ACCEPT}
           />
         </div>
 
@@ -1146,6 +1280,9 @@ function FeaturedOffer({
             "Accept order"
           )}
         </Button>
+        {featured.reservedForYou ? (
+          <DeclineOffer orderId={featured.id} pending={pending} decline={decline} />
+        ) : null}
       </div>
     </div>
   );
@@ -1205,6 +1342,7 @@ function UpcomingJobs({
                   icon={<MapPin className="size-3.5" />}
                   label="Drop"
                   stop={job.drop}
+                  missing={ADDRESS_AFTER_ACCEPT}
                 />
               </div>
 
@@ -1243,6 +1381,7 @@ function JobOffers({
   pending,
   busyId,
   accept,
+  decline,
 }: Readonly<{
   live: boolean;
   available: OfferJob[];
@@ -1254,6 +1393,7 @@ function JobOffers({
   pending: boolean;
   busyId: string | null;
   accept: (orderId: string) => void;
+  decline: (orderId: string, reason: RejectReason) => void;
 }>) {
   return (
     <>
@@ -1289,6 +1429,7 @@ function JobOffers({
               pending={pending}
               busyId={busyId}
               accept={accept}
+              decline={decline}
             />
 
             {others.map((job) => (
@@ -1333,8 +1474,14 @@ function JobOffers({
                     icon={<MapPin className="size-3.5" />}
                     label="Drop"
                     stop={job.drop}
+                    missing={ADDRESS_AFTER_ACCEPT}
                   />
                 </div>
+                {job.reservedForYou ? (
+                  <div className="mt-3">
+                    <DeclineOffer orderId={job.id} pending={pending} decline={decline} />
+                  </div>
+                ) : null}
               </div>
             ))}
           </div>

@@ -9,6 +9,7 @@
  * manager.finance.view.
  */
 import { isUuid } from "@/lib/auth/manager-scope";
+import { hasNul } from "@/lib/ops/query-input";
 import { orderShortCode } from "./order-contract";
 import type { AllowedVendorActions, VendorStatus } from "./vendor-rules";
 
@@ -185,7 +186,7 @@ export function parseLimit(raw: string | null, def = VENDOR_DEFAULT_LIMIT, max =
 
 export function parseVendorQuery(params: URLSearchParams): { ok: true; query: VendorQuery } | { ok: false; field: string } {
   const qRaw = (params.get("q") ?? "").trim();
-  if (qRaw !== "" && (qRaw.length < 2 || qRaw.length > 80)) return { ok: false, field: "q" };
+  if (qRaw !== "" && (qRaw.length < 2 || qRaw.length > 80 || hasNul(qRaw))) return { ok: false, field: "q" };
 
   const statuses = (params.get("status") ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
   if (statuses.some((s) => !VENDOR_STATUSES.includes(s as VendorStatus))) return { ok: false, field: "status" };
