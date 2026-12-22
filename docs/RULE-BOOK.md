@@ -108,7 +108,23 @@ contacts the customer and decides each time.
 - A customer can choose to collect the order from the shop.
 - The customer pays Deligro, then collects. The shop does not take the money.
 
+## Privacy
+
+- Every phone permission is explained in Deligro's own words before the phone asks, and "Not now"
+  is always a choice. Nothing is asked when an app is opened or installed.
+- Offers show a rider only the area. The full address, name and note come after accepting.
+- When an order is finished, the shop no longer sees the customer's phone and address.
+- A customer sees the rider's position only while that rider has their order.
+- Opening a shop's password, or a rider's or shop's documents, is recorded with who did it.
+- **Set by the developer, waiting for the owner's yes:** a customer's account is erased 7 days after
+  they ask; a shop sees the customer's name for 31 days; positions and delivery photos are kept 90 days.
+  These can be changed in Admin → Settings → Privacy, except delivery photos.
+
 ## Still to decide
+
+- A customer who closes their account still has wallet money. Is it paid out, or lost? Until this is
+  decided, an admin handles each one.
+- How long are orders, payments and staff documents kept? Needs a lawyer or accountant.
 
 - While the app is cash only, how does a pickup customer pay Deligro?
 - When online payment starts, what happens to online money on a 20-second cancel, or when
