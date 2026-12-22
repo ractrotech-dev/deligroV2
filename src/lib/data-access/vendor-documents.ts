@@ -5,12 +5,11 @@ import { assertRealType } from "@/lib/utils/file-signature";
 
 /**
  * Vendor legal documents (migration 0019). The bucket is private, so every
- * operation runs through the service-role client and reads are handed out as
- * short-lived signed URLs. The calling API route / action re-gates the admin.
+ * operation runs through the service-role client. A list carries no links: a file is
+ * opened one at a time through a route that records who opened it and signs for a minute. The calling API route / action re-gates the admin.
  */
 
 const BUCKET = "vendor-docs";
-const SIGNED_URL_TTL = 60 * 60; // 1 hour
 
 export type VendorDocType =
   | "fssai"
@@ -24,7 +23,6 @@ export interface VendorDocument {
   id: string;
   docType: VendorDocType;
   fileName: string;
-  url: string | null;
   createdAt: string;
 }
 
@@ -74,23 +72,25 @@ export async function listVendorDocuments(
   }
 
   const rows = (data ?? []) as DocRow[];
-  const signed = await Promise.all(
-    rows.map((r) =>
-      admin.storage
-        .from(BUCKET)
-        .createSignedUrl(r.storage_path, SIGNED_URL_TTL)
-        .then((res) => res.data?.signedUrl ?? null)
-        .catch(() => null)
-    )
-  );
-
-  return rows.map((r, i) => ({
+  return rows.map((r) => ({
     id: r.id,
     docType: r.doc_type,
     fileName: r.file_name,
-    url: signed[i],
     createdAt: r.created_at,
   }));
+}
+
+/** Where one of this shop's documents is stored, or null when it isn't theirs. */
+export async function vendorDocumentPath(restaurantId: string, docId: string): Promise<string | null> {
+  if (!UUID_RE.test(restaurantId) || !UUID_RE.test(docId)) return null;
+  const { data, error } = await createAdminClient()
+    .from("vendor_documents")
+    .select("storage_path")
+    .eq("id", docId)
+    .eq("restaurant_id", restaurantId)
+    .maybeSingle<{ storage_path: string }>();
+  if (error) throw error;
+  return data?.storage_path ?? null;
 }
 
 /**

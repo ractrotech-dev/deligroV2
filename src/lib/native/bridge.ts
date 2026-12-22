@@ -44,15 +44,14 @@ export function nativePush(win: WindowLike = defaultWindow()): NativePush | null
 
 /**
  * Keep the phone's push identity in step with who is signed in.
- *   signed in  → tie the device to the user, and ask Android 13+ once for
- *                notification permission (quietly: no settings redirect).
+ *   signed in  → tie the device to the user. Permission is not asked for here:
+ *                it follows Deligro's explanation, from a tap (lib/privacy).
  *   signed out → detach, so a shared kitchen or rider phone stops getting
  *                the previous person's orders.
  */
 export async function nativeSessionSync(native: NativePush, userId: string | null): Promise<void> {
   if (userId) {
     await native.login({ userId });
-    await native.requestPermission({ fallbackToSettings: false });
   } else {
     await native.logout();
   }

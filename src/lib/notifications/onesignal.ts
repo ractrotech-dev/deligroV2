@@ -175,6 +175,30 @@ export async function sendPush(
 }
 
 /**
+ * Remove a closed account from OneSignal, with every device it was signed in on. True when
+ * it is gone (or was never there, or push isn't used here); false means try again later.
+ */
+export async function deletePushUser(userId: string): Promise<boolean> {
+  if (!isPushConfigured) return true;
+  const url = `https://api.onesignal.com/apps/${encodeURIComponent(APP_ID)}/users/by/external_id/${encodeURIComponent(userId)}`;
+  // Legacy REST keys authenticate as Basic, current ones as Key.
+  for (const scheme of ["Basic", "Key"]) {
+    try {
+      const res = await fetch(url, {
+        method: "DELETE",
+        headers: { Authorization: `${scheme} ${REST_KEY}` },
+        signal: AbortSignal.timeout(5000),
+      });
+      if (res.status === 401 || res.status === 403) continue;
+      return res.ok || res.status === 404;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+/**
  * Which account a push subscription is logged in as: the subscription's
  * `external_id`, which `OneSignal.login(user.id)` on the device sets. Null
  * when push is not configured, the lookup fails or times out, or the

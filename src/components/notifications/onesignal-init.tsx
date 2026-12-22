@@ -183,21 +183,11 @@ export function signOutPush(): void {
 }
 
 /**
- * Subscribe this device to push, from a user gesture.
- *
- * `Notification.requestPermission()` alone grants the browser permission but
- * leaves the OneSignal subscription to the SDK's own change detection; `optIn()`
- * asks for permission if needed AND subscribes, so the id reaches the server on
- * this tap rather than on some later page load. No-op when push isn't configured
- * or the SDK isn't on this page.
+ * Subscribe this browser, after `askPermission` said yes. Asks for nothing itself. In the
+ * wrapper app the native plugin subscribes the device when its permission is given.
  */
-export function requestPushOptIn(): void {
-  const native = nativePush();
-  if (native) {
-    // An explicit tap: if permission was denied before, open Android settings.
-    void native.requestPermission({ fallbackToSettings: true }).catch(() => {});
-    return;
-  }
+export function subscribeToPush(): void {
+  if (nativePush()) return;
   if (!APP_ID || typeof window === "undefined") return;
   window.OneSignalDeferred = window.OneSignalDeferred ?? [];
   window.OneSignalDeferred.push(async (OneSignal) => {

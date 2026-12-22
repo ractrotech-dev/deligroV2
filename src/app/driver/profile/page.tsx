@@ -1,4 +1,5 @@
-import { Bike, Phone, User } from "lucide-react";
+import Link from "next/link";
+import { Bike, ChevronRight, Phone, ShieldCheck, User } from "lucide-react";
 import { ProfileAvatar } from "@/components/profile/profile-avatar";
 import { DriverProfileRows } from "@/components/driver/driver-profile-rows";
 import { staffFeatureOn } from "@/lib/features/guards.server";
@@ -97,6 +98,12 @@ export default async function DriverProfilePage() {
           their order, so they can call about the door or the gate.
         </p>
       </section>
+
+      <Link href="/driver/profile/privacy" className="card press flex min-h-14 items-center gap-3 p-4">
+        <ShieldCheck className="size-[18px] shrink-0 text-muted" aria-hidden="true" />
+        <span className="min-w-0 flex-1 text-[15px] font-semibold">Privacy &amp; security</span>
+        <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true" />
+      </Link>
 
       <ul className="space-y-2 text-xs leading-relaxed text-muted">
         <li className="flex items-start gap-2">

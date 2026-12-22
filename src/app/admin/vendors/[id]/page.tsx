@@ -171,7 +171,7 @@ export default async function VendorDetailPage({
             name={vendor.name}
             loginEmail={login?.email ?? null}
             loginMobile={login?.mobile ?? null}
-            loginPassword={vendor.loginPassword}
+            hasPassword={vendor.hasPassword}
             passwordResetAt={vendor.passwordResetAt}
             ownerMobile={vendor.ownerMobile}
             ownerPhoneVerified={vendor.ownerPhoneVerified}

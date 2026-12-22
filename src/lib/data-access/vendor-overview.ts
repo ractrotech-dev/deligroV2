@@ -29,7 +29,6 @@ interface OverviewProduct {
 interface OverviewCustomer {
   id: string;
   name: string;
-  phone: string | null;
   initials: string;
   orders: number;
   spent: number;
@@ -78,8 +77,8 @@ interface OrderRow {
     | { name: string; qty: number; price: number }[]
     | null;
   customer?:
-    | { full_name: string | null; phone: string | null }
-    | { full_name: string | null; phone: string | null }[]
+    | { full_name: string | null }
+    | { full_name: string | null }[]
     | null;
 }
 
@@ -104,19 +103,17 @@ function isRevenue(status: string): boolean {
   return (REVENUE_STATUSES as readonly string[]).includes(status);
 }
 
-function customerInitials(name: string, phone: string | null): string {
+function customerInitials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
   if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
   if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
-  const digits = (phone ?? "").replace(/\D/g, "");
-  return digits.slice(-2) || "CU";
+  return "CU";
 }
 
 function unwrapCustomer(row: OrderRow) {
   const profile = Array.isArray(row.customer) ? row.customer[0] : row.customer;
   const name = profile?.full_name?.trim() || "Customer";
-  const phone = profile?.phone?.trim() || null;
-  return { name, phone };
+  return { name };
 }
 
 /** The windows the summary counts in, each a start instant (IST). */
@@ -143,7 +140,6 @@ interface PeriodTally {
 
 interface MonthCustomer {
   name: string;
-  phone: string | null;
   orders: number;
   spent: number;
 }
@@ -266,16 +262,14 @@ function addCustomer(
   row: OrderRow,
   total: number
 ): void {
-  const { name, phone } = unwrapCustomer(row);
+  const { name } = unwrapCustomer(row);
   const existing = customers.get(row.customer_id) ?? {
     name,
-    phone,
     orders: 0,
     spent: 0,
   };
   existing.orders += 1;
   if (isRevenue(row.status)) existing.spent += total;
-  if (!existing.phone && phone) existing.phone = phone;
   if (existing.name === "Customer" && name !== "Customer") {
     existing.name = name;
   }
@@ -329,7 +323,7 @@ export async function getVendorOverviewSummary(
       supabase
         .from("orders")
         .select(
-          "id, customer_id, total, status, created_at, order_items(name, qty, price), customer:profiles!orders_customer_id_fkey(full_name, phone)"
+          "id, customer_id, total, status, created_at, order_items(name, qty, price), customer:profiles!orders_customer_id_fkey(full_name)"
         )
         .eq("restaurant_id", restaurantId)
         .gte("created_at", lastMonthStart.toISOString())
@@ -426,8 +420,7 @@ export async function getVendorOverviewSummary(
     .map(([id, c]) => ({
       id,
       name: c.name,
-      phone: c.phone,
-      initials: customerInitials(c.name, c.phone),
+      initials: customerInitials(c.name),
       orders: c.orders,
       spent: c.spent,
     }))

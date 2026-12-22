@@ -10,7 +10,8 @@ import {
 import { Bell, BellOff, BellRing } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { playAlertSound } from "@/lib/alerts/tones";
-import { requestPushOptIn } from "@/components/notifications/onesignal-init";
+import { askPermission } from "@/lib/privacy/permission-service";
+import { subscribeToPush } from "@/components/notifications/onesignal-init";
 import { nativeRing, ringDiff } from "@/lib/native/bridge";
 import { ringId, RING_TIMEOUT_SEC } from "@/lib/alerts/ring";
 
@@ -165,17 +166,10 @@ export function RiderAlert({
       return;
     }
 
-    if (typeof Notification !== "undefined" && Notification.permission === "default") {
-      try {
-        await Notification.requestPermission();
-      } catch {
-        /* ignore */
-      }
-    }
-
-    // Same tap subscribes this device to server push, which is what reaches
-    // it when the board isn't running at all — a sleeping screen, a closed tab.
-    requestPushOptIn();
+    // Explained first, then asked. A "no" still leaves sound and vibration. A "yes" also
+    // subscribes this device to server push, which is what reaches it when the board
+    // isn't running at all: a sleeping screen, a closed tab.
+    if ((await askPermission("rider_notifications")) === "granted") subscribeToPush();
 
     announced.current = new Set(incomingIds);
     seeded.current = true;

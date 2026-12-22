@@ -59,6 +59,8 @@ const REFRESHING = [
   "src/components/profile/profile-avatar.tsx",
   "src/components/profile/profile-edit-sheet.tsx",
   "src/components/restaurant/restaurant-actions.tsx",
+  "src/components/privacy/account-data.tsx",
+  "src/components/privacy/consent-switches.tsx",
   "src/hooks/use-saved-addresses.ts",
 ];
 for (const f of REFRESHING) {
@@ -94,6 +96,8 @@ const NOT_VISIBLE = new Set([
   "src/components/home/promo-banner-carousel.tsx",
   "src/components/notifications/onesignal-init.tsx",
   "src/stores/food-upload-store.ts",
+  // Records what was explained and answered: no page shows it.
+  "src/lib/privacy/permission-service.ts",
 ]);
 const PORTAL = /(^|[\/])(admin|vendor|driver|manager)([\/]|$)/;
 const mutating = walk(join(root, "src"))

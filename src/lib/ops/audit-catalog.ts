@@ -49,6 +49,10 @@ export const AUDIT_ACTIONS: readonly AuditActionDef[] = [
   { code: "vendor.document.rejected", label: "Vendor document rejected", group: "Vendors", sensitive: false },
   { code: "vendor.document.upload", label: "Vendor document uploaded", group: "Vendors", sensitive: false },
   // Written by the admin console through auditedChange().
+  { code: "vendor.login_view", label: "Shop's stored password shown", group: "Vendors", sensitive: true },
+  { code: "vendor.document_view", label: "Shop document opened", group: "Vendors", sensitive: true },
+  { code: "rider.profile_view", label: "Rider's details and bank account opened", group: "Riders", sensitive: true },
+  { code: "rider.document_view", label: "Rider document opened", group: "Riders", sensitive: true },
   { code: "vendor.edit", label: "Shop details changed", group: "Vendors", sensitive: true },
   { code: "vendor.delete", label: "Shop deleted", group: "Vendors", sensitive: true },
   { code: "vendor.open_set", label: "Shop opened or closed by an admin", group: "Vendors", sensitive: false },
@@ -128,6 +132,9 @@ export const AUDIT_ACTIONS: readonly AuditActionDef[] = [
   { code: "wallet.correct", label: "Customer wallet balance corrected", group: "Customers", sensitive: true },
   { code: "customer.restrict", label: "Customer account restricted", group: "Customers", sensitive: true },
   { code: "customer.reactivate", label: "Customer account reactivated", group: "Customers", sensitive: true },
+  // Privacy (0208)
+  { code: "privacy.deletion_decided", label: "Request to close an account answered", group: "Customers", sensitive: true },
+  { code: "privacy.retention_change", label: "How long information is kept changed", group: "Access", sensitive: true },
   // Support (0145, 0165)
   { code: "ticket.message", label: "Ticket reply or note", group: "Support", sensitive: false },
   { code: "ticket.status", label: "Ticket status changed", group: "Support", sensitive: false },
@@ -155,6 +162,7 @@ export const AUDIT_ACTIONS: readonly AuditActionDef[] = [
   // Written by the server through log_ops_action() (the change itself is Supabase Auth's).
   { code: "password.change", label: "Password changed", group: "Access", sensitive: true },
   { code: "password.change_failed", label: "Password change refused", group: "Access", sensitive: true },
+  { code: "staff.remove", label: "Team member removed", group: "Access", sensitive: true },
   { code: "staff.password_reset", label: "Team member's password reset", group: "Access", sensitive: true },
   { code: "audit.change_failed", label: "A logged change did not go through", group: "Access", sensitive: false },
   // Google Drive food photos (0204)

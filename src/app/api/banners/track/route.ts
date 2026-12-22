@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { recordBannerEvent } from "@/lib/data-access/banners";
 import { getProfile } from "@/lib/auth";
+import { hasConsent } from "@/lib/data-access/privacy";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 
 /**
@@ -60,10 +61,12 @@ export async function POST(request: Request) {
 
   // recordBannerEvent swallows its own failures; keep the handler resilient too.
   try {
-    // A click by a signed-in customer can attribute their next order (0160);
-    // staff browsing the storefront are not customers and are left out.
+    // A click by a signed-in customer can attribute their next order (0160), if they
+    // allowed that (0208). Otherwise it is counted without an id. Staff browsing the
+    // storefront are not customers and are left out.
     const profile = kind === "click" ? await getProfile().catch(() => null) : null;
-    const customerId = profile?.role === "customer" ? profile.id : null;
+    const linked = profile?.role === "customer" && (await hasConsent(profile.id, "advertising_measurement"));
+    const customerId = linked ? profile.id : null;
     await recordBannerEvent(bannerId, kind, { placement, customerId });
   } catch {
     // ignore — an unlogged impression is not worth a client-visible error

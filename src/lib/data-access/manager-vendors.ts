@@ -4,7 +4,8 @@ import { applyZoneScope, narrowScope, scopeAllows, scopeZoneIds, type ManagerSco
 import { readAllRows, readInChunks } from "@/lib/data-access/read-all";
 import { loadMetricOrders, loadPricing, loadRefunds } from "@/lib/data-access/ops-metrics";
 import { getCommissionGstPct, getVendorCommissionDefault } from "@/lib/data-access/admin-commission";
-import { signedDocumentUrl } from "@/lib/data-access/vendor-documents";
+import { logOpsAction } from "@/lib/data-access/ops-audit";
+import { signedDocumentUrl, vendorDocumentPath } from "@/lib/data-access/vendor-documents";
 import { addDays, istDayKey, istDayStart } from "@/lib/metrics/ist";
 import type { DateRange } from "@/lib/metrics";
 import { isCountedOrder, platformCommission, salesSummary } from "@/lib/metrics";
@@ -494,18 +495,15 @@ export async function listVendorComplaints(
 export async function vendorDocumentUrl(
   scope: ManagerScope,
   id: string,
-  docId: string
+  docId: string,
+  actorId: string
 ): Promise<{ url: string; expiresAt: string } | null> {
   if (!(await scopedVendorRow(scope, id))) return null;
-  const { data, error } = await createAdminClient()
-    .from("vendor_documents")
-    .select("storage_path")
-    .eq("id", docId)
-    .eq("restaurant_id", id)
-    .maybeSingle<{ storage_path: string }>();
-  if (error) throw error;
-  if (!data) return null;
-  const url = await signedDocumentUrl(data.storage_path, 60);
+  const path = await vendorDocumentPath(id, docId);
+  if (!path) return null;
+  // Recorded before the link exists: no record, no link.
+  await logOpsAction({ action: "vendor.document_view", actorId, entityType: "vendor", entityId: id, after: { documentId: docId } });
+  const url = await signedDocumentUrl(path, 60);
   if (!url) return null;
   return { url, expiresAt: new Date(Date.now() + 60_000).toISOString() };
 }

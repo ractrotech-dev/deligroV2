@@ -445,6 +445,7 @@ export function VendorForm({
                 }}
               >
                 <MapPicker
+                  permissionId="manager_location"
                   variant="panel"
                   initial={initialPin}
                   moveTo={moveTo}

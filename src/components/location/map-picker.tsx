@@ -7,6 +7,9 @@ import { loadGoogleMaps } from "@/lib/maps/loader";
 import { isMapsConfigured, DEFAULT_CENTER } from "@/lib/maps/config";
 import { locationSettingsSteps } from "@/lib/location/permission-help";
 import { deliveryAreaShape, insideDeliveryArea } from "@/lib/geo/service-area";
+import { currentPosition } from "@/lib/privacy/device";
+import { askPermission } from "@/lib/privacy/permission-service";
+import type { PermissionId } from "@/lib/privacy/permissions";
 import { useDeliveryRadiusKm } from "@/components/providers/delivery-area-provider";
 
 export interface PickedLocation {
@@ -34,6 +37,7 @@ export function MapPicker({
   variant = "form",
   moveTo,
   reportInitial = true,
+  permissionId = "customer_location",
 }: Readonly<{
   initial?: { lat: number; lng: number } | null;
   onPick: (loc: PickedLocation) => void;
@@ -48,6 +52,8 @@ export function MapPicker({
    * the map would otherwise replace with a reverse geocode.
    */
   reportInitial?: boolean;
+  /** Which explanation "Use my location" shows: the person using this form differs. */
+  permissionId?: Extract<PermissionId, `${string}_location`>;
   /**
    * "checkout" — embedded map with Adjust pin, no search bar.
    * "full" — fills its parent (a full-screen pin screen): search floats on top,
@@ -206,11 +212,9 @@ export function MapPicker({
     mapObj.current?.panTo(moveTo);
   }, [moveTo, status]);
 
-  // Called straight from the button's click — `getCurrentPosition` has to run
-  // inside the tap for the browser to show its permission prompt. Failures used
-  // to be swallowed (`() => setLocating(false)`), so a blocked permission looked
-  // like a button that did nothing; now each one says what to do.
-  function useMyLocation() {
+  // Every way it can fail says what to do next, so a refused permission never looks
+  // like a button that did nothing.
+  async function useMyLocation() {
     setLocateError(null);
     if (!("geolocation" in navigator)) {
       setLocateError(
@@ -224,8 +228,10 @@ export function MapPicker({
       );
       return;
     }
+    const answer = await askPermission(permissionId);
+    if (answer === "not_now" || answer === "blocked") return;
     setLocating(true);
-    navigator.geolocation.getCurrentPosition(
+    currentPosition(
       (pos) => {
         setLocating(false);
         const here = { lat: pos.coords.latitude, lng: pos.coords.longitude };

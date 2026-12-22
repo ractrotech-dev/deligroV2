@@ -225,7 +225,7 @@ function vendorColumns(
       header: "Password",
       width: "w-[290px]",
       cell: (v) => (
-        <VendorPasswordCell id={v.id} name={v.name} password={v.loginPassword} />
+        <VendorPasswordCell id={v.id} name={v.name} hasPassword={v.hasPassword} />
       ),
     },
     {

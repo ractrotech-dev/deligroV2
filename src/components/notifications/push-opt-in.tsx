@@ -3,14 +3,17 @@
 import { useCallback, useState } from "react";
 import { useIsClient } from "@/lib/pwa/use-is-client";
 import { Bell, BellOff, BellRing } from "lucide-react";
-import { requestPushOptIn } from "@/components/notifications/onesignal-init";
+import { DisclosurePoints } from "@/components/privacy/disclosure-points";
+import { subscribeToPush } from "@/components/notifications/onesignal-init";
+import { hasNotifications } from "@/lib/privacy/device";
+import { askPermission, declinePermission, permissionDeclined } from "@/lib/privacy/permission-service";
+import { permission as privacyPermission } from "@/lib/privacy/permissions";
 import { pushSupport } from "@/lib/native/bridge";
 
 /**
  * The notification opt-in control.
  *
- * The rule this exists to honour: never call `Notification.requestPermission()`
- * on page load. A browser permission prompt has exactly one shot — a reflexive
+ * The rule this exists to honour: never ask for the permission on page load. A browser permission prompt has exactly one shot — a reflexive
  * "Block" is permanent from the app's side, recoverable only through browser
  * settings that most of this audience will never find. So the value is stated
  * first, and the prompt only follows a deliberate tap.
@@ -28,21 +31,12 @@ function currentPermission(): Permission {
   // Inside the Android app the WebView has no window.Notification; the
   // permission lives with the native push plugin (src/lib/native/bridge.ts).
   if (pushSupport() === "native") return "native";
-  if (typeof window === "undefined" || !("Notification" in window)) {
-    return "unsupported";
-  }
+  if (!hasNotifications()) return "unsupported";
   return Notification.permission as Permission;
 }
 
-const ASK_DISMISSED = "deligro-push-ask-dismissed";
-
-function askDismissed(): boolean {
-  try {
-    return typeof window !== "undefined" && window.localStorage.getItem(ASK_DISMISSED) === "1";
-  } catch {
-    return false;
-  }
-}
+/** What the button below offers, in the registry's words. */
+const ABOUT = privacyPermission("customer_notifications");
 
 /**
  * `ask`: the order screen's version. Shown only while the browser has never
@@ -58,29 +52,18 @@ export function PushOptIn({ ask = false }: Readonly<{ ask?: boolean }> = {}) {
   const [permission, setPermission] = useState<Permission>(currentPermission);
   const isClient = useIsClient();
   const [busy, setBusy] = useState(false);
-  const [dismissed, setDismissed] = useState(askDismissed);
+  const [more, setMore] = useState(false);
+  const [dismissed, setDismissed] = useState(() => typeof window !== "undefined" && permissionDeclined("customer_notifications"));
 
   const enable = useCallback(async () => {
-    if (pushSupport() === "native") {
-      // The Android prompt (or, if it was refused before, the app's settings).
-      requestPushOptIn();
-      setPermission("native-asked");
-      return;
-    }
-    if (!("Notification" in window)) return;
     setBusy(true);
-    try {
-      const result = await Notification.requestPermission();
-      setPermission(result as Permission);
-      // Subscribe explicitly rather than waiting for the SDK to notice the new
-      // permission on some later page load; its change listener then POSTs the
-      // id to /api/notifications/register (see onesignal-init.tsx).
-      if (result === "granted") requestPushOptIn();
-    } catch {
-      setPermission(currentPermission());
-    } finally {
-      setBusy(false);
-    }
+    const answer = await askPermission("customer_notifications", { explainedHere: true });
+    setBusy(false);
+    // The Android prompt, or the app's settings if it was refused before.
+    if (answer === "asked") return setPermission("native-asked");
+    // Its change listener then POSTs the id to /api/notifications/register.
+    if (answer === "granted") subscribeToPush();
+    setPermission(currentPermission());
   }, []);
 
   if (!isClient) return null;
@@ -140,11 +123,20 @@ export function PushOptIn({ ask = false }: Readonly<{ ask?: boolean }> = {}) {
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-[13px] font-semibold text-ink">
-            Get notified about your order
+            {ABOUT.disclosure.title}
           </p>
           <p className="mt-0.5 text-xs leading-relaxed text-muted">
-            One notification when the kitchen accepts, one when your rider sets off, one on delivery. Nothing else — no offers, no marketing.
+            {ABOUT.disclosure.summary}
           </p>
+          {more ? (
+            <div className="mt-2 rounded-xl bg-surface-2 p-3">
+              <DisclosurePoints item={ABOUT} />
+            </div>
+          ) : (
+            <button type="button" className="press mt-1 min-h-9 text-xs font-semibold text-accent" onClick={() => setMore(true)}>
+              Learn more
+            </button>
+          )}
           <div className="mt-2.5 flex items-center gap-3">
             <button
               type="button"
@@ -154,17 +146,13 @@ export function PushOptIn({ ask = false }: Readonly<{ ask?: boolean }> = {}) {
             >
               {busy
                 ? "Waiting…"
-                : "Turn on notifications"}
+                : "Enable"}
             </button>
             {ask ? (
               <button
                 type="button"
                 onClick={() => {
-                  try {
-                    window.localStorage.setItem(ASK_DISMISSED, "1");
-                  } catch {
-                    // Private mode: it simply asks again next time.
-                  }
+                  declinePermission("customer_notifications");
                   setDismissed(true);
                 }}
                 className="text-xs font-semibold text-muted hover:text-ink"

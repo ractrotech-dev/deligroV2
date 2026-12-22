@@ -298,7 +298,8 @@ export function CashNotice({
 }
 
 /** Why the rider isn't being shown, for each state that isn't sharing. */
-const NOT_SHARING_LABEL: Record<"off" | "denied" | "unavailable", string> = {
+const NOT_SHARING_LABEL: Record<"off" | "declined" | "denied" | "unavailable", string> = {
+  declined: "Location off, customer sees an estimate",
   denied: "Location off, customer sees an estimate",
   unavailable: "Can't share location",
   off: "Not sharing location",
@@ -308,7 +309,7 @@ const NOT_SHARING_LABEL: Record<"off" | "denied" | "unavailable", string> = {
 export function SharingChip({
   state,
 }: Readonly<{
-  state: "off" | "starting" | "reporting" | "denied" | "unavailable";
+  state: "off" | "starting" | "reporting" | "declined" | "denied" | "unavailable";
 }>) {
   const base =
     "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold";

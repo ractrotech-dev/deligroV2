@@ -23,6 +23,7 @@ const MENU_DESC: Record<string, string> = {
   "/admin/settings/feature-access": "What customers, shops, riders and managers can use, for everyone or for one account",
   "/admin/settings/zones": "How far Deligro delivers, and the zones managers are given",
   "/admin/settings/sms": "Text shops when a new order arrives",
+  "/admin/settings/privacy": "Accounts to close, and how long things are kept",
   "/admin/storage": "Food photos and home-strip category pictures",
 };
 

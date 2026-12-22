@@ -2,15 +2,17 @@
 
 import { create } from "zustand";
 import { reverseGeocode } from "@/lib/utils/geocode";
+import { currentPosition, deviceState, followPosition } from "@/lib/privacy/device";
+import { askPermission } from "@/lib/privacy/permission-service";
 import { PINNED_LOCATION } from "@/lib/location/pinned";
 
 /**
  * Current-location state for the delivery header.
  *
  * The header starts at the pinned delivery city and users set their area
- * deliberately from the /location page (detect or pick) — there's no auto
- * permission popup on app open. Detection there triggers the browser's own
- * native Geolocation prompt.
+ * deliberately from the /location page (detect or pick) — nothing asks for the
+ * permission on app open. Detection there goes through `askPermission`: Deligro's
+ * explanation first, then the browser's own prompt.
  */
 
 type LocationStatus =
@@ -45,9 +47,7 @@ interface LocationState {
    * weeks-old measurement as a live one.
    */
   coordsAgeMs: number | null;
-  /** In both languages; the screen picks the customer's. */
   error: string | null;
-  askOpen: boolean; // in-app permission explainer visibility
   blocked: boolean; // device/browser refused — only Settings can undo it
   /**
    * A saved delivery address is the active location. While it is, a GPS fix or
@@ -60,12 +60,10 @@ interface LocationState {
   /** A place found by GPS or search that has not been confirmed. */
   candidate: Place | null;
 
-  /** Decide whether to raise the explainer sheet on app open. */
-  maybePrompt: () => void;
-  openAsk: () => void;
-  closeAsk: () => void;
-  /** Kick off a real detection (triggers the native OS prompt). */
-  detect: () => void;
+  /** On app open: restore the last place, and refresh it if location is already allowed. Never asks. */
+  restore: () => Promise<void>;
+  /** The customer tapped "Use my location": explain, ask, then find them. */
+  detect: () => Promise<void>;
   /** Adopt a location the user chose by hand — a search result or saved address. */
   setPlace: (place: {
     label: string;
@@ -91,7 +89,9 @@ interface LocationState {
   dismiss: () => void;
 }
 
-const PREF_KEY = "deligro-loc-pref"; // "asked" once the user has responded
+/** Shown with the steps to undo it (location-help). */
+const BLOCKED_ERROR =
+  "Location is blocked for Deligro, so your phone won't ask again. Turn it on with the steps below, or pick an address manually.";
 const CACHE_KEY = "deligro-loc-cache"; // last resolved location
 
 // Accuracy gates for detection. The Geolocation API hands back whatever it has
@@ -157,12 +157,6 @@ function saveCache(data: {
   } catch {}
 }
 
-function markAsked() {
-  try {
-    localStorage.setItem(PREF_KEY, "asked");
-  } catch {}
-}
-
 /**
  * Geolocation only works on a secure origin. On plain http (e.g. a phone
  * hitting the dev server over the LAN) `getCurrentPosition` never prompts and
@@ -181,25 +175,6 @@ function unavailableError(reason: string): string {
     : "This device can't share its location.";
 }
 
-/** Whether the in-app explainer has been answered on this device before. */
-function wasAsked(): boolean {
-  try {
-    return localStorage.getItem(PREF_KEY) === "asked";
-  } catch {
-    return false;
-  }
-}
-
-/** The device's current answer, before we ask again. Not all browsers expose it. */
-async function permissionState(): Promise<PermissionState | null> {
-  try {
-    const p = await navigator.permissions?.query({ name: "geolocation" });
-    return p?.state ?? null;
-  } catch {
-    return null;
-  }
-}
-
 export const useLocation = create<LocationState>((set, get) => ({
   // Deligro only delivers in Bemetara today, so that's where we assume the
   // customer is until they tell us otherwise: the header shows it, and every
@@ -211,12 +186,11 @@ export const useLocation = create<LocationState>((set, get) => ({
   coords: PINNED_LOCATION.coords,
   coordsAgeMs: null,
   error: null,
-  askOpen: false,
   blocked: false,
   savedActive: false,
   candidate: null,
 
-  maybePrompt: async () => {
+  restore: async () => {
     if (typeof window === "undefined") return;
 
     // Restore a previously resolved location so the header isn't empty — but
@@ -244,52 +218,23 @@ export const useLocation = create<LocationState>((set, get) => ({
       return;
     }
 
-    // If the device already said yes, skip the explainer and just refresh the
-    // fix — re-asking a granted permission is pure friction.
-    const state = await permissionState();
+    // If the device already said yes, just refresh the fix. Otherwise nothing is asked
+    // here: that waits for a tap on "Use my location".
+    const state = await deviceState("location");
     if (state === "granted") {
-      get().detect();
+      await get().detect();
       return;
     }
     if (state === "denied") {
-      // The OS won't show its prompt again; only Settings can undo this. Don't
-      // pop the sheet on load — the header still shows a fallback place, and the
-      // user can reopen it deliberately.
-      markAsked();
       set({
         status: "denied",
         blocked: true,
         error: "Location is blocked for Deligro in your device settings.",
       });
-      return;
     }
-
-    const alreadyAsked = wasAsked();
-
-    // Show the in-app explainer ONLY when we know the browser hasn't been asked
-    // yet ("prompt") — i.e. the user genuinely has no permission. If the
-    // Permissions API can't tell us the state (`null`, common on some mobile
-    // browsers), don't guess and pop a popup at someone who may already have
-    // granted it: detect silently instead. A granted device resolves with no
-    // UI at all; only a true first-timer sees the browser's own native prompt.
-    // A FRESH cache is answer enough — nothing to ask, nothing to re-detect.
-    // A stale one is not: it is why the header may be showing another city, so
-    // fall through and let the branches below refresh it.
-    if (cached?.coords && fresh) return;
-
-    if (state === "prompt") {
-      if (!alreadyAsked) set({ askOpen: true });
-      return;
-    }
-
-    // state === null (unknown): silent detect — no custom popup.
-    if (!alreadyAsked) get().detect();
   },
 
-  openAsk: () => set({ askOpen: true, error: null }),
-  closeAsk: () => set({ askOpen: false }),
-
-  detect: () => {
+  detect: async () => {
     if (typeof window === "undefined") return;
 
     const unavailable = geolocationUnavailable();
@@ -298,9 +243,12 @@ export const useLocation = create<LocationState>((set, get) => ({
       return;
     }
 
-    markAsked();
-    // The sheet stays up while the native prompt is open — closing it here
-    // would leave the user staring at the home screen mid-decision.
+    const answer = await askPermission("customer_location");
+    if (answer === "not_now") return;
+    if (answer !== "granted") {
+      set({ status: "denied", blocked: true, error: BLOCKED_ERROR });
+      return;
+    }
     set({ status: "loading", error: null, blocked: false });
 
     // Resolve a fix to a place and store it. Runs after we already have coords.
@@ -316,7 +264,6 @@ export const useLocation = create<LocationState>((set, get) => ({
         const found = await reverseGeocode(coords.lat, coords.lng);
         set({
           status: "granted",
-          askOpen: false,
           blocked: false,
           error: null,
           candidate: {
@@ -333,7 +280,6 @@ export const useLocation = create<LocationState>((set, get) => ({
         status: "granted",
         coords,
         coordsAgeMs: 0,
-        askOpen: false,
         blocked: false,
       });
 
@@ -353,13 +299,11 @@ export const useLocation = create<LocationState>((set, get) => ({
     // good enough (or the timer runs out).
     let best: GeolocationPosition | null = null;
     let settled = false;
-    let watchId: number | null = null;
+    let stopWatch: (() => void) | null = null;
 
     const stop = () => {
-      if (watchId !== null) {
-        navigator.geolocation.clearWatch(watchId);
-        watchId = null;
-      }
+      stopWatch?.();
+      stopWatch = null;
       clearTimeout(timer);
     };
 
@@ -413,7 +357,7 @@ export const useLocation = create<LocationState>((set, get) => ({
       const timedOut = err.code === err.TIMEOUT;
       let error: string;
       if (denied) {
-        error = "Location is blocked for Deligro, so your phone won't ask again. Turn it on with the steps below, or pick an address manually.";
+        error = BLOCKED_ERROR;
       } else if (timedOut) {
         error = "Your device took too long to find you. Try again.";
       } else {
@@ -422,9 +366,6 @@ export const useLocation = create<LocationState>((set, get) => ({
       set({
         status: denied ? "denied" : "idle",
         blocked: denied,
-        // Only surface the popup when they genuinely lack permission — a
-        // transient timeout shouldn't throw a sheet in the user's face.
-        askOpen: denied,
         error,
       });
     };
@@ -435,19 +376,17 @@ export const useLocation = create<LocationState>((set, get) => ({
       maximumAge: 0,
     };
 
-    // Both calls run synchronously inside the caller's tap, which is what lets
-    // the browser show its permission prompt. `getCurrentPosition` is the
+    // Permission is already given here (askPermission above). `getCurrentPosition` is the
     // canonical prompt trigger (some WebKit shells — Brave/Chrome on iPhone —
     // are most reliable with it); the watch then keeps sharpening the fix. They
     // share one prompt and feed the same `best`.
-    navigator.geolocation.getCurrentPosition(onPosition, onError, options);
-    watchId = navigator.geolocation.watchPosition(onPosition, onError, options);
+    currentPosition(onPosition, onError, options);
+    stopWatch = followPosition(onPosition, onError, options);
   },
 
   // A hand-picked address is as good as a detected fix as far as the header is
   // concerned, and it counts as having been asked — we shouldn't nag afterwards.
   setPlace: ({ label, sublabel = null, coords = null }) => {
-    markAsked();
     const next = { label, sublabel, coords };
     saveCache(next);
     // Hand-picked, so it is current by definition — the customer just said so.
@@ -455,7 +394,6 @@ export const useLocation = create<LocationState>((set, get) => ({
       ...next,
       status: "granted",
       coordsAgeMs: 0,
-      askOpen: false,
       blocked: false,
       error: null,
     });
@@ -470,7 +408,6 @@ export const useLocation = create<LocationState>((set, get) => ({
       coordsAgeMs: 0,
       savedActive: true,
       candidate: null,
-      askOpen: false,
       blocked: false,
       error: null,
     }),
@@ -481,8 +418,7 @@ export const useLocation = create<LocationState>((set, get) => ({
   clearCandidate: () => set({ candidate: null }),
 
   dismiss: () => {
-    markAsked();
-    set({ askOpen: false, error: null });
+    set({ error: null });
   },
 }));
 
@@ -497,9 +433,7 @@ export const useLocation = create<LocationState>((set, get) => ({
  * moment the device changes hands.
  *
  * Removes the cached place and puts the in-memory store back on the city
- * default, so a page that is already open cannot re-save it. `PREF_KEY` stays:
- * it only records that the permission explainer has been answered, which says
- * nothing about who answered it.
+ * default, so a page that is already open cannot re-save it.
  */
 export function clearLocationCache(): void {
   try {
@@ -512,7 +446,6 @@ export function clearLocationCache(): void {
     coords: PINNED_LOCATION.coords,
     coordsAgeMs: null,
     error: null,
-    askOpen: false,
     blocked: false,
     savedActive: false,
     candidate: null,

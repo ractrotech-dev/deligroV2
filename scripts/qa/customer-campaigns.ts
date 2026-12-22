@@ -57,7 +57,8 @@ const track = src("src/app/api/campaigns/track/route.ts");
 check("track route: rate-limited per IP, ignores previews, records only live campaigns",
   track.includes("rateLimit(`campaign-track:${clientIp(request)}`, 120") && track.includes('placement === "preview"')
   && track.indexOf("campaignIsLive(") < track.indexOf("recordCampaignEvent("));
-check("track route: only a customer is ever stamped on an event", track.includes('profile?.role === "customer" ? profile.id : null'));
+check("track route: only a customer who agreed to it is ever stamped on an event",
+  track.includes('profile?.role === "customer" && (await hasConsent(profile.id, "advertising_measurement"))') && track.includes("linked ? profile.id : null"));
 check("track route: always answers 200 (beacon)", !/status: 4\d\d|status: 5\d\d/.test(track));
 const feedSrc = src("src/lib/data-access/restaurants.ts");
 check("the feed applies the featured overlay from live campaigns, one zone at a time, and labels only a shop that took its slot",

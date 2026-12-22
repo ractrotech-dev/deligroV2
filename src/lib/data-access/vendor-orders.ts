@@ -284,9 +284,12 @@ function mapKitchenOrder(row: VendorOrderRow): KitchenOrder {
   const profile = row.customer;
   const customer = Array.isArray(profile) ? profile[0] : profile;
   const customerName = customer?.full_name?.trim() || "Customer";
-  const customerPhone = customer?.phone?.trim() || null;
-  const deliveryLabel = row.address?.label?.trim();
-  const deliveryLine = row.address?.line?.trim();
+  // The shop needs the number and the address while it is handling the order. Once it is
+  // finished they stay out of history: questions about an old order go through support.
+  const finished = row.status === "delivered" || row.status === "cancelled";
+  const customerPhone = finished ? null : customer?.phone?.trim() || null;
+  const deliveryLabel = finished ? undefined : row.address?.label?.trim();
+  const deliveryLine = finished ? undefined : row.address?.line?.trim();
 
   return {
     id: row.id,

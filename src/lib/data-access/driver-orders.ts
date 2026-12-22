@@ -17,6 +17,7 @@ import {
   getOfferWindowSeconds,
   type OfferRow,
 } from "@/lib/dispatch/rider-dispatch";
+import { offerArea, roughPoint } from "@/lib/privacy/offer-area";
 import { offerState, roadKmFallback } from "@/lib/rider/offer-window";
 import { readRiderPresence, type RiderPresence } from "@/lib/data-access/rider-presence";
 import {
@@ -281,6 +282,19 @@ function toJob(r: OrderRow): DeliveryJob {
     distanceKm: jobDistance(r),
     items,
     customer,
+  };
+}
+
+/** The same job before it is taken: the locality and no name (see offer-area.ts). */
+function toOfferedJob(r: OrderRow): DeliveryJob {
+  const job = toJob(r);
+  return {
+    ...job,
+    drop: {
+      area: offerArea(r.address) ?? "Delivery address",
+      point: roughPoint(job.drop.point) ?? undefined,
+    },
+    customer: "Customer",
   };
 }
 
@@ -636,7 +650,7 @@ export async function getDriverBoard(driverId: string): Promise<DriverJobsBoard>
   const payments = await readPoolPayments(supabase, offered);
 
   const available: AvailableJob[] = offered.map((r) => ({
-    ...toJob(r),
+    ...toOfferedJob(r),
     payment: payments.get(r.id) ?? { instruction: "unconfirmed", collectAmount: 0 },
     reservedForYou: stateOf(r.id) === "mine",
   }));
@@ -771,7 +785,7 @@ async function readUpcomingPickups(
       .overrideTypes<UpcomingOrderRow[]>();
 
     return (rows ?? []).map((r) => ({
-      job: toJob(r),
+      job: toOfferedJob(r),
       readyInMinutes: readyIn(r, defaultPrepMinutes, now),
     }));
   } catch {

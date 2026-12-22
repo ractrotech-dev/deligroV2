@@ -90,7 +90,7 @@ function args(src: string, open: number): { list: string[]; end: number } {
   return { list, end: src.length };
 }
 
-const migrations = readdirSync("supabase/migrations").filter((f) => /^01[4-9]\d_.*\.sql$/.test(f)).sort();
+const migrations = readdirSync("supabase/migrations").filter((f) => /^(01[4-9]\d|02\d\d)_.*\.sql$/.test(f)).sort();
 const logged = new Set<string>();
 const unresolved: string[] = [];
 for (const f of migrations) {

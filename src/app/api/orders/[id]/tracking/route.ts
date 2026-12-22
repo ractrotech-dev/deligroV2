@@ -33,7 +33,7 @@ export async function GET(
     if (!tracking) {
       return NextResponse.json({ error: "not_found" }, { status: 404 });
     }
-    return NextResponse.json({ tracking });
+    return NextResponse.json({ tracking }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "server_error" }, { status: 500 });
   }

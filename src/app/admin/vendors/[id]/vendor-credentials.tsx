@@ -6,6 +6,7 @@ import { Check, Copy, Eye, EyeOff } from "lucide-react";
 import { Panel } from "@/components/admin/console";
 import { PhoneOtpVerify } from "@/components/admin/phone-otp-verify";
 import { verifyVendorPhoneAction } from "../actions";
+import { useVendorPassword } from "../use-vendor-password";
 import { VendorPasswordDialog } from "../vendor-password-dialog";
 
 /**
@@ -28,7 +29,7 @@ export function VendorCredentials({
   name,
   loginEmail,
   loginMobile,
-  loginPassword,
+  hasPassword,
   passwordResetAt,
   ownerMobile,
   ownerPhoneVerified,
@@ -39,29 +40,17 @@ export function VendorCredentials({
   loginEmail: string | null;
   /** The phone on the owner's profile, which is what mobile sign-in looks up. */
   loginMobile: string | null;
-  loginPassword: string | null;
+  /** One is stored. The value is fetched on "Show" and that is recorded. */
+  hasPassword: boolean;
   passwordResetAt: string | null;
   ownerMobile: string | null;
   ownerPhoneVerified: boolean;
 }>) {
   const router = useRouter();
-  // Seeded from the stored value; replaced in place when a new one is issued so
-  // the panel doesn't wait on the router refresh to show what it just set.
-  const [pw, setPw] = useState<string | null>(loginPassword);
-  const [shown, setShown] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const pw = useVendorPassword(id, hasPassword);
+  const shown = pw.value !== null;
   const [resetting, setResetting] = useState(false);
   const [verified, setVerified] = useState(ownerPhoneVerified);
-
-  const copy = async () => {
-    if (!pw) return;
-    try {
-      await navigator.clipboard.writeText(pw);
-      setCopied(true);
-    } catch {
-      /* clipboard blocked — the value is visible to read/type */
-    }
-  };
 
   const chip =
     "grid size-7 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-surface hover:text-ink";
@@ -92,25 +81,23 @@ export function VendorCredentials({
 
         <div className="min-w-0">
           <p className="text-[12px] font-medium text-muted">Password</p>
-          {pw ? (
+          {pw.exists ? (
             <div className="mt-1.5 flex h-9 items-center gap-1 rounded-[var(--c-r)] bg-surface-2 pl-3 pr-1">
               <code className="text-data min-w-0 flex-1 truncate text-[13.5px] font-semibold text-ink">
-                {shown ? pw : "••••••••••••"}
+                {pw.value ?? "••••••••••••"}
               </code>
               <button
                 type="button"
-                onClick={() => {
-                  setShown((s) => !s);
-                  setCopied(false);
-                }}
+                onClick={pw.toggle}
+                disabled={pw.pending}
                 className={chip}
                 aria-label={shown ? "Hide password" : "Show password"}
               >
                 {shown ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
               </button>
               {shown ? (
-                <button type="button" onClick={copy} className={chip} aria-label="Copy password">
-                  {copied ? <Check className="size-3.5 text-green" /> : <Copy className="size-3.5" />}
+                <button type="button" onClick={() => void pw.copy()} className={chip} aria-label="Copy password">
+                  {pw.copied ? <Check className="size-3.5 text-green" /> : <Copy className="size-3.5" />}
                 </button>
               ) : null}
             </div>
@@ -119,6 +106,7 @@ export function VendorCredentials({
               {noPasswordNote(passwordResetAt)}
             </p>
           )}
+          {pw.error ? <p role="alert" className="mt-1 text-[12px] font-semibold text-deal">{pw.error}</p> : null}
           <button type="button" onClick={() => setResetting(true)} className="c-btn c-btn-outline mt-2">
             Reset password
           </button>
@@ -128,9 +116,7 @@ export function VendorCredentials({
             open={resetting}
             onClose={() => setResetting(false)}
             onDone={(next) => {
-              setPw(next);
-              setShown(true);
-              setCopied(false);
+              pw.show(next);
               router.refresh();
             }}
           />

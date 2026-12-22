@@ -20,9 +20,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   if (!isUuid(id) || !isUuid(docId)) return NextResponse.json({ error: "not_found" }, { status: 404 });
 
   try {
-    const link = await riderDocumentUrlForManager(ctx.scope, id.toLowerCase(), docId.toLowerCase());
+    const link = await riderDocumentUrlForManager(ctx.scope, id.toLowerCase(), docId.toLowerCase(), ctx.profile.id);
     if (!link) return NextResponse.json({ error: "not_found" }, { status: 404 });
-    return NextResponse.json(link);
+    return NextResponse.json(link, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "load_failed" }, { status: 500 });
   }

@@ -15,6 +15,7 @@ import {
   Megaphone,
   ReceiptText,
   Settings,
+  ShieldCheck,
   SlidersHorizontal,
   Store,
   TicketPercent,
@@ -233,6 +234,13 @@ export const ADMIN_NAV: AdminNavItem[] = [
     icon: MessageSquareText,
     group: "System",
     match: (p) => p.startsWith("/admin/settings/sms"),
+  },
+  {
+    href: "/admin/settings/privacy",
+    label: "Privacy",
+    icon: ShieldCheck,
+    group: "System",
+    match: (p) => p.startsWith("/admin/settings/privacy"),
   },
   {
     href: "/admin/audit",

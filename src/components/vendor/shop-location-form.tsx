@@ -51,6 +51,7 @@ export function ShopLocationForm({
   return (
     <div className="space-y-4">
       <MapPicker
+        permissionId="restaurant_location"
         initial={pinned}
         onPick={(loc) => {
           setPicked(loc);

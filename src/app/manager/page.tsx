@@ -187,10 +187,14 @@ export default async function ManagerHome() {
         </>
       )}
 
+      <Link href="/manager/privacy" className="press mt-8 flex min-h-11 items-center text-sm font-semibold text-muted hover:text-ink">
+        Privacy &amp; security
+      </Link>
+
       <form
         action="/auth/signout?next=/manager/login"
         method="post"
-        className="mt-8 @3xl:max-w-xs"
+        className="@3xl:max-w-xs"
       >
         <button
           type="submit"

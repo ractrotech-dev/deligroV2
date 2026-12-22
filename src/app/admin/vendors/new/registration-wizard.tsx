@@ -758,6 +758,7 @@ function LocationStep({ data, update }: Readonly<StepProps>) {
       />
       {isMapsConfigured ? (
         <MapPicker
+          permissionId="manager_location"
           initial={initial}
           moveTo={moveTo}
           reportInitial={false}

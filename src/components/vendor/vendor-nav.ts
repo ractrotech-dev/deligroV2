@@ -3,6 +3,7 @@ import {
   IndianRupee,
   LayoutDashboard,
   Settings,
+  ShieldCheck,
   Star,
   TicketPercent,
   User,
@@ -106,6 +107,15 @@ export const VENDOR_NAV: VendorNavItem[] = [
     group: "Account",
     tone: "blue",
     match: (p) => p.startsWith("/vendor/settings"),
+  },
+  {
+    // No feature switch: everyone keeps the right to see and close their account.
+    href: "/vendor/settings/privacy",
+    label: "Privacy & security",
+    icon: ShieldCheck,
+    group: "Account",
+    tone: "green",
+    match: (p) => p.startsWith("/vendor/settings/privacy"),
   },
 ];
 

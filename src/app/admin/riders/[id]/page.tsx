@@ -19,6 +19,8 @@ import {
 import { PreviewNotice } from "@/components/admin/admin-ui";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { captureError } from "@/lib/obs/emit";
+import { logOpsAction } from "@/lib/data-access/ops-audit";
+import { rateLimit } from "@/lib/rate-limit";
 import { isRiderSchemaPending } from "@/lib/data-access/rider-status";
 import { getRiderRatingsForAdmin } from "@/lib/data-access/rider-insights";
 import { getRiderForAdmin, getRiderMoney, type RiderMoney, type RiderPhase } from "@/lib/data-access/admin-riders";
@@ -130,6 +132,10 @@ export default async function AdminRiderPage({
   let payTo: { masked: string | null; changePending: boolean } | null = null;
   try {
     if (tab === "details") {
+      // The full bank account and every document are on this tab. One entry an hour per
+      // admin and rider: a refresh is not a second look.
+      const first = await rateLimit(`rider-profile-view:${admin.id}:${id}`, 1, 60 * 60_000);
+      if (first.ok) await logOpsAction({ action: "rider.profile_view", actorId: admin.id, entityType: "rider", entityId: id });
       profile = await getRiderProfileForAdmin(id);
     } else if (tab === "salary") {
       const view = await getPayoutAccountForAdmin(id);

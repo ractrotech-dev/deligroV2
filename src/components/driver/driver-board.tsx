@@ -40,6 +40,8 @@ import {
   SharingChip,
   StepTrack,
 } from "@/components/driver/driver-job-ui";
+import { currentPosition, followPosition } from "@/lib/privacy/device";
+import { askPermission, suggestPermission } from "@/lib/privacy/permission-service";
 import { RingSetup } from "@/components/notifications/ring-setup";
 import { Modal } from "@/components/ui/confirm-dialog";
 
@@ -73,22 +75,9 @@ type ReportingState =
   | "off" // nothing in flight, or the server said the delivery is over
   | "starting" // watching, no fix accepted yet
   | "reporting" // the server has our position
+  | "declined" // "Not now" to Deligro's explanation; a tap asks again
   | "denied" // the device refused, and will not be asked again
   | "unavailable"; // no geolocation here at all
-
-/**
- * The device's standing answer about geolocation, before we subscribe to
- * anything. Same helper — and same caveat, that plenty of mobile browsers just
- * don't answer — as src/stores/location-store.ts.
- */
-async function geolocationPermission(): Promise<PermissionState | null> {
-  try {
-    const status = await navigator.permissions?.query({ name: "geolocation" });
-    return status?.state ?? null;
-  } catch {
-    return null;
-  }
-}
 
 /**
  * Report this device's position while the rider is online or a delivery is in
@@ -125,6 +114,8 @@ function useLocationReporting(
   activeOrderId: string | null
 ): {
   state: ReportingState;
+  /** The rider tapped "Allow": explain and ask again. */
+  allow: () => void;
   /**
    * The most recent fix this watch saw, for anything on screen that needs to
    * know where the rider is. Nothing on the board reads it today (the in-app
@@ -150,6 +141,7 @@ function useLocationReporting(
     state: ReportingState;
   } | null>(null);
   const [position, setPosition] = useState<TrackPoint | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   let state: ReportingState = "off";
   if (watchKey) {
@@ -169,7 +161,7 @@ function useLocationReporting(
       ? LOCATION_HEARTBEAT_MS
       : LOCATION_IDLE_INTERVAL_MS;
 
-    let watchId: number | null = null;
+    let stopWatch: (() => void) | null = null;
     let lastSentAt = 0;
     let inFlight = false;
     let heartbeat: number | null = null;
@@ -177,10 +169,8 @@ function useLocationReporting(
     let done = false; // we have stopped watching on purpose
 
     const clearWatch = () => {
-      if (watchId !== null) {
-        navigator.geolocation.clearWatch(watchId);
-        watchId = null;
-      }
+      stopWatch?.();
+      stopWatch = null;
     };
 
     const settle = (next: ReportingState) => {
@@ -274,22 +264,15 @@ function useLocationReporting(
     };
 
     const start = async () => {
-      const permission = await geolocationPermission();
+      // Explained before the first position is read. After a "Not now" nothing asks again
+      // until the rider taps "Allow" on the availability card.
+      const answer = await (attempt > 0 ? askPermission : suggestPermission)("rider_location_foreground");
       if (cancelled) return;
+      if (answer === "unsupported") return finish("unavailable");
+      if (answer === "not_now") return finish("declined");
+      if (answer !== "granted") return finish("denied");
 
-      if (!("geolocation" in navigator) || !window.isSecureContext) {
-        finish("unavailable");
-        return;
-      }
-
-      if (permission === "denied") {
-        // Already refused in device settings. Subscribing would produce a watch
-        // that silently never fires; say so instead.
-        finish("denied");
-        return;
-      }
-
-      watchId = navigator.geolocation.watchPosition(
+      stopWatch = followPosition(
         (position) => {
           // Recorded on EVERY fix, not on every send: `send` is throttled to
           // one report per LOCATION_REPORT_INTERVAL_MS to spare the API, and
@@ -327,7 +310,7 @@ function useLocationReporting(
       heartbeat = window.setInterval(() => {
         if (cancelled || done) return;
         if (Date.now() - lastSentAt < heartbeatEveryMs) return;
-        navigator.geolocation.getCurrentPosition(
+        currentPosition(
           (position) => void send(position),
           () => {
             // Same weather as the watch's error path; try again next beat.
@@ -344,9 +327,9 @@ function useLocationReporting(
       clearWatch();
       if (heartbeat !== null) window.clearInterval(heartbeat);
     };
-  }, [watchKey, online, activeOrderId]);
+  }, [watchKey, online, activeOrderId, attempt]);
 
-  return { state, position };
+  return { state, position, allow: () => setAttempt((n) => n + 1) };
 }
 
 /**
@@ -542,7 +525,7 @@ export function DriverBoard({
   // Shared while the rider is online (so dispatch knows they are there) and for
   // as long as they are carrying someone's dinner (so the customer can see it).
   // Offline with nothing in flight: nothing is shared at all.
-  const { state: reporting, position } = useLocationReporting(
+  const { state: reporting, position, allow } = useLocationReporting(
     live && availability.isOnline,
     live && active ? active.job.id : null
   );
@@ -643,6 +626,7 @@ export function DriverBoard({
           availability={availability}
           startOnline={startOnline}
           location={reporting}
+          onAllowLocation={allow}
           delivering={active !== null}
         />
       ) : null}
@@ -712,8 +696,8 @@ export function DriverBoard({
       )}
 
       <p className="px-1 text-center text-xs text-muted">
-        Details are shared only for orders assigned to you, and redacted once
-        delivered — enforced server-side in production.
+        You see the customer&apos;s name, address and number once an order is yours, and
+        not after it is delivered.
       </p>
     </div>
   );
@@ -722,6 +706,7 @@ export function DriverBoard({
 const REPORTING_LABEL: Record<ReportingState, string> = {
   reporting: "Sharing your location",
   starting: "Finding your position…",
+  declined: "Location off, customer sees an estimate",
   denied: "Location off, customer sees an estimate",
   unavailable: "Can't share location",
   off: "Not sharing location",

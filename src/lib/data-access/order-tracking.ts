@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { DEFAULT_CENTER } from "@/lib/maps/config";
 import {
   computeRiderPosition,
+  riderPositionShared,
   type TrackPoint,
 } from "@/lib/tracking/rider-position";
 import { computeOrderEta, type OrderEta } from "@/lib/orders/eta";
@@ -117,6 +118,7 @@ interface RestaurantRef {
 
 interface TrackedOrderRow {
   id: string;
+  customer_id: string | null;
   status: string;
   created_at: string;
   /** 0026. Absent, not merely null, on a database that predates the migration. */
@@ -176,7 +178,7 @@ const PREP_MINUTES_COLUMN = "restaurants.prep_minutes";
 
 function orderColumns(withLifecycle: boolean, withPrep: boolean): string {
   return [
-    "id, status, created_at, address, restaurant_id",
+    "id, customer_id, status, created_at, address, restaurant_id",
     withLifecycle ? ", accepted_at, ready_at" : "",
     // busy_until/busy_extra_minutes are the same 0036 migration and the same
     // grant statement as prep_minutes, so they ride the same probe flag.
@@ -442,6 +444,12 @@ export async function getOrderTrackingSnapshot(
     ? await readVendorDelayReported(admin, orderId)
     : false;
 
+  const shareRider = riderPositionShared({
+    viewerIsCustomer: order.customer_id === user.id,
+    orderStatus: order.status,
+    deliveryStatus: delivery?.status ?? null,
+  });
+
   let rider: Rider | null = null;
   if (delivery?.driver_id) {
     const { data: driver } = await admin
@@ -464,9 +472,7 @@ export async function getOrderTrackingSnapshot(
         // once it is delivered or cancelled the customer has no reason to ring
         // them, and the number would otherwise stay on every past order.
         phone:
-          order.status === "delivered" || order.status === "cancelled"
-            ? ""
-            : driver.phone?.trim() || "",
+          shareRider ? driver.phone?.trim() || "" : "",
       };
     }
   }
@@ -509,7 +515,7 @@ export async function getOrderTrackingSnapshot(
   });
 
   const storedRider =
-    delivery?.driver_lat != null && delivery?.driver_lng != null
+    shareRider && delivery?.driver_lat != null && delivery?.driver_lng != null
       ? {
           lat: delivery.driver_lat,
           lng: delivery.driver_lng,
@@ -517,7 +523,7 @@ export async function getOrderTrackingSnapshot(
         }
       : null;
 
-  const riderPosition = computeRiderPosition({
+  const riderPosition = !shareRider ? null : computeRiderPosition({
     orderStatus: order.status,
     deliveryStatus: delivery?.status ?? null,
     assignedAt: delivery?.assigned_at ?? null,

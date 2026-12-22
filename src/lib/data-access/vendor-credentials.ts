@@ -88,23 +88,21 @@ export async function getVendorCredential(
 }
 
 /**
- * Stored passwords for a page of shops, keyed by restaurant id.
- *
- * One query for the whole page rather than one per row — the list screen shows
- * up to 100 vendors, and a per-row read would be 100 round trips to render one
- * column.
+ * Which of these shops have a stored password. Never the passwords: a list only needs to
+ * know whether there is one to show, and one is read at a time, on request and recorded
+ * (revealVendorPasswordAction).
  */
-export async function listVendorCredentials(
+export async function shopsWithCredentials(
   restaurantIds: string[]
-): Promise<Map<string, string>> {
-  const out = new Map<string, string>();
+): Promise<Set<string>> {
+  const out = new Set<string>();
   if (restaurantIds.length === 0) return out;
   if (columnKnownMissing(CREDENTIALS_TABLE)) return out;
 
   const admin = createAdminClient();
   const { data, error } = await admin
     .from("vendor_login_credentials")
-    .select("restaurant_id, password")
+    .select("restaurant_id")
     .in("restaurant_id", restaurantIds);
 
   if (error) {
@@ -116,12 +114,7 @@ export async function listVendorCredentials(
   }
   rememberColumn(CREDENTIALS_TABLE, true);
 
-  for (const row of (data ?? []) as {
-    restaurant_id: string;
-    password: string;
-  }[]) {
-    out.set(row.restaurant_id, row.password);
-  }
+  for (const row of (data ?? []) as { restaurant_id: string }[]) out.add(row.restaurant_id);
   return out;
 }
 

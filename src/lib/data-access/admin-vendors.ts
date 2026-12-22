@@ -32,8 +32,7 @@ import { toE164 } from "@/lib/auth/phone";
 import { checkOtp } from "@/lib/data-access/otp";
 import { getVendorPositions } from "@/lib/data-access/vendor-positions";
 import {
-  getVendorCredential,
-  listVendorCredentials,
+  shopsWithCredentials,
   storeVendorCredential,
 } from "@/lib/data-access/vendor-credentials";
 
@@ -114,12 +113,8 @@ export interface VendorListItem {
   ratingCount: number;
   /** Manual featured slot 1–10, or null when unranked (migration 0021). */
   sortPosition: number | null;
-  /**
-   * The hand-off login password an admin can read back to the owner, or null
-   * when none has been issued (or 0039 isn't applied). Populated only by the
-   * admin-gated list/detail reads — see @/lib/data-access/vendor-credentials.
-   */
-  loginPassword: string | null;
+  /** A stored login password exists. Reading it is a separate, recorded step (revealVendorPasswordAction). */
+  hasPassword: boolean;
 }
 
 /**
@@ -403,7 +398,7 @@ function mapListItem(row: VendorRow, platformDefault = 0): VendorListItem {
     // Filled in by the caller from the resilient positions read (0021).
     sortPosition: null,
     // Filled in by the caller from the service-role credentials read (0039).
-    loginPassword: null,
+    hasPassword: false,
   };
 }
 
@@ -547,12 +542,9 @@ export async function listVendors(
   const { byId } = await getVendorPositions();
   for (const item of items) item.sortPosition = byId.get(item.id) ?? null;
 
-  // Attach the hand-off passwords (0039) in one query for the whole page, so
-  // the admin list can show the credential column without N round trips.
-  const credentials = await listVendorCredentials(items.map((i) => i.id));
-  for (const item of items) {
-    item.loginPassword = credentials.get(item.id) ?? null;
-  }
+  // Which shops have a stored password (0039), in one query for the whole page.
+  const credentials = await shopsWithCredentials(items.map((i) => i.id));
+  for (const item of items) item.hasPassword = credentials.has(item.id);
 
   return { items, total: count ?? 0, page, pageSize };
 }
@@ -668,7 +660,7 @@ export async function getVendorDetail(id: string): Promise<VendorDetail | null> 
   );
   const { byId } = await getVendorPositions();
   detail.sortPosition = byId.get(id) ?? null;
-  detail.loginPassword = (await getVendorCredential(id))?.password ?? null;
+  detail.hasPassword = (await shopsWithCredentials([id])).has(id);
   return detail;
 }
 

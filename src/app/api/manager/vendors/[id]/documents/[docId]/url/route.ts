@@ -20,7 +20,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   if (!isUuid(id) || !isUuid(docId)) return NextResponse.json({ error: "not_found" }, { status: 404 });
 
   try {
-    const signed = await vendorDocumentUrl(ctx.scope, id.toLowerCase(), docId.toLowerCase());
+    const signed = await vendorDocumentUrl(ctx.scope, id.toLowerCase(), docId.toLowerCase(), ctx.profile.id);
     if (!signed) return NextResponse.json({ error: "not_found" }, { status: 404 });
     return NextResponse.json(signed, { headers: { "Cache-Control": "no-store" } });
   } catch {

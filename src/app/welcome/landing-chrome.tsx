@@ -31,7 +31,7 @@ type FooterSettings = Pick<
   | "privacyPolicyUrl"
 >;
 
-export function LandingNav({ current }: Readonly<{ current: "welcome" | "help" }>) {
+export function LandingNav({ current }: Readonly<{ current: "welcome" | "help" | "privacy" }>) {
   return (
     <header className="landing-nav">
       <nav className="landing-nav__pill" aria-label="Main">
@@ -91,6 +91,12 @@ export function LandingFooter({
             <li>
               <Link href="/portals">Partner sign-in</Link>
             </li>
+            <li>
+              <Link href="/privacy">Your information</Link>
+            </li>
+            <li>
+              <Link href="/delete-account">Close your account</Link>
+            </li>
             {terms ? (
               <li>
                 <a href={terms}>Terms</a>
@@ -98,7 +104,7 @@ export function LandingFooter({
             ) : null}
             {privacy ? (
               <li>
-                <a href={privacy}>Privacy</a>
+                <a href={privacy}>Privacy policy</a>
               </li>
             ) : null}
           </ul>

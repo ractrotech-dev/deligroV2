@@ -13,8 +13,8 @@ const read = (p: string) => readFileSync(p, "utf8").replace(/\r\n/g, "\n");
 
 const optIn = read("src/components/notifications/push-opt-in.tsx");
 ok(/if \(ask && \(permission !== "default" \|\| dismissed\)\) return null;/.test(optIn), "asks only a browser never asked, and never after Not now");
-ok(/localStorage\.setItem\(ASK_DISMISSED, "1"\)/.test(optIn), "Not now is remembered");
-ok(!/useEffect\([^)]*requestPermission/.test(optIn) && /onClick=\{\(\) => void enable\(\)\}/.test(optIn), "the browser prompt follows a tap, never a page load");
+ok(/declinePermission\("customer_notifications"\)/.test(optIn) && /permissionDeclined\("customer_notifications"\)/.test(optIn), "Not now is remembered");
+ok(!/useEffect\([^)]*askPermission/.test(optIn) && /onClick=\{\(\) => void enable\(\)\}/.test(optIn), "the browser prompt follows a tap, never a page load");
 
 const view = read("src/components/orders/tracking-view.tsx");
 ok(/isUuid && !delivered && !cancelled \? \(\s*<PushOptIn ask \/>/.test(view), "shown on the order screen while the order is on its way");

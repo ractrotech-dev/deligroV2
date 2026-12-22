@@ -6,6 +6,7 @@ import { readAllRows, readInChunks } from "@/lib/data-access/read-all";
 import { isMissingColumn, isMissingTable } from "@/lib/data-access/schema-probe";
 import { removedStaffIds } from "@/lib/data-access/staff-removed";
 import { loadOrderRowsByIds } from "@/lib/data-access/manager-ops-orders";
+import { logOpsAction } from "@/lib/data-access/ops-audit";
 import { getRiderHistory, getRiderPerformance } from "@/lib/data-access/rider-insights";
 import { toOrderListItem } from "@/lib/ops/order-row";
 import { orderShortCode } from "@/lib/ops/order-contract";
@@ -761,7 +762,8 @@ export async function getRiderLedger(scope: ManagerScope, id: string, q: LedgerQ
 export async function riderDocumentUrlForManager(
   scope: ManagerScope,
   riderId: string,
-  docId: string
+  docId: string,
+  actorId: string
 ): Promise<{ url: string; expiresAt: string } | null> {
   if (!(await riderVisible(scope, riderId))) return null;
   const supabase = createAdminClient();
@@ -773,6 +775,8 @@ export async function riderDocumentUrlForManager(
     .maybeSingle<{ file_path: string }>();
   if (error) throw error;
   if (!data) return null;
+  // Recorded before the link exists: no record, no link.
+  await logOpsAction({ action: "rider.document_view", actorId, entityType: "rider", entityId: riderId, after: { documentId: docId } });
   const { data: signed } = await supabase.storage.from(DOCS_BUCKET).createSignedUrl(data.file_path, 60);
   if (!signed?.signedUrl) return null;
   return { url: signed.signedUrl, expiresAt: new Date(Date.now() + 60_000).toISOString() };

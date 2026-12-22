@@ -30,7 +30,7 @@ import {
 import type { VendorOverviewSummary } from "@/lib/data-access/vendor-overview";
 import { formatINR } from "@/lib/utils/format";
 import { cn } from "@/lib/utils/cn";
-import { Phone, Users } from "lucide-react";
+import { Users } from "lucide-react";
 
 /** Theme tokens as CSS vars — stable refs, no getSnapshot churn. */
 const C = {
@@ -743,17 +743,6 @@ export function VendorOverviewBoard({
                       </span>
                     ) : null}
                   </div>
-                  {c.phone ? (
-                    <a
-                      href={`tel:${c.phone.replace(/\s/g, "")}`}
-                      className="mt-0.5 inline-flex items-center gap-1 text-xs text-accent"
-                    >
-                      <Phone className="size-3" />
-                      {c.phone}
-                    </a>
-                  ) : (
-                    <p className="mt-0.5 text-xs text-muted">No phone on file</p>
-                  )}
                 </div>
                 <div className="shrink-0 text-right">
                   <p className="text-data text-sm font-bold">{c.orders}×</p>

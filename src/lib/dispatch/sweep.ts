@@ -32,6 +32,7 @@ import {
 } from "@/lib/data-access/rider-alerts";
 import { pushStartedAnnouncements } from "@/lib/data-access/announcements";
 import { purgeExpiredProofPhotos } from "@/lib/data-access/proof-retention";
+import { runPrivacyRetention } from "@/lib/data-access/privacy-retention";
 import { captureError } from "@/lib/obs/emit";
 import { maybeRefreshZoneWeather } from "@/lib/data-access/zone-weather";
 
@@ -111,6 +112,8 @@ export interface SweepResult {
   announcementPushes: number;
   /** Proof-of-delivery photos deleted under the 90-day rule (ruling P8-R4). */
   proofPhotosRemoved: number;
+  /** Customer accounts erased after their waiting time (0208). */
+  accountsErased: number;
 }
 
 function one<T>(v: T | T[] | null | undefined): T | null {
@@ -473,6 +476,12 @@ async function purgeProofPhotos(now: number): Promise<number> {
   return (await purgeExpiredProofPhotos(new Date(now))).removed;
 }
 
+/** Account erasure and data past its time (0208). Slow housekeeping too: once an hour. */
+async function runPrivacyJobs(now: number): Promise<number> {
+  if (!(await rateLimit("privacy-retention-scan", 1, PROOF_RETENTION_EVERY_MS)).ok) return 0;
+  return (await runPrivacyRetention(new Date(now))).erased;
+}
+
 /** One full pass. Never throws: each part fails on its own. */
 export async function sweepDispatch(now = Date.now()): Promise<SweepResult> {
   const supabase = createAdminClient();
@@ -492,6 +501,7 @@ export async function sweepDispatch(now = Date.now()): Promise<SweepResult> {
     highDemandPushes,
     announcementPushes,
     proofPhotosRemoved,
+    accountsErased,
   ] = await Promise.all([
     safe(redispatchOrders(now, windowSeconds)),
     safe(offlineExpiredRiders(new Date(now))),
@@ -511,6 +521,7 @@ export async function sweepDispatch(now = Date.now()): Promise<SweepResult> {
     safe(alertHighDemand(now, alertSettings)),
     safe(pushStartedAnnouncements(now)),
     safe(purgeProofPhotos(now)),
+    safe(runPrivacyJobs(now)),
   ]);
   // 0160: campaign statuses follow their windows, and shops hear when theirs
   // starts or ends. Customer surfaces read the window and never wait on this.
@@ -528,6 +539,7 @@ export async function sweepDispatch(now = Date.now()): Promise<SweepResult> {
     highDemandPushes,
     announcementPushes,
     proofPhotosRemoved,
+    accountsErased,
   };
 }
 

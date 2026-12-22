@@ -7,7 +7,8 @@ import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth";
 import { rateLimit } from "@/lib/rate-limit";
 import { VendorEditRefused, VendorNotPinnedError, parsePin } from "@/lib/vendors/readiness";
-import { auditedChange } from "@/lib/data-access/ops-audit";
+import { auditedChange, logOpsAction } from "@/lib/data-access/ops-audit";
+import { getVendorCredential } from "@/lib/data-access/vendor-credentials";
 import { isUuid } from "@/lib/auth/manager-scope";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import {
@@ -490,6 +491,26 @@ export async function resetVendorPasswordAction(
       ok: false,
       error: "Couldn't reset the password. Check the vendor has a login account.",
     };
+  }
+}
+
+/**
+ * Read one shop's stored password back to the desk. One at a time, on a click, and written
+ * to the audit log first: if that fails, nothing is shown.
+ */
+export async function revealVendorPasswordAction(id: string): Promise<ResetPasswordActionResult> {
+  const admin = await requireRole("admin");
+  if (!isSupabaseConfigured) return { ok: false, error: DEMO };
+  if (!isUuid(id)) return { ok: false, error: "Couldn't find that shop." };
+  const limit = await rateLimit(`vendor-password-view:${admin.id}`, 30, 60_000);
+  if (!limit.ok) return { ok: false, error: "Too many at once. Wait a moment." };
+  try {
+    const stored = await getVendorCredential(id);
+    if (!stored) return { ok: false, error: "No password is stored for this shop. Reset it to issue one." };
+    await logOpsAction({ action: "vendor.login_view", actorId: admin.id, entityType: "vendor", entityId: id });
+    return { ok: true, tempPassword: stored.password };
+  } catch {
+    return { ok: false, error: "Couldn't show the password. Try again." };
   }
 }
 

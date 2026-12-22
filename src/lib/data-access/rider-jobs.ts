@@ -42,6 +42,7 @@ import {
   roadKmFallback,
   type RejectReason,
 } from "@/lib/rider/offer-window";
+import { offerArea, roughPoint } from "@/lib/privacy/offer-area";
 import { podPhotoRequired } from "@/lib/rider/delivery-machine";
 import { walletChangeState } from "@/lib/data-access/wallet";
 import { riderDeliveryStatus, type RiderDeliveryStatus } from "@/lib/rider/figures";
@@ -331,6 +332,17 @@ function etaToDoor(
   return Math.round(Math.max(toShop, kitchenLeft) + eta.rideMinutes);
 }
 
+/** The drop as an offer shows it: the locality, never the door. */
+function offerDropStop(order: OrderRow): RiderStop {
+  const area = offerArea(order.address);
+  return {
+    name: area ?? "Delivery address",
+    line: area,
+    point: roughPoint(pointOf(order.address?.lat, order.address?.lng)),
+    phone: null,
+  };
+}
+
 function toOffer(
   order: OrderRow,
   ctx: {
@@ -343,15 +355,16 @@ function toOffer(
   }
 ): RiderOffer {
   const shop = shopStop(order);
-  const drop = dropStop(order);
-  const shopToDropKm = km1(shop.point, drop.point);
+  // Measured to the real door, so the distance is right; only the distance is sent.
+  const shopToDropKm = km1(shop.point, dropStop(order).point);
   const riderToShopKm = km1(ctx.presence?.position ?? null, shop.point);
   return {
     orderId: order.id,
     code: `#${shortOrderId(order.id)}`,
     shop,
-    drop,
-    instructions: text(order.delivery_instructions),
+    drop: offerDropStop(order),
+    // They can hold a phone number or a gate code: sent once the job is taken.
+    instructions: null,
     itemCount: (order.order_items ?? []).reduce((n, i) => n + i.qty, 0),
     shopToDropKm,
     riderToShopKm,

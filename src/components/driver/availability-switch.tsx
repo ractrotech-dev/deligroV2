@@ -44,7 +44,7 @@ const BREAK_CHOICES: readonly { minutes: number | null; label: string }[] = [
   { minutes: null, label: "Until I resume" },
 ];
 
-type LocationState = "off" | "starting" | "reporting" | "denied" | "unavailable";
+type LocationState = "off" | "starting" | "reporting" | "declined" | "denied" | "unavailable";
 
 const PHASE_LOOK = {
   offline: { title: "Offline", dot: "bg-muted" },
@@ -67,7 +67,7 @@ function subtitle(
     case "break":
       return breakLabel(availability.breakUntil) ?? "You won't get job offers";
     case "stale":
-      if (location === "denied") return "Allow location to get job offers";
+      if (location === "denied" || location === "declined") return "Allow location to get job offers";
       if (location === "unavailable") return "This browser can't share your location";
       return "Waiting for your location…";
     default:
@@ -92,6 +92,7 @@ export function AvailabilitySwitch({
   availability,
   startOnline,
   location,
+  onAllowLocation,
   delivering,
 }: Readonly<{
   availability: RiderAvailability;
@@ -99,6 +100,8 @@ export function AvailabilitySwitch({
   startOnline: boolean;
   /** What the board's location watch is doing, to explain a rider with no position. */
   location: LocationState;
+  /** Explain and ask for the location again. */
+  onAllowLocation: () => void;
   /** A delivery is in flight (the server will refuse a break or go-offline). */
   delivering: boolean;
 }>) {
@@ -196,6 +199,12 @@ export function AvailabilitySwitch({
           </span>
         </button>
       </div>
+
+      {online && (location === "declined" || location === "denied") ? (
+        <Button variant="outline" size="sm" className="mt-1.5 min-h-11 w-full" onClick={onAllowLocation}>
+          Share my location while I&apos;m online
+        </Button>
+      ) : null}
 
       {message ? (
         <p

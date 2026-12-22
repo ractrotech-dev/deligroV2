@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireRole } from "@/lib/auth";
+import { logOpsAction } from "@/lib/data-access/ops-audit";
 import { rateLimit, tooManyRequests } from "@/lib/rate-limit";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { adminDocumentUrl } from "@/lib/data-access/admin-rider-profile";
@@ -27,6 +28,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   if (!limit.ok) return tooManyRequests(limit);
   const { id, docId } = await params;
   const url = isSupabaseConfigured ? await adminDocumentUrl(id, docId) : null;
+  // Recorded before it opens: a failed record stops the redirect.
+  if (url) await logOpsAction({ action: "rider.document_view", actorId: admin.id, entityType: "rider", entityId: id, after: { documentId: docId } });
   if (!url) return new NextResponse("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
   return NextResponse.redirect(url, {
     status: 303,

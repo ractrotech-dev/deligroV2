@@ -54,6 +54,10 @@ const PUBLIC_PATHS = [
   "/portals",
   "/welcome",
   "/help",
+  // What Deligro does with information, and how to close an account: readable by
+  // anyone, signed in or not (Google Play links to both).
+  "/privacy",
+  "/delete-account",
   ...PORTAL_LOGIN_PATHS,
 ];
 

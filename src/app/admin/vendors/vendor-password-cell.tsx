@@ -4,13 +4,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Check, Copy, Eye, EyeOff } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
+import { useVendorPassword } from "./use-vendor-password";
 import { VendorPasswordDialog } from "./vendor-password-dialog";
-
-/** The cell's text: nothing issued, the password once revealed, else a mask. */
-function passwordText(value: string | null, shown: boolean): string {
-  if (!value) return "Not issued";
-  return shown ? value : "••••••••••";
-}
 
 /**
  * The login password column on the admin vendor table.
@@ -27,32 +22,17 @@ function passwordText(value: string | null, shown: boolean): string {
 export function VendorPasswordCell({
   id,
   name,
-  password,
+  hasPassword,
 }: Readonly<{
   id: string;
   name: string;
-  /** The stored password, or null when none has been issued yet. */
-  password: string | null;
+  /** One has been issued. The value itself is fetched on "Show". */
+  hasPassword: boolean;
 }>) {
   const router = useRouter();
-  const [shown, setShown] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [editing, setEditing] = useState(false);
-  // The action's own return value, so a freshly generated password appears
-  // without waiting for the router refresh to land.
-  const [issued, setIssued] = useState<string | null>(null);
-
-  const value = issued ?? password;
-
-  const copy = async () => {
-    if (!value) return;
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied(true);
-    } catch {
-      // Clipboard blocked — the value can still be revealed and typed.
-    }
-  };
+  const pw = useVendorPassword(id, hasPassword);
+  const shown = pw.value !== null;
 
   const chip =
     "grid size-7 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-ink disabled:opacity-40";
@@ -62,24 +42,15 @@ export function VendorPasswordCell({
       <code
         className={cn(
           "text-data min-w-0 flex-1 truncate text-[12.5px] font-semibold",
-          value ? "text-ink" : "text-muted"
+          pw.exists ? "text-ink" : "text-muted"
         )}
-        title={shown && value ? value : undefined}
+        title={pw.error ?? pw.value ?? undefined}
       >
-        {passwordText(value, shown)}
+        {pw.value ?? (pw.error ? "Couldn't show" : pw.exists ? "••••••••••" : "Not issued")}
       </code>
 
-      {value ? (
-        <RevealAndCopy
-          shown={shown}
-          copied={copied}
-          chip={chip}
-          onToggle={() => {
-            setShown((s) => !s);
-            setCopied(false);
-          }}
-          onCopy={copy}
-        />
+      {pw.exists ? (
+        <RevealAndCopy shown={shown} copied={pw.copied} chip={chip} pending={pw.pending} onToggle={pw.toggle} onCopy={() => void pw.copy()} />
       ) : null}
 
       <button
@@ -96,9 +67,7 @@ export function VendorPasswordCell({
         open={editing}
         onClose={() => setEditing(false)}
         onDone={(next) => {
-          setIssued(next);
-          setShown(true);
-          setCopied(false);
+          pw.show(next);
           router.refresh();
         }}
       />
@@ -111,12 +80,14 @@ function RevealAndCopy({
   shown,
   copied,
   chip,
+  pending,
   onToggle,
   onCopy,
 }: Readonly<{
   shown: boolean;
   copied: boolean;
   chip: string;
+  pending: boolean;
   onToggle: () => void;
   onCopy: () => void;
 }>) {
@@ -125,6 +96,7 @@ function RevealAndCopy({
       <button
         type="button"
         onClick={onToggle}
+        disabled={pending}
         className={chip}
         title={shown ? "Hide password" : "Show password"}
         aria-label={shown ? "Hide password" : "Show password"}

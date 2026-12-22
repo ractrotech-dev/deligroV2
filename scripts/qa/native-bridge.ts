@@ -37,7 +37,7 @@ const recorder = {
 
 async function main() {
   await nativeSessionSync(recorder, "u1");
-  check("signed in: login then a quiet permission request", calls.join(",") === "login:u1,perm:false");
+  check("signed in: login only, no permission is asked for by signing in", calls.join(",") === "login:u1");
   calls.length = 0;
   await nativeSessionSync(recorder, null);
   check("signed out: logout only (shared phone stops getting pushes)", calls.join(",") === "logout");

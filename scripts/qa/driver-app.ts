@@ -66,7 +66,13 @@ function driverRoutes(): string[] {
   return out.sort((a, b) => a.localeCompare(b));
 }
 
-const routes = driverRoutes();
+// Privacy opens from the Profile screen, not from a tab of its own.
+const PRIVACY = "/driver/profile/privacy";
+const routes = driverRoutes().filter((r) => r !== PRIVACY);
+check(
+  "the privacy screen opens from Profile",
+  driverRoutes().includes(PRIVACY) && readFileSync("src/app/driver/profile/page.tsx", "utf8").includes(PRIVACY)
+);
 
 // ---------------------------------------------------------------------------
 // 1. Routes and tabs agree in both directions.
@@ -256,7 +262,7 @@ check(
 
 // Two watches on one screen is two sets of GPS wake-ups for one answer, on a
 // phone that is already on all shift.
-const watches = (board.match(/watchPosition\(/g) ?? []).length;
+const watches = (board.match(/followPosition\(/g) ?? []).length;
 check(
   "the board opens exactly one geolocation watch",
   watches === 1,

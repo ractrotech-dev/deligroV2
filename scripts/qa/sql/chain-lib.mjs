@@ -44,6 +44,8 @@ export const PREAMBLE = `
     created_at timestamptz default now(), updated_at timestamptz default now(), last_sign_in_at timestamptz);
   create table auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users on delete cascade,
     created_at timestamptz default now(), updated_at timestamptz default now(), user_agent text, ip text, not_after timestamptz);
+  create table auth.identities (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users on delete cascade,
+    provider text, provider_id text, identity_data jsonb, created_at timestamptz default now());
   create table auth.mfa_factors (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users on delete cascade,
     friendly_name text, factor_type text, status text, created_at timestamptz default now());
 

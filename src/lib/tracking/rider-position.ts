@@ -51,6 +51,24 @@ export interface RiderPositionInput {
 }
 
 /**
+ * May this person see where the rider is?
+ *
+ * Only the customer whose order it is, and only while a rider is carrying it.
+ * Everything that sends a rider's position to a browser asks here first: the
+ * position used to go out for any order status, to anyone who could read the
+ * order, which included the shop.
+ */
+export function riderPositionShared(input: {
+  viewerIsCustomer: boolean;
+  orderStatus: string;
+  deliveryStatus: string | null;
+}): boolean {
+  if (!input.viewerIsCustomer) return false;
+  if (input.orderStatus === "delivered" || input.orderStatus === "cancelled") return false;
+  return input.deliveryStatus === "assigned" || input.deliveryStatus === "picked_up";
+}
+
+/**
  * Returns where the rider pin should sit right now.
  *
  * Uses stored GPS when fresh. Past that window it falls back to a point along

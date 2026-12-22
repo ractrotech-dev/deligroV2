@@ -39,7 +39,6 @@ g.localStorage = {
 g.window = globalThis;
 
 const CACHE_KEY = "deligro-loc-cache";
-const PREF_KEY = "deligro-loc-pref";
 const PRIVATE_LINE = "12 Private Lane, Near The Old Well";
 const PRIVATE_COORDS = { lat: 21.7301, lng: 81.5502 };
 
@@ -63,11 +62,10 @@ async function main() {
   check("the cache holds the full address line", cached.includes(PRIVATE_LINE), true);
   check("the cache holds the coordinates", cached.includes(String(PRIVATE_COORDS.lat)), true);
   check("the header store shows it", useLocation.getState().label, "Home");
-  check("the explainer flag is set", mem.get(PREF_KEY), "asked");
 
   console.log("\n═══ control: a restart restores it (so the clear below means something) ═══");
   useLocation.setState({ status: "idle", label: PINNED_LOCATION.label, sublabel: PINNED_LOCATION.sublabel, coords: PINNED_LOCATION.coords });
-  await useLocation.getState().maybePrompt();
+  await useLocation.getState().restore();
   check("without a clear, a restart brings the address back", useLocation.getState().label, "Home");
   check("and its full line", useLocation.getState().sublabel, PRIVATE_LINE);
 
@@ -78,11 +76,10 @@ async function main() {
   check("no stored value mentions the coordinates", [...mem.values()].some((v) => v.includes(String(PRIVATE_COORDS.lat))), false);
   check("the open page is back on the city default", atCityDefault(), true);
   check("with no stale or error state left", `${useLocation.getState().status}/${useLocation.getState().error}`, "idle/null");
-  check("the non-personal explainer flag is kept", mem.get(PREF_KEY), "asked");
 
   console.log("\n═══ app restart after sign-out ═══");
   useLocation.setState({ status: "idle", label: PINNED_LOCATION.label, sublabel: PINNED_LOCATION.sublabel, coords: PINNED_LOCATION.coords });
-  await useLocation.getState().maybePrompt();
+  await useLocation.getState().restore();
   check("a restart does not bring the old address back", useLocation.getState().label === "Home", false);
   check("the header is on the city default", atCityDefault(), true);
 
@@ -102,9 +99,6 @@ async function main() {
   const pushAt = otp.indexOf("router.push(next);");
   check("a successful sign-in clears it", clearAt > 0, true);
   check("and does so before navigating on", clearAt > 0 && clearAt < pushAt, true);
-  const store = read("src/stores/location-store.ts");
-  const fn = store.slice(store.indexOf("export function clearLocationCache"));
-  check("the explainer flag is not removed by the clear", fn.includes("PREF_KEY"), false);
 
   console.log(`\n${passed} passed, ${failed} failed`);
   if (failed > 0) process.exit(1);

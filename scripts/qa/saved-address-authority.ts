@@ -46,6 +46,8 @@ const FIX = { lat: 21.7612, lng: 81.5987 }; // somewhere other than the saved pi
 Object.defineProperty(globalThis, "navigator", {
   configurable: true,
   value: {
+    // Already allowed: what is asked before that is tested in permission-gate.ts.
+    permissions: { query: async () => ({ state: "granted" }) },
     geolocation: {
       getCurrentPosition: (ok: (p: unknown) => void) =>
         ok({ coords: { latitude: FIX.lat, longitude: FIX.lng, accuracy: 10 } }),
@@ -106,7 +108,7 @@ async function main() {
   reset();
   mem.set(CACHE_KEY, JSON.stringify({ label: "Old GPS area", sublabel: "Elsewhere", coords: FIX, at: Date.now() }));
   st().adoptSaved(SAVED);
-  await st().maybePrompt();
+  await st().restore();
   check("a cached device place does not replace it", st().label, "Home");
 
   console.log("\n═══ no saved address any more ═══");

@@ -156,8 +156,8 @@ export function DocumentsManager({
       width: "w-[240px]",
       cell: (r) => (
         <span className="inline-flex items-center justify-end gap-1.5 whitespace-nowrap">
-          {r.doc?.url ? (
-            <a href={r.doc.url} target="_blank" rel="noopener noreferrer" className="c-btn-quiet">
+          {r.doc ? (
+            <a href={`/admin/vendors/${restaurantId}/documents/${r.doc.id}`} target="_blank" rel="noopener noreferrer" className="c-btn-quiet">
               Open
             </a>
           ) : null}
