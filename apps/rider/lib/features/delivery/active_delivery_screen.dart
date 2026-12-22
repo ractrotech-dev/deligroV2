@@ -147,6 +147,22 @@ class _ActiveDeliveryScreenState extends ConsumerState<ActiveDeliveryScreen> {
     super.dispose();
   }
 
+  /// The server marks the rider as arrived within 100 m of the shop: say so, as
+  /// they tapped nothing.
+  @override
+  void didUpdateWidget(covariant ActiveDeliveryScreen old) {
+    super.didUpdateWidget(old);
+    final before = old.active, after = widget.active;
+    if (before == null || after == null || before.orderId != after.orderId) return;
+    if (before.status == RiderDeliveryStatus.accepted &&
+        after.status == RiderDeliveryStatus.arrivedPickup &&
+        !_busy &&
+        _applied[after.orderId] == null &&
+        !_waiting.values.any((q) => q.orderId == after.orderId)) {
+      _notice = (text: "You've arrived at the shop. The shop has been told.", tone: _Tone.good);
+    }
+  }
+
   DateTime _now() => ref.read(clockProvider)();
 
   BoardNotifier get _board => ref.read(boardProvider.notifier);
@@ -605,7 +621,7 @@ class _ActiveDeliveryScreenState extends ConsumerState<ActiveDeliveryScreen> {
               children: [
               if (showNearBanner) ...[
                 _NearBanner(
-                  text: toShop ? "You're at the shop? Tap I've arrived at the shop." : "You're here? Tap I've arrived.",
+                  text: toShop ? "You're almost at the shop. You'll be marked as arrived by itself, or tap the button." : "You're here? Tap I've arrived.",
                   onClose: () => setState(() => _nearSeen.add(nearKey)),
                 ),
                 const SizedBox(height: 10),
@@ -715,59 +731,72 @@ class _ActiveDeliveryScreenState extends ConsumerState<ActiveDeliveryScreen> {
 
 
   List<Widget> _actions(AppColors c, RiderActive a, RiderDeliveryStatus status, FinishedDelivery? done, bool near) {
-    Widget link(String key, String text, VoidCallback onTap, {IconData? icon}) => TextButton.icon(
-          key: Key(key),
-          onPressed: _busy ? null : onTap,
-          style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-          icon: Icon(icon ?? Icons.report_gmailerrorred_rounded, size: 20),
-          label: Text(text),
+    // The step, with what can go wrong with it beside it.
+    Widget step(_Primary primary, String title, List<String> issues) => _StepRow(
+          primary: primary,
+          side: _SideAction(
+            key: const Key('report-problem'),
+            label: 'Problem',
+            tooltip: title,
+            icon: Icons.report_gmailerrorred_rounded,
+            onPressed: _busy ? null : () => _issues(a, title, issues),
+          ),
         );
-    Widget links(List<Widget> items) => Wrap(alignment: WrapAlignment.center, spacing: 4, children: items);
 
     switch (status) {
       case RiderDeliveryStatus.accepted:
         return [
-          _Primary(
-            label: "I've arrived at the shop",
-            icon: Icons.storefront_rounded,
-            busy: _busy,
-            pulse: near,
-            onPressed: () => _simpleStep(a, 'arrive_pickup'),
+          step(
+            _Primary(
+              label: "I've arrived at the shop",
+              icon: Icons.storefront_rounded,
+              busy: _busy,
+              pulse: near,
+              onPressed: () => _simpleStep(a, 'arrive_pickup'),
+            ),
+            'Problem at the shop?',
+            shopIssues,
           ),
-          links([link('report-problem', 'Problem at the shop?', () => _issues(a, 'Problem at the shop?', shopIssues))]),
         ];
       case RiderDeliveryStatus.arrivedPickup:
         return [
-          _Primary(
-            label: 'Picked up',
-            icon: Icons.shopping_bag_rounded,
-            busy: _busy,
-            onPressed: () => _simpleStep(a, 'pickup'),
+          step(
+            _Primary(
+              label: 'Picked up',
+              icon: Icons.shopping_bag_rounded,
+              busy: _busy,
+              onPressed: () => _simpleStep(a, 'pickup'),
+            ),
+            'Problem at the shop?',
+            shopIssues,
           ),
-          links([
-            link('report-problem', 'Problem at the shop?', () => _issues(a, 'Problem at the shop?', shopIssues)),
-          ]),
         ];
       case RiderDeliveryStatus.pickedUp:
         return [
-          _Primary(
-            label: 'Start trip',
-            icon: Icons.two_wheeler_rounded,
-            busy: _busy,
-            onPressed: () => _simpleStep(a, 'start_trip'),
+          step(
+            _Primary(
+              label: 'Start trip',
+              icon: Icons.two_wheeler_rounded,
+              busy: _busy,
+              onPressed: () => _simpleStep(a, 'start_trip'),
+            ),
+            'Report a problem',
+            roadIssues,
           ),
-          links([link('report-problem', 'Report a problem', () => _issues(a, 'Report a problem', roadIssues))]),
         ];
       case RiderDeliveryStatus.onTheWay:
         return [
-          _Primary(
-            label: "I've arrived",
-            icon: Icons.home_rounded,
-            busy: _busy,
-            pulse: near,
-            onPressed: () => _simpleStep(a, 'arrive_drop'),
+          step(
+            _Primary(
+              label: "I've arrived",
+              icon: Icons.home_rounded,
+              busy: _busy,
+              pulse: near,
+              onPressed: () => _simpleStep(a, 'arrive_drop'),
+            ),
+            'Report a problem',
+            roadIssues,
           ),
-          links([link('report-problem', 'Report a problem', () => _issues(a, 'Report a problem', roadIssues))]),
         ];
       case RiderDeliveryStatus.arrivedDrop:
         final needsPhoto = a.podPhotoRequired;
@@ -782,11 +811,20 @@ class _ActiveDeliveryScreenState extends ConsumerState<ActiveDeliveryScreen> {
             ),
             const SizedBox(height: 8),
           ],
-          _Primary(
-            label: 'Delivered',
-            icon: Icons.check_circle_rounded,
-            busy: _busy,
-            onPressed: photoReady ? () => _delivered(a) : null,
+          _StepRow(
+            primary: _Primary(
+              label: 'Delivered',
+              icon: Icons.check_circle_rounded,
+              busy: _busy,
+              onPressed: photoReady ? () => _delivered(a) : null,
+            ),
+            side: _SideAction(
+              key: const Key('cant-deliver'),
+              label: "Can't deliver",
+              tooltip: "Can't deliver?",
+              icon: Icons.do_not_disturb_on_outlined,
+              onPressed: _busy ? null : () => _issues(a, "Can't deliver?", dropIssues),
+            ),
           ),
           // Optional, and never in the way of Delivered. Needs a signal: it isn't queued.
           if (a.payment.instruction == CashInstruction.collect &&
@@ -802,10 +840,6 @@ class _ActiveDeliveryScreenState extends ConsumerState<ActiveDeliveryScreen> {
                 label: const Text('No change? Add to wallet'),
               ),
             ),
-          links([
-            link('cant-deliver', "Can't deliver?", () => _issues(a, "Can't deliver?", dropIssues),
-                icon: Icons.do_not_disturb_on_outlined),
-          ]),
         ];
       case RiderDeliveryStatus.delivered:
       case RiderDeliveryStatus.failed:
@@ -865,6 +899,73 @@ class _Primary extends StatelessWidget {
       child: pulse ? _Pulse(key: const Key('primary-pulse'), child: button) : button,
     );
   }
+}
+
+/// The big button with the small one beside it, both as tall as the taller. In
+/// large text the small one goes underneath, where its words fit.
+class _StepRow extends StatelessWidget {
+  const _StepRow({required this.primary, required this.side});
+
+  final Widget primary;
+  final Widget side;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.textScalerOf(context).scale(10) > 12) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [primary, const SizedBox(height: 8), side],
+      );
+    }
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: primary),
+          const SizedBox(width: 10),
+          SizedBox(width: 76, child: side),
+        ],
+      ),
+    );
+  }
+}
+
+/// A small button, icon over a word or two, for what went wrong.
+class _SideAction extends StatelessWidget {
+  const _SideAction({super.key, required this.label, required this.tooltip, required this.icon, this.onPressed});
+
+  final String label;
+
+  /// The whole question, for a screen reader and a long press.
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+        message: tooltip,
+        child: OutlinedButton(
+          onPressed: onPressed,
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size(48, 60),
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+            foregroundColor: context.colors.accentInk,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 22),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, height: 1.15),
+              ),
+            ],
+          ),
+        ),
+      );
 }
 
 class _Pulse extends StatefulWidget {
@@ -934,7 +1035,7 @@ class _ActionBar extends StatelessWidget {
           BoxShadow(color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.08), blurRadius: 12, offset: const Offset(0, -2)),
         ],
       ),
-      padding: EdgeInsets.fromLTRB(16, 12, 16, 6 + MediaQuery.paddingOf(context).bottom),
+      padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + MediaQuery.paddingOf(context).bottom),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,

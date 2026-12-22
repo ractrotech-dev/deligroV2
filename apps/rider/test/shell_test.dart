@@ -13,7 +13,6 @@ import 'package:deligro_rider/core/push_routes.dart' show pendingPushProvider;
 import 'package:deligro_rider/core/ring.dart' show RingChannel;
 import 'package:deligro_rider/core/update_check.dart';
 import 'package:deligro_rider/data/rider_repository.dart';
-import 'package:deligro_rider/features/home/availability_card.dart';
 import 'package:deligro_rider/features/shell/rider_shell.dart';
 import 'package:deligro_rider/router.dart';
 import 'package:deligro_rider/state/clock.dart';
@@ -116,16 +115,6 @@ class _Server {
         );
       case 'offline':
         me['availability'] = _avail();
-      case 'break':
-        final minutes = body['minutes'];
-        me['availability'] = _avail(
-          online: true,
-          onlineSince: now,
-          lastFixAt: fixOnOnline,
-          breakUntil: minutes is int
-              ? now.add(Duration(minutes: minutes)).toUtc().toIso8601String()
-              : _breakUntilResumed,
-        );
       case 'resume':
         me['availability'] = _avail(
           online: true,
@@ -317,6 +306,12 @@ final _chip = find.byKey(const Key('phase-chip'));
 Finder _inChip(String text) =>
     find.descendant(of: _chip, matching: find.textContaining(text));
 final _switch = find.byKey(const Key('availability-switch'));
+
+/// Home's switch has no words: it is on or off.
+Finder _switchIs(bool on) => find.descendant(
+      of: _switch,
+      matching: find.byWidgetPredicate((w) => w is Switch && w.value == on),
+    );
 final _nav = find.byType(NavigationBar);
 
 Future<void> _openSettings(WidgetTester tester) async {
@@ -374,13 +369,12 @@ void main() {
       expect(find.textContaining('DR-'), findsNothing);
     });
 
-    testWidgets('offline rider: offline card, Offline chip, no break button', (
+    testWidgets('offline rider: the switch is off, no words', (
       tester,
     ) async {
       await _pump(tester, server: _Server());
-      expect(find.text("You're offline"), findsOneWidget);
-      expect(_inChip('Switch on to get orders'), findsOneWidget);
-      expect(find.byKey(const Key('break-button')), findsNothing);
+      expect(_switchIs(false), findsOneWidget);
+      expect(_chip, findsNothing);
     });
 
     testWidgets(
@@ -392,27 +386,27 @@ void main() {
         await _tap(tester, _switch);
 
         expect(server.lastBody('/api/rider/status'), {'action': 'online'});
-        expect(find.text("You're online"), findsOneWidget);
+        expect(_switchIs(true), findsOneWidget);
         expect(_inChip('Waiting for location'), findsOneWidget);
-        expect(find.byKey(const Key('break-button')), findsOneWidget);
+        expect(find.textContaining('break'), findsNothing); // the app starts no breaks
       },
     );
 
     testWidgets(
-      'with a recent fix the chip says Online, and time online shows',
+      'with a recent fix there is only the switch: no words, no time online',
       (tester) async {
         final server = _Server()..fixOnOnline = DateTime.now();
         await _pump(tester, server: server);
 
         await _tap(tester, _switch);
 
-        expect(_inChip("You're online"), findsOneWidget);
-        expect(_inChip('Waiting'), findsNothing);
-        expect(find.textContaining('Time online'), findsOneWidget);
+        expect(_switchIs(true), findsOneWidget);
+        expect(_chip, findsNothing);
+        expect(find.textContaining('online'), findsNothing);
       },
     );
 
-    testWidgets('a rider who loads already online starts on the online card', (
+    testWidgets('a rider who loads already online starts with the switch on, beside the bell', (
       tester,
     ) async {
       final server = _Server();
@@ -422,8 +416,11 @@ void main() {
         lastFixAt: DateTime.now(),
       );
       await _pump(tester, server: server);
-      expect(find.text("You're online"), findsOneWidget);
-      expect(find.textContaining('1 h 14 min'), findsOneWidget);
+      expect(_switchIs(true), findsOneWidget);
+      final toggle = tester.getRect(_switch);
+      final bell = tester.getRect(find.byKey(const Key('notification-bell')));
+      expect(toggle.right, lessThanOrEqualTo(bell.left));
+      expect(toggle.center.dy, closeTo(bell.center.dy, 1));
     });
 
     group('online by itself', () {
@@ -435,16 +432,16 @@ void main() {
         await _pump(tester, server: server, prefs: accepted);
         expect(server.count('/api/rider/status'), 1);
         expect(server.lastBody('/api/rider/status'), {'action': 'online'});
-        expect(find.text("You're online"), findsOneWidget);
-        // One slim row, not the card that used to fill the screen.
-        expect(tester.getSize(find.byType(AvailabilityCard)).height, lessThan(130)); // the test font wraps
+        expect(_switchIs(true), findsOneWidget);
+        // No card: the switch in the header is all there is.
+        expect(_inChip('online'), findsNothing);
       });
 
       testWidgets('not when the server does not say so: they switched off today, or it is an older server', (tester) async {
         final server = _Server();
         await _pump(tester, server: server, prefs: accepted);
         expect(server.count('/api/rider/status'), 0);
-        expect(find.text("You're offline"), findsOneWidget);
+        expect(_switchIs(false), findsOneWidget);
       });
 
       testWidgets('switching off stays off, also when the app comes back', (tester) async {
@@ -456,7 +453,7 @@ void main() {
         h.container.invalidate(meProvider);
         await _settle(tester);
         expect(server.count('/api/rider/status'), 2);
-        expect(find.text("You're offline"), findsOneWidget);
+        expect(_switchIs(false), findsOneWidget);
       });
 
       testWidgets('a rider who has not read that it does this is asked first, then goes online', (tester) async {
@@ -467,7 +464,7 @@ void main() {
         await _tap(tester, find.byKey(const Key('review-disclosure')));
         await _tap(tester, find.byKey(const Key('disclosure-continue')));
         expect(server.lastBody('/api/rider/status'), {'action': 'online'});
-        expect(find.text("You're online"), findsOneWidget);
+        expect(_switchIs(true), findsOneWidget);
         expect(find.byKey(const Key('location-notice')), findsNothing);
       });
 
@@ -491,7 +488,7 @@ void main() {
       await _tap(tester, _switch);
 
       expect(server.lastBody('/api/rider/status'), {'action': 'offline'});
-      expect(find.text("You're offline"), findsOneWidget);
+      expect(_switchIs(false), findsOneWidget);
     });
 
     testWidgets(
@@ -512,7 +509,7 @@ void main() {
           find.text('Finish or hand back your current order first.'),
           findsOneWidget,
         );
-        expect(find.text("You're online"), findsOneWidget);
+        expect(_switchIs(true), findsOneWidget);
       },
     );
 
@@ -529,7 +526,7 @@ void main() {
           find.text("Online status isn't available yet — Deligro is updating."),
           findsOneWidget,
         );
-        expect(find.text("You're offline"), findsOneWidget);
+        expect(_switchIs(false), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );
@@ -547,59 +544,36 @@ void main() {
         find.text('No connection. Check your internet and try again.'),
         findsOneWidget,
       );
-      expect(find.text("You're offline"), findsOneWidget);
+      expect(_switchIs(false), findsOneWidget);
     });
 
-    testWidgets('break 30 sends minutes 30 and shows "On break until"', (
-      tester,
-    ) async {
-      final server = _Server()..fixOnOnline = DateTime.now();
+    // The app starts no breaks, but the rider website does.
+    _Server onBreak(String until) => _Server()
+      ..fixOnOnline = DateTime.now()
+      ..me['availability'] = _avail(
+        online: true,
+        onlineSince: DateTime.now(),
+        lastFixAt: DateTime.now(),
+        breakUntil: until,
+      );
+
+    testWidgets('a break with an end says until when; Resume ends it', (tester) async {
+      final server = onBreak(DateTime.now().add(const Duration(minutes: 30)).toUtc().toIso8601String());
       await _pump(tester, server: server);
-      await _tap(tester, _switch);
-
-      await _tap(tester, find.byKey(const Key('break-button')));
-      await _tap(tester, find.byKey(const Key('break-30')));
-
-      expect(server.lastBody('/api/rider/status'), {
-        'action': 'break',
-        'minutes': 30,
-      });
       expect(_inChip('On break until'), findsOneWidget);
-      expect(find.byKey(const Key('resume-button')), findsOneWidget);
-    });
-
-    testWidgets(
-      'break until I resume sends minutes null and never shows a date (R4)',
-      (tester) async {
-        final server = _Server()..fixOnOnline = DateTime.now();
-        await _pump(tester, server: server);
-        await _tap(tester, _switch);
-
-        await _tap(tester, find.byKey(const Key('break-button')));
-        await _tap(tester, find.byKey(const Key('break-until-resume')));
-
-        expect(server.lastBody('/api/rider/status'), {
-          'action': 'break',
-          'minutes': null,
-        });
-        expect(_inChip('Until you resume'), findsOneWidget);
-        expect(find.textContaining('9999'), findsNothing);
-        expect(find.textContaining('Dec'), findsNothing);
-      },
-    );
-
-    testWidgets('Resume ends the break', (tester) async {
-      final server = _Server()..fixOnOnline = DateTime.now();
-      await _pump(tester, server: server);
-      await _tap(tester, _switch);
-      await _tap(tester, find.byKey(const Key('break-button')));
-      await _tap(tester, find.byKey(const Key('break-15')));
 
       await _tap(tester, find.byKey(const Key('resume-button')));
 
       expect(server.lastBody('/api/rider/status'), {'action': 'resume'});
-      expect(_inChip('On break'), findsNothing);
-      expect(find.byKey(const Key('break-button')), findsOneWidget);
+      expect(_chip, findsNothing);
+      expect(_switchIs(true), findsOneWidget);
+    });
+
+    testWidgets('a break until I resume never shows a date (R4)', (tester) async {
+      await _pump(tester, server: onBreak(_breakUntilResumed));
+      expect(_inChip('Until you resume'), findsOneWidget);
+      expect(find.textContaining('9999'), findsNothing);
+      expect(find.textContaining('Dec'), findsNothing);
     });
 
     testWidgets(
@@ -1505,9 +1479,14 @@ void main() {
 
             await _tap(tester, _switch);
             expect(tester.takeException(), isNull, reason: 'Home online');
-            await _tap(tester, find.byKey(const Key('break-button')));
-            expect(tester.takeException(), isNull, reason: 'break menu');
-            await _tap(tester, find.byKey(const Key('break-until-resume')));
+            server.me['availability'] = _avail(
+              online: true,
+              onlineSince: DateTime.now(),
+              breakUntil: _breakUntilResumed,
+            );
+            h.container.invalidate(meProvider);
+            await _settle(tester);
+            expect(find.byKey(const Key('resume-button')), findsOneWidget);
             expect(tester.takeException(), isNull, reason: 'Home on break');
 
             // The offline banner on top of Home.

@@ -68,7 +68,7 @@ class RiderMe {
   final String? privacyUrl;
   final String? termsUrl;
 
-  /// Verification and whether the profile needs the rider (Phase 6). Null on a
+  /// Whether the profile needs the rider (Phase 6). Null on a
   /// server without migration 0086.
   final ProfileStatus? profile;
 

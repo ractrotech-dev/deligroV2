@@ -528,14 +528,7 @@ final _cases = <_Case>[
   _Case('location disclosure, read again', path: '/location-disclosure?read=1'),
 
   // ---- Home ----
-  _Case(
-    'home: online',
-    path: '/home',
-    act: (app) async {
-      await app.open(_key('break-button'), step: 'break menu');
-      await app.tap(_key('break-until-resume'), step: 'on break');
-    },
-  ),
+  _Case('home: online', path: '/home'),
   _Case('home: offline', path: '/home', setup: (s) => s.avail = _Avail.offline),
   _Case('home: on a break', path: '/home', setup: (s) => s.avail = _Avail.onBreak),
   _Case('home: waiting for location', path: '/home', setup: (s) => s.avail = _Avail.stale),

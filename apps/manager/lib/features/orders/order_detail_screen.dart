@@ -119,10 +119,18 @@ class OrderDetailBody extends ConsumerWidget {
       _Block(children: [
         Row(
           children: [
-            Text(o.code, style: dataStyle(context, size: 20, weight: FontWeight.w800)),
+            // The status drops under the code when the text is large.
+            Expanded(
+              child: Wrap(
+                spacing: 10,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(o.code, style: dataStyle(context, size: 20, weight: FontWeight.w800)),
+                  StatusText(statusLabel(o.status), color: statusColor(c, o.status), size: 13.5),
+                ],
+              ),
+            ),
             const SizedBox(width: 10),
-            Flexible(child: StatusText(statusLabel(o.status), color: statusColor(c, o.status), size: 13.5)),
-            const Spacer(),
             Text(rupees(o.total), style: dataStyle(context, size: 18, weight: FontWeight.w700)),
           ],
         ),

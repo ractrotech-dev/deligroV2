@@ -176,6 +176,14 @@ void main() {
     expect(t.widget<Switch>(find.byType(Switch).first).onChanged, isNull);
   });
 
+  testPartner('Bulk upload is a button right under Add item', (t) async {
+    await open(t, const ProductsScreen());
+    final add = t.getRect(find.widgetWithText(FloatingActionButton, 'Add item'));
+    final bulk = t.getRect(find.widgetWithText(FloatingActionButton, 'Bulk upload'));
+    expect(bulk.top, greaterThan(add.bottom));
+    expect(bulk.right, add.right);
+  });
+
   testPartner('adding an item sends its details', (t) async {
     when(() => repo.create(any())).thenAnswer((_) async => 'new-id');
     await open(t, const ProductEditorScreen());

@@ -12,9 +12,34 @@ import '../../theme/app_theme.dart';
 import '../onboarding/location_disclosure_screen.dart';
 import 'availability_actions.dart';
 
-/// Whether the rider is taking orders, in one slim row on Home: where the shift
-/// stands, the break button while online, and a small switch. The app puts
-/// riders online by itself (rider_shell), so this is rarely touched.
+/// The online switch in Home's header, beside the bell: the switch alone, no
+/// words. The app puts riders online by itself (rider_shell), so it is rarely
+/// touched. What needs words shows in [AvailabilityCard].
+class AvailabilityToggle extends ConsumerStatefulWidget {
+  const AvailabilityToggle({super.key});
+
+  @override
+  ConsumerState<AvailabilityToggle> createState() => _AvailabilityToggleState();
+}
+
+class _AvailabilityToggleState extends ConsumerState<AvailabilityToggle>
+    with AvailabilityActions<AvailabilityToggle> {
+  @override
+  Widget build(BuildContext context) {
+    final online = ref.watch(availabilityProvider.select((a) => a.isOnline));
+    return AvailabilitySwitch(
+      online: online,
+      busy: busy,
+      onChanged: () => run(online ? goOffline : goOnline),
+    );
+  }
+}
+
+/// What the switch alone cannot say, under Home's header and only when there is
+/// something to say: a break (the app cannot start one, but the website can)
+/// and its Resume button, no position yet, or why
+/// location is not working. Otherwise it takes no space, but stays in the tree:
+/// it restarts location sharing when the rider comes back from phone settings.
 class AvailabilityCard extends ConsumerStatefulWidget {
   const AvailabilityCard({super.key});
 
@@ -30,8 +55,7 @@ class _AvailabilityCardState extends ConsumerState<AvailabilityCard>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    // The chip and the time online follow the clock: a break running out, a
-    // fix going stale.
+    // Follows the clock: a break running out, a fix going stale.
     _tick = Timer.periodic(const Duration(seconds: 30), (_) {
       if (mounted) setState(() {});
     });
@@ -73,125 +97,75 @@ class _AvailabilityCardState extends ConsumerState<AvailabilityCard>
     }
   }
 
-  Future<void> _chooseBreak() async {
-    final choice = await showModalBottomSheet<({int? minutes})>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      builder: (_) => const _BreakSheet(),
-    );
-    if (choice == null || !mounted) return;
-    await run(
-      () => ref.read(availabilityProvider.notifier).takeBreak(choice.minutes),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final a = ref.watch(availabilityProvider);
     // Keeps the location service listening to the rider's status.
     ref.watch(locationServiceProvider);
-    final now = DateTime.now();
-    final phase = phaseOf(a, now);
-    final online = phase != RiderPhase.offline;
+    final phase = phaseOf(a, DateTime.now());
     final c = context.colors;
-    final notifier = ref.read(availabilityProvider.notifier);
     final issue = ref.watch(locationGateProvider);
+    final onBreak = phase == RiderPhase.onBreak;
+    // With an issue the notice below already says why there is no position.
+    final waiting = phase == RiderPhase.stale && issue == null;
+    if (!onBreak && !waiting && issue == null) return const SizedBox.shrink();
 
-    final title = switch (phase) {
-      RiderPhase.offline => "You're offline",
-      RiderPhase.onBreak => "You're on a break",
-      _ => "You're online",
-    };
-    final since = a.onlineSince;
-    final status = switch (phase) {
-      RiderPhase.offline => 'Switch on to get orders',
-      RiderPhase.onBreak => _breakText(a.breakUntil),
-      RiderPhase.stale => 'Waiting for location',
-      RiderPhase.online => since == null ? 'You can get orders now' : 'Time online ${_timeOnline(since, now)}',
-    };
-    final dot = switch (phase) {
-      RiderPhase.offline => c.muted,
-      RiderPhase.online => c.green,
-      _ => c.accent,
-    };
-    final compact = OutlinedButton.styleFrom(
-      minimumSize: const Size(48, 48),
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-    );
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 4, 6, 4),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(radiusBlock),
-        border: Border.all(color: c.line),
-      ),
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 10,
-                height: 10,
-                decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
+          if (onBreak || waiting)
+            Container(
+              padding: const EdgeInsets.fromLTRB(14, 6, 10, 6),
+              decoration: BoxDecoration(
+                color: c.surface,
+                borderRadius: BorderRadius.circular(radiusBlock),
+                border: Border.all(color: c.line),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Semantics(
-                    key: const Key('phase-chip'),
-                    liveRegion: true,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+              child: Row(
+                children: [
+                  Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Semantics(
+                        key: const Key('phase-chip'),
+                        liveRegion: true,
+                        child: Text(
+                          onBreak ? _breakText(a.breakUntil) : 'Waiting for location',
+                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                         ),
-                        Text(status, style: TextStyle(color: c.muted, fontSize: 13)),
-                      ],
+                      ),
                     ),
                   ),
-                ),
-              ),
-              if (phase == RiderPhase.onBreak)
-                OutlinedButton(
-                  key: const Key('resume-button'),
-                  onPressed: busy ? null : () => run(notifier.resume),
-                  style: compact,
-                  child: const Text('Resume'),
-                )
-              else if (online)
-                Tooltip(
-                  message: 'Take a break',
-                  child: OutlinedButton(
-                    key: const Key('break-button'),
-                    onPressed: busy ? null : _chooseBreak,
-                    style: compact,
-                    child: const Text('Break'),
-                  ),
-                ),
-              const SizedBox(width: 4),
-              AvailabilitySwitch(
-                online: online,
-                busy: busy,
-                onChanged: () => run(online ? goOffline : goOnline),
-              ),
-            ],
-          ),
-          if (issue != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(0, 4, 8, 10),
-              child: _LocationNotice(
-                gate: issue,
-                online: online,
-                onReview: _reviewDisclosure,
+                  if (onBreak)
+                    OutlinedButton(
+                      key: const Key('resume-button'),
+                      onPressed: busy ? null : () => run(ref.read(availabilityProvider.notifier).resume),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(48, 48),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                      ),
+                      child: const Text('Resume'),
+                    ),
+                ],
               ),
             ),
+          if (issue != null) ...[
+            if (onBreak) const SizedBox(height: 12),
+            _LocationNotice(
+              gate: issue,
+              online: a.isOnline,
+              onReview: _reviewDisclosure,
+            ),
+          ],
         ],
       ),
     );
@@ -203,12 +177,6 @@ String _breakText(DateTime? until) {
   if (isUntilResumed(until)) return 'On break · Until you resume';
   final t = until == null ? '' : DateFormat('h:mm a').format(until.toLocal()).toLowerCase();
   return 'On break until $t';
-}
-
-String _timeOnline(DateTime since, DateTime now) {
-  final minutes = now.difference(since).inMinutes.clamp(0, 24 * 60 * 30);
-  final h = minutes ~/ 60;
-  return h == 0 ? '$minutes min' : '$h h ${minutes % 60} min';
 }
 
 /// Why the rider cannot go online yet (or, online, why no position is going
@@ -335,61 +303,6 @@ class AvailabilitySwitch extends StatelessWidget {
                 activeThumbColor: c.onGreen,
                 activeTrackColor: c.green,
               ),
-      ),
-    );
-  }
-}
-
-class _BreakSheet extends StatelessWidget {
-  const _BreakSheet();
-
-  @override
-  Widget build(BuildContext context) {
-    final options = <(String, int?, String)>[
-      ('break-15', 15, '15 minutes'),
-      ('break-30', 30, '30 minutes'),
-      ('break-60', 60, '1 hour'),
-      (
-        'break-until-resume',
-        null,
-        'Until I resume',
-      ),
-    ];
-    return SafeArea(
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-              child: Text(
-                'Take a break for',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-            ),
-            for (final (key, minutes, label) in options)
-              ListTile(
-                key: Key(key),
-                minTileHeight: 60,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 24),
-                leading: Icon(
-                  minutes == null
-                      ? Icons.all_inclusive_rounded
-                      : Icons.schedule_rounded,
-                ),
-                title: Text(
-                  label,
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                onTap: () => Navigator.pop(context, (minutes: minutes)),
-              ),
-            const SizedBox(height: 8),
-          ],
-        ),
       ),
     );
   }

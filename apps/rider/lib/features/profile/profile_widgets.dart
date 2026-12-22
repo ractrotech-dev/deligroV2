@@ -5,7 +5,7 @@ import '../../theme/app_theme.dart';
 
 enum ChipTone { good, warn, bad, quiet }
 
-/// A small coloured label: "Verified", "Expired", "Waiting for Deligro".
+/// A small coloured label: "On file", "Expired", "Waiting for Deligro".
 class StatusChip extends StatelessWidget {
   const StatusChip(this.label, {super.key, this.tone = ChipTone.quiet, this.icon});
 
@@ -41,32 +41,6 @@ class StatusChip extends StatelessWidget {
   }
 }
 
-ChipTone toneOf(Verification v) => switch (v) {
-  Verification.verified => ChipTone.good,
-  Verification.pending => ChipTone.warn,
-  Verification.rejected => ChipTone.bad,
-  Verification.unverified => ChipTone.quiet,
-};
-
-/// The rider's verification state, small enough for the Home header.
-class VerificationBadge extends StatelessWidget {
-  const VerificationBadge(this.status, {super.key});
-
-  final Verification status;
-
-  @override
-  Widget build(BuildContext context) => StatusChip(
-    status.label,
-    tone: toneOf(status),
-    icon: switch (status) {
-      Verification.verified => Icons.verified_rounded,
-      Verification.pending => Icons.hourglass_top_rounded,
-      Verification.rejected => Icons.error_outline_rounded,
-      Verification.unverified => Icons.shield_outlined,
-    },
-  );
-}
-
 /// "Expired 3 days ago", "Expires today", "Expires in 12 days" or
 /// "Valid to 12 Dec 2026", from the days left the server counted.
 ({String text, ChipTone tone}) expiryLine(RiderDocument d, String Function(String? day) formatDay) {
@@ -86,12 +60,12 @@ class VerificationBadge extends StatelessWidget {
   return (text: 'Valid to ${formatDay(d.expiresOn)}', tone: ChipTone.quiet);
 }
 
-/// One status for a document.
+/// One status for a document. Deligro creates every rider account, so there is
+/// no checking stage to show: a document is on file, out of date or refused.
 ({String label, ChipTone tone}) docStatus(RiderDocument d) {
   if (d.expired) return (label: 'Expired', tone: ChipTone.bad);
   return switch (d.status) {
-    'verified' => (label: 'Verified', tone: ChipTone.good),
     'rejected' => (label: 'Rejected', tone: ChipTone.bad),
-    _ => (label: 'Waiting for Deligro', tone: ChipTone.warn),
+    _ => (label: 'On file', tone: ChipTone.good),
   };
 }

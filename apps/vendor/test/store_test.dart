@@ -1,4 +1,5 @@
 import 'package:deligro_partner/data/store_repository.dart';
+import 'package:deligro_partner/features/store/open_close.dart';
 import 'package:deligro_partner/features/store/store_screen.dart';
 import 'package:deligro_partner/models/store.dart';
 import 'package:deligro_partner/state/session.dart';
@@ -122,6 +123,79 @@ void main() {
     await t.pumpAndSettle();
     verify(() => repo.setOpen(false, closeForMinutes: 60)).called(1);
     expect(find.text('Open shop now'), findsOneWidget);
+  });
+
+  test('the next opening is counted by the Indian clock', () {
+    final s = StoreInfo.fromJson(storeJson()); // opens 10:00
+    expect(minutesToNextOpening(s, DateTime.utc(2026, 12, 23, 14, 30)), 14 * 60); // 8:00 PM IST
+    expect(minutesToNextOpening(s, DateTime.utc(2026, 12, 23, 3, 30)), 60); // 9:00 AM IST
+    expect(minutesToNextOpening(s, DateTime.utc(2026, 12, 23, 4, 30)), 1440); // 10:00 AM IST
+    expect(minutesToNextOpening(StoreInfo.fromJson({...storeJson(), 'openingTime': null}), DateTime.now()), isNull);
+  });
+
+  group('the switch in the header', () {
+    Future<void> header(WidgetTester t, Map<String, dynamic> json) async {
+      when(repo.load).thenAnswer((_) async => StoreState.fromJson(json));
+      await pumpPartner(
+        t,
+        child: Scaffold(appBar: AppBar(actions: const [ShopOpenSwitch()])),
+        overrides: [storeRepoProvider.overrideWithValue(repo), vendorMeProvider.overrideWith(() => FixedMe(fakeMe()))],
+      );
+      await t.pumpAndSettle();
+    }
+
+    bool on(WidgetTester t) => t.widget<Switch>(find.byType(Switch)).value;
+
+    testPartner('is on while the shop takes orders, and closes until opening time', (t) async {
+      when(() => repo.setOpen(false, closeForMinutes: any(named: 'closeForMinutes'))).thenAnswer(
+        (_) async => StoreInfo.fromJson(storeJson(status: 'temporarily_closed', closedUntil: '2030-01-01T10:00:00Z')),
+      );
+      await header(t, storeState());
+      expect(on(t), isTrue);
+      await t.tap(find.byType(Switch));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Until opening time, 10:00 AM'));
+      await t.pumpAndSettle();
+      final m = verify(() => repo.setOpen(false, closeForMinutes: captureAny(named: 'closeForMinutes'))).captured.single;
+      expect(m, inInclusiveRange(1, 1440));
+      expect(on(t), isFalse);
+    });
+
+    testPartner('dismissing the question leaves the shop open', (t) async {
+      await header(t, storeState());
+      await t.tap(find.byType(Switch));
+      await t.pumpAndSettle();
+      await t.tapAt(const Offset(20, 20));
+      await t.pumpAndSettle();
+      expect(on(t), isTrue);
+      verifyNever(() => repo.setOpen(any(), closeForMinutes: any(named: 'closeForMinutes')));
+    });
+
+    testPartner('opens a closed shop with one tap', (t) async {
+      when(() => repo.setOpen(true)).thenAnswer((_) async => StoreInfo.fromJson(storeJson()));
+      await header(t, storeState(store: storeJson(status: 'closed', isOpen: false)));
+      expect(on(t), isFalse);
+      await t.tap(find.byType(Switch));
+      await t.pumpAndSettle();
+      expect(on(t), isTrue);
+    });
+
+    testPartner('outside its hours it says when the shop opens', (t) async {
+      await header(t, storeState(store: storeJson(status: 'outside_hours')));
+      expect(on(t), isFalse);
+      await t.tap(find.byType(Switch));
+      await t.pumpAndSettle();
+      expect(find.text('Closed now · opens 10:00 AM'), findsOneWidget);
+      verifyNever(() => repo.setOpen(any()));
+    });
+
+    testPartner('cannot be used when Deligro holds the switch', (t) async {
+      await header(t, storeState(canOpenClose: false));
+      await t.tap(find.byType(Switch));
+      await t.pumpAndSettle();
+      expect(find.text('Deligro controls when this shop opens and closes.'), findsOneWidget);
+      verifyNever(() => repo.setOpen(any()));
+    });
   });
 
   testPartner('a shop Deligro switched off has no open button', (t) async {

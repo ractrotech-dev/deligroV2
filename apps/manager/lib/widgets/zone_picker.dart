@@ -6,10 +6,17 @@ import '../state/prefs.dart';
 import '../state/session.dart';
 import '../theme/app_theme.dart';
 
+/// The zone picker is off (owner, 2026-12-23: not needed for now). Every screen
+/// shows all of the manager's zones, and a zone picked before it went is ignored.
+/// Which zones a manager may see is still decided by the server. True brings the
+/// picker back on every screen.
+const zonePickerShown = false;
+
 /// The zone every screen is filtered to, or null for "All my zones". A saved
 /// zone the manager no longer has is ignored rather than trusted — the server
 /// would refuse it anyway.
 final activeZoneProvider = Provider<Zone?>((ref) {
+  if (!zonePickerShown) return null;
   final me = ref.watch(managerMeProvider).value;
   final id = ref.watch(zoneFilterProvider);
   if (me == null || id == null) return null;
@@ -25,6 +32,7 @@ class ZonePickerChip extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (!zonePickerShown) return const SizedBox.shrink();
     final me = ref.watch(managerMeProvider).value;
     final zone = ref.watch(activeZoneProvider);
     final c = context.colors;

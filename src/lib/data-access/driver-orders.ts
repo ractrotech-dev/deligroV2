@@ -912,6 +912,8 @@ export interface AcceptOptions {
    * app's route turns into 503 and the web portal turns into "no check".
    */
   presence?: RiderPresence | null;
+  /** Set by `acceptDelivery` itself, on its one second look. */
+  rowAppeared?: boolean;
   /** Tests: the routing server's base URL and the fetch used to reach it. */
   routingBaseUrl?: string;
   fetch?: typeof fetch;
@@ -1237,11 +1239,13 @@ export async function acceptDelivery(
   const { data: inserted, error } = await writeAcceptRow(insert);
 
   if (error) {
-    // deliveries.order_id is unique (0001): when two riders tap Accept at once
-    // both pass the check above and the loser's insert raises 23505. That's not
-    // something the rider can fix — someone simply got there first.
+    // deliveries.order_id is unique (0001), so 23505 means a row appeared since
+    // the read above. It may be another rider's claim, or only dispatch saving
+    // its offer (an `unassigned` row, often this rider's own). Going round once
+    // more reads that row and answers for what it is.
     if ((error as { code?: string }).code === "23505") {
-      return { ok: false, error: "already_taken" };
+      if (opts.rowAppeared) return { ok: false, error: "already_taken" };
+      return acceptDelivery(driverId, orderId, { ...opts, rowAppeared: true });
     }
     throw error;
   }
@@ -1419,6 +1423,7 @@ export async function reportDriverLocation(
   // is one the runtime is free to kill mid-flight. It swallows its own failures,
   // so awaiting it cannot cost the position write that already succeeded.
   await maybeAnnounceArrival(supabase, rows[0], driverId, { lat, lng });
+  await maybeArriveAtShop(supabase, rows, driverId, { lat, lng });
 
   // Nothing matched: this rider has no delivery in flight (finished on another
   // device, or reassigned by an operator). Not an error — but the caller should
@@ -1521,6 +1526,68 @@ async function maybeAnnounceArrival(
   } catch {
     // Fire-and-forget by contract: a rider's position must still be recorded
     // when the notification path fails.
+  }
+}
+
+/** Inside this distance of the shop the rider has arrived (owner's rule, 2026-12-23). */
+const SHOP_ARRIVAL_RADIUS_M = 100;
+
+/**
+ * Mark the rider as arrived at the shop from their own position, so they do not
+ * have to tap "I've arrived at the shop". The button stays, for a phone with a
+ * poor signal and for a shop with no pin.
+ *
+ * It is the same step as the tap (`performDeliveryAction`), so the stamp is
+ * set once, the shop is told once, and every rule about when a rider may
+ * arrive is the one in the state machine. It runs on the server because the
+ * phone keeps sending its position with the screen locked.
+ *
+ * Every order the rider is still to collect is checked: staff can give them two
+ * from one shop. Best-effort: a failure here must not lose the position.
+ */
+async function maybeArriveAtShop(
+  supabase: AdminClient,
+  rows: ReportedRow[],
+  driverId: string,
+  at: { lat: number; lng: number }
+): Promise<void> {
+  const heading = rows.filter((r) => r.status === "assigned").map((r) => r.order_id);
+  if (heading.length === 0) return;
+
+  try {
+    const { data: waiting, error } = await supabase
+      .from("deliveries")
+      .select("order_id")
+      .in("order_id", heading)
+      .eq("driver_id", driverId)
+      .is("arrived_pickup_at", null)
+      .overrideTypes<{ order_id: string }[]>();
+    if (error) {
+      if (isMissingColumn(error)) return; // no 0081: nowhere to record it
+      throw error;
+    }
+    if ((waiting ?? []).length === 0) return;
+
+    type Pin = { lat: number | null; lng: number | null };
+    const { data: orders, error: orderError } = await supabase
+      .from("orders")
+      .select("id, restaurants(lat, lng)")
+      .in("id", (waiting ?? []).map((w) => w.order_id))
+      .overrideTypes<{ id: string; restaurants: Pin | Pin[] | null }[], { merge: false }>();
+    if (orderError) throw orderError;
+
+    for (const order of orders ?? []) {
+      const shop = Array.isArray(order.restaurants) ? order.restaurants[0] : order.restaurants;
+      const pin = pointOf(shop?.lat, shop?.lng);
+      if (!pin || haversineKm(at, pin) * 1000 > SHOP_ARRIVAL_RADIUS_M) continue;
+      await performDeliveryAction(driverId, order.id, {
+        action: "arrive_pickup",
+        actionId: crypto.randomUUID(),
+        ...at,
+      });
+    }
+  } catch (e) {
+    captureError(e, { source: "driver-orders/shop-arrival", driverId, attrs: { event: "auto_arrival" } });
   }
 }
 

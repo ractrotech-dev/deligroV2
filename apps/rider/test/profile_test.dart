@@ -1,6 +1,6 @@
 // Phase 6: Profile & documents. The models, the file and number checks, the
 // repository's requests, the Profile / Documents / upload / viewer screens, the
-// edit and payout-account sheets, and the More row and Home badge. No network:
+// edit and payout-account sheets, and the More row. No network:
 // the repository is a fake (or an `ApiClient` over a `MockClient`), the file
 // picker, camera and phone dialer are replaced.
 import 'dart:async';
@@ -18,7 +18,6 @@ import 'package:deligro_rider/data/profile_repository.dart';
 import 'package:deligro_rider/data/safety_repository.dart';
 import 'package:deligro_rider/features/more/more_screen.dart';
 import 'package:deligro_rider/features/profile/document_upload_screen.dart';
-import 'package:deligro_rider/features/profile/profile_widgets.dart';
 import 'package:deligro_rider/models/cash.dart' show CashSummary;
 import 'package:deligro_rider/models/profile.dart';
 import 'package:deligro_rider/models/rider_me.dart';
@@ -74,7 +73,6 @@ Map<String, dynamic> _doc(
 
 Map<String, dynamic> _profileJson({
   String verification = 'pending',
-  String? verificationNote,
   bool? everVerified,
   String? name = 'Ravi Kumar',
   Map<String, dynamic>? address,
@@ -97,7 +95,6 @@ Map<String, dynamic> _profileJson({
   'emergency': emergency ?? {'name': 'Sunita Kumar', 'phone': '+919822012345', 'relation': 'Wife'},
   'payoutAccount': payout,
   'verification': verification,
-  'verificationNote': verificationNote,
   'everVerified': ?everVerified,
   'documents': documents ?? [_doc('aadhaar', masked: 'XXXX-XXXX-4821'), _doc('driving_licence', masked: 'XXXX1234', days: 130), _doc('photo')],
   'pendingChanges': pending,
@@ -381,14 +378,12 @@ void main() {
       expect(p.payoutAccount!.kindLabel, 'Bank account');
       expect(p.pendingFor('payout_account')!.summary, 'XXXX9921');
       expect(p.pendingFor('full_name'), isNull);
-      expect(p.verification, Verification.pending);
       expect(p.documents.map((d) => d.type), ['aadhaar', 'driving_licence', 'photo']);
     });
 
     test('missing and odd values do not throw', () {
       final p = RiderProfile.fromJson({'payoutAccount': 'nonsense', 'verification': 'weird', 'documents': [3, null]});
       expect(p.payoutAccount, isNull);
-      expect(p.verification, Verification.unverified);
       expect(p.documents, isEmpty);
       expect(p.vehicle.owner, 'deligro');
     });
@@ -398,7 +393,7 @@ void main() {
         'id': 'r',
         'profile': {'verification': 'verified', 'documentsComplete': true, 'needsAttention': false},
       });
-      expect(withStatus.profile!.verification, Verification.verified);
+      expect(withStatus.profile!.documentsComplete, isTrue);
       expect(withStatus.profile!.needsAttention, isFalse);
       expect(RiderMe.fromJson({'id': 'r'}).profile, isNull);
       expect(RiderMe.fromJson({'id': 'r', 'profile': null}).profile, isNull);
@@ -711,28 +706,13 @@ void main() {
       expect(repo.direct.single.address!['line'], line);
     });
 
-    testWidgets('the verification card says what is wrong in plain words', (tester) async {
-      final repo = _Fake(
-        _profileJson(
-          documents: [
-            _doc('driving_licence', status: 'expired', masked: 'XXXX1234', days: -3),
-            _doc('photo', status: 'rejected', remarks: 'Too blurry'),
-          ],
-          needsAttention: true,
-        ),
-      );
-      await _pump(tester, repo: repo);
-      expect(_in('verification-card', find.text('Waiting for Deligro')), findsOneWidget);
-      expect(_in('verification-card', find.text('Upload your Aadhaar.')), findsOneWidget);
-      expect(_in('verification-card', find.text('Driving licence has expired. Upload a new one for Deligro to check.')), findsOneWidget);
-      expect(_in('verification-card', find.textContaining('Photo was rejected: Too blurry')), findsOneWidget);
-    });
-
-    testWidgets('a verified rider with everything in order sees no to-do', (tester) async {
-      await _pump(tester, repo: _Fake(_profileJson(verification: 'verified')));
-      expect(_in('verification-card', find.text('You are verified')), findsOneWidget);
-      expect(find.byKey(const Key('open-documents')), findsNothing);
-      expect(find.byKey(const Key('documents-dot')), findsNothing);
+    testWidgets('no verification status anywhere, whatever the server says', (tester) async {
+      for (final v in ['unverified', 'pending', 'verified', 'rejected']) {
+        final json = _profileJson(verification: v);
+        await _pump(tester, repo: _Fake(json), me: _me(profile: const ProfileStatus()));
+        expect(find.byKey(const Key('profile-name')), findsOneWidget);
+        expect(find.textContaining(RegExp('verif|waiting for deligro', caseSensitive: false)), findsNothing, reason: v);
+      }
     });
 
     testWidgets('an open request shows "Waiting for Deligro" and switches that Edit off', (tester) async {
@@ -1090,13 +1070,13 @@ void main() {
         ),
       );
       await _pump(tester, repo: repo, start: '/more/profile/documents', height: 2200);
-      expect(_in('status-aadhaar', find.text('Verified')), findsOneWidget);
+      expect(_in('status-aadhaar', find.text('On file')), findsOneWidget);
       expect(_in('doc-aadhaar', find.text('XXXX-XXXX-4821')), findsOneWidget);
-      expect(_in('status-driving_licence', find.text('Waiting for Deligro')), findsOneWidget);
+      expect(_in('status-driving_licence', find.text('On file')), findsOneWidget);
       expect(_in('doc-driving_licence', find.text('Expires in 12 days')), findsOneWidget);
       expect(_in('status-photo', find.text('Rejected')), findsOneWidget);
       expect(_in('doc-photo', find.text('Too blurry')), findsOneWidget);
-      expect(find.text('NEEDED TO GET VERIFIED'), findsOneWidget);
+      expect(find.text('REQUIRED'), findsOneWidget);
       expect(find.text('OPTIONAL'), findsOneWidget);
       expect(find.byKey(const Key('doc-pan')), findsOneWidget);
       // RC, insurance and PUC only matter on the rider's own vehicle.
@@ -1319,7 +1299,7 @@ void main() {
       expect(repo.calls, isEmpty);
     });
 
-    testWidgets('a good Aadhaar upload sends the tidy number and says it is waiting for Deligro', (tester) async {
+    testWidgets('a good Aadhaar upload sends the tidy number and says it is uploaded', (tester) async {
       final repo = await open(tester, 'aadhaar', doc: _picked(name: 'aadhaar.pdf', head: _pdfHead, path: '/nowhere/aadhaar.pdf'));
       await _tap(tester, find.byKey(const Key('pick-file')));
       expect(find.text('aadhaar.pdf'), findsOneWidget);
@@ -1327,7 +1307,7 @@ void main() {
       await _type(tester, 'field-number', '1234 5678 9012');
       await _tap(tester, find.byKey(const Key('upload-submit')));
       expect(repo.uploads.single, (type: 'aadhaar', number: '123456789012', expiresOn: null, path: '/nowhere/aadhaar.pdf'));
-      expect(find.text('Aadhaar sent. Waiting for Deligro.'), findsOneWidget);
+      expect(find.text('Aadhaar uploaded.'), findsOneWidget);
       expect(find.byKey(const Key('upload-submit')), findsNothing, reason: 'the screen closed');
     });
 
@@ -1366,7 +1346,7 @@ void main() {
       expect(repo.uploads, hasLength(1));
     });
 
-    testWidgets('replacing a document says it will be checked again', (tester) async {
+    testWidgets('replacing a document says so', (tester) async {
       await open(tester, 'aadhaar');
       expect(find.byKey(const Key('replace-note')), findsOneWidget);
       expect(find.text('Replace'), findsOneWidget);
@@ -1408,19 +1388,19 @@ void main() {
     });
   });
 
-  group('More row and Home badge', () {
+  group('More row', () {
     Future<void> pumpMore(WidgetTester tester, RiderMe me) async {
       await _pump(tester, repo: _Fake(), start: '/more', me: me);
     }
 
     testWidgets('the Profile & documents row has a red dot when something needs attention', (tester) async {
-      await pumpMore(tester, _me(profile: const ProfileStatus(verification: Verification.pending, needsAttention: true)));
+      await pumpMore(tester, _me(profile: const ProfileStatus(needsAttention: true)));
       expect(find.text('Profile & documents'), findsOneWidget);
       expect(find.byKey(const Key('profile-dot')), findsOneWidget);
     });
 
     testWidgets('no dot when nothing needs the rider, nor on a server without the status', (tester) async {
-      await pumpMore(tester, _me(profile: const ProfileStatus(verification: Verification.verified)));
+      await pumpMore(tester, _me(profile: const ProfileStatus()));
       expect(find.byKey(const Key('profile-dot')), findsNothing);
       await pumpMore(tester, _me());
       expect(find.byKey(const Key('profile-dot')), findsNothing);
@@ -1430,76 +1410,11 @@ void main() {
     testWidgets('tapping the row opens the profile', (tester) async {
       await pumpMore(tester, _me());
       await _tap(tester, find.byKey(const Key('row-profile')));
-      expect(find.byKey(const Key('verification-card')), findsOneWidget);
-    });
-
-    testWidgets('the verification badge reads each state', (tester) async {
-      Future<void> show(Verification v) async {
-        await tester.pumpWidget(MaterialApp(theme: buildTheme(Brightness.light), home: Scaffold(body: VerificationBadge(v))));
-      }
-
-      for (final (v, text) in [
-        (Verification.verified, 'Verified'),
-        (Verification.pending, 'Waiting for Deligro'),
-        (Verification.rejected, 'Needs attention'),
-        (Verification.unverified, 'Not verified'),
-      ]) {
-        await show(v);
-        expect(find.text(text), findsOneWidget);
-      }
+      expect(find.byKey(const Key('profile-name')), findsOneWidget);
     });
   });
 
   group('review fixes', () {
-    testWidgets("I1: a rejected rider with every document verified sees Deligro's note, and no items-below text", (tester) async {
-      final repo = _Fake(
-        _profileJson(
-          verification: 'rejected',
-          verificationNote: 'The licence photo does not match the number you gave.',
-          documents: [_doc('aadhaar', masked: 'XXXX-XXXX-4821'), _doc('driving_licence', masked: 'XXXX1234', days: 130), _doc('photo')],
-        ),
-      );
-      await _pump(tester, repo: repo);
-      expect(_in('verification-card', find.text('Deligro needs more from you')), findsOneWidget);
-      expect(_in('verification-note', find.text('The licence photo does not match the number you gave.')), findsOneWidget);
-      expect(_in('verification-note', find.text('Deligro says')), findsOneWidget);
-      expect(_in('verification-card', find.text('Deligro could not verify you.')), findsOneWidget);
-      expect(find.textContaining('items below'), findsNothing);
-      expect(find.byKey(const Key('open-documents')), findsNothing);
-    });
-
-    testWidgets('I1: with something to fix, the card leads with the fix and still shows the note', (tester) async {
-      final repo = _Fake(
-        _profileJson(
-          verification: 'rejected',
-          verificationNote: 'Upload a sharper licence.',
-          documents: [_doc('driving_licence', status: 'rejected', masked: 'XXXX1234', days: 130, remarks: 'Blurry')],
-        ),
-      );
-      await _pump(tester, repo: repo);
-      expect(_in('verification-note', find.text('Upload a sharper licence.')), findsOneWidget);
-      expect(_in('verification-card', find.text('Fix the items below. Deligro will check them again before you can work.')), findsOneWidget);
-      expect(find.byKey(const Key('open-documents')), findsOneWidget);
-    });
-
-    testWidgets('I1: the note shows whenever it is there, even for a verified rider', (tester) async {
-      await _pump(tester, repo: _Fake(_profileJson(verification: 'verified', verificationNote: 'Checked in person on 12 Oct.')));
-      expect(_in('verification-note', find.text('Checked in person on 12 Oct.')), findsOneWidget);
-    });
-
-    testWidgets('M6: waiting for Deligro with things to fix says fix first, not "Deligro is checking"', (tester) async {
-      final repo = _Fake(_profileJson(documents: [_doc('aadhaar', masked: 'XXXX-XXXX-4821')]));
-      await _pump(tester, repo: repo);
-      expect(_in('verification-card', find.text('Fix the items below first, so Deligro can finish checking.')), findsOneWidget);
-      expect(find.text('Deligro is checking what you sent.'), findsNothing);
-    });
-
-    test('I1: the model reads verificationNote; empty is none', () {
-      expect(RiderProfile.fromJson(_profileJson(verificationNote: 'Sharper photo')).verificationNote, 'Sharper photo');
-      expect(RiderProfile.fromJson(_profileJson(verificationNote: '')).verificationNote, isNull);
-      expect(RiderProfile.fromJson(_profileJson()).verificationNote, isNull);
-    });
-
     test('I2: documents_expired reads as a plain sentence that points to Profile & documents', () {
       const text = 'Your documents have expired. Upload new ones in Profile & documents. You can take jobs again once Deligro has checked them.';
       expect(ApiException(409, 'documents_expired').friendly, text);
@@ -1780,12 +1695,11 @@ void main() {
       expect((await fresh.profile()).name, 'Ravi');
     });
 
-    test('an upload replaces the old document and sends the rider back to pending', () async {
+    test('an upload replaces the old document', () async {
       final repo = FixtureProfileRepository.create(scenario: 'new', now: _now);
       await repo.uploadDocument(type: 'aadhaar', number: '123456789012', file: _picked(head: _pdfHead));
       final p = await repo.profile();
       expect(p.documentOf('aadhaar')!.numberMasked, 'XXXX9012');
-      expect(p.verification, Verification.pending);
       await expectLater(
         repo.uploadDocument(type: 'photo', file: _picked(head: _videoHead)),
         throwsA(isA<ApiException>().having((e) => e.code, 'code', 'bad_type')),

@@ -9,6 +9,7 @@ import '../../state/session.dart';
 import '../../state/store.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/form_bits.dart';
+import 'open_close.dart';
 
 /// Store management (requirements §8): whether the shop is taking orders,
 /// busy mode, hours and weekly off, holidays, prep time, delivery / pickup,
@@ -125,75 +126,10 @@ Future<String?> _askText(BuildContext context, WidgetRef ref, String title, {Str
   return t == null || t.isEmpty ? null : t;
 }
 
-/// What customers see now, in a sentence.
-String statusWords(StoreInfo s) {
-  final until = s.closedUntil == null ? '' : DateFormat('h:mm a').format(s.closedUntil!);
-  return switch (s.status) {
-    'open' => 'Open · taking orders',
-    'temporarily_closed' => 'Closed until $until',
-    'holiday' => 'Closed today · holiday',
-    'weekly_off' => 'Closed today · weekly off',
-    'outside_hours' => 'Closed now · opens ${clock12(s.openingTime)}',
-    _ => 'Closed · not taking orders',
-  };
-}
-
 class _StatusCard extends ConsumerWidget {
   const _StatusCard({required this.state});
 
   final StoreState state;
-
-  Future<void> _set(BuildContext context, WidgetRef ref, bool open, {int? forMinutes}) async {
-    final ok = await runWrite(context, ref, () async {
-      final s = await ref.read(storeRepoProvider).setOpen(open, closeForMinutes: forMinutes);
-      ref.read(storeProvider.notifier).adopt(s);
-    });
-    // The home header and shop switcher read the open flag from /me.
-    if (ok) ref.read(vendorMeProvider.notifier).refresh(force: true);
-  }
-
-  Future<void> _close(BuildContext context, WidgetRef ref) async {
-    final choice = await showModalBottomSheet<int>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (sheet) => SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-                child: Text('Close the shop', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-              ),
-              if (state.store.scheduleSupported)
-                for (final (m, en) in const [
-                  (30, 'For 30 minutes'),
-                  (60, 'For 1 hour'),
-                  (120, 'For 2 hours'),
-                  (240, 'For 4 hours'),
-                ])
-                  ListTile(
-                    leading: const Icon(Icons.timer_outlined),
-                    title: Text(en),
-                    subtitle: Text('Opens again by itself'),
-                    onTap: () => Navigator.pop(sheet, m),
-                  ),
-              ListTile(
-                leading: const Icon(Icons.do_not_disturb_on_outlined),
-                title: Text('Until I open it again'),
-                onTap: () => Navigator.pop(sheet, 0),
-              ),
-              const SizedBox(height: 8),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (choice == null || !context.mounted) return;
-    await _set(context, ref, false, forMinutes: choice == 0 ? null : choice);
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -243,7 +179,7 @@ class _StatusCard extends ConsumerWidget {
             Text('Deligro controls when this shop opens and closes.', style: TextStyle(color: c.muted))
           else if (s.isOpen && s.closedUntil == null)
             OutlinedButton.icon(
-              onPressed: () => _close(context, ref),
+              onPressed: () => closeShop(context, ref, state.store),
               icon: const Icon(Icons.storefront_outlined),
               label: Text('Close shop'),
             )
@@ -251,7 +187,7 @@ class _StatusCard extends ConsumerWidget {
           // customers still can't see the shop, so only Deligro can turn it on.
           else if (s.approved)
             FilledButton.icon(
-              onPressed: () => _set(context, ref, true),
+              onPressed: () => setShopOpen(context, ref, true),
               icon: const Icon(Icons.store_rounded),
               label: Text('Open shop now'),
             ),
@@ -340,7 +276,16 @@ class _HoursPanel extends ConsumerWidget {
       helpText: 'Closes at',
     );
     if (close == null || !context.mounted) return;
-    await _save(context, ref, {'openingTime': hhmmOf(open), 'closingTime': hhmmOf(close)});
+    // Hours mean the shop opens and closes by itself, so a shop that was
+    // switched off is switched on with them.
+    final switchOn = !store.isOpen && store.approved;
+    final ok = await runWrite(context, ref, () async {
+      final repo = ref.read(storeRepoProvider);
+      var saved = await repo.update({'openingTime': hhmmOf(open), 'closingTime': hhmmOf(close)});
+      if (switchOn) saved = await repo.setOpen(true);
+      ref.read(storeProvider.notifier).adopt(saved);
+    }, done: 'Saved. The shop opens and closes by itself at these times.');
+    if (ok) ref.read(vendorMeProvider.notifier).refresh(force: true);
   }
 
   @override
@@ -360,7 +305,7 @@ class _HoursPanel extends ConsumerWidget {
               hasHours ? '${clock12(store.openingTime)} – ${clock12(store.closingTime)}' : 'No fixed hours',
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
-            subtitle: Text(hasHours ? 'Orders are only taken in these hours' : 'Open whenever the shop is switched on'),
+            subtitle: Text(hasHours ? 'The shop opens and closes by itself' : 'Open whenever the shop is switched on'),
             trailing: canEdit
                 ? Row(
                     mainAxisSize: MainAxisSize.min,

@@ -21,12 +21,6 @@ class ShopSwitcher extends ConsumerWidget {
     final label = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(color: shop.isOpen ? c.green : c.muted, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 8),
         Flexible(
           child: Text(
             shop.name,

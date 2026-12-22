@@ -92,8 +92,8 @@ class _LocationDisclosureScreenState extends ConsumerState<LocationDisclosureScr
                     ),
                     const SizedBox(height: 10),
                     const Text(
-                      'Deligro Rider collects your location to offer you orders nearby and to let a '
-                      'customer follow their delivery, even when the app is closed or not in use.',
+                      'Deligro Rider collects your location to offer you orders nearby, to let a '
+                      'customer follow their delivery and to tell the shop when you arrive, even when the app is closed or not in use.',
                       style: TextStyle(fontSize: 16, height: 1.4, fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 18),

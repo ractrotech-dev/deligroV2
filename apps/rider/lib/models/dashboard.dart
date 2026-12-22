@@ -9,7 +9,6 @@ import 'rider_me.dart';
 
 int _int(Object? v) => v is num ? v.round() : (v is String ? int.tryParse(v) ?? 0 : 0);
 
-double _dbl(Object? v) => v is num ? v.toDouble() : (v is String ? double.tryParse(v) ?? 0 : 0);
 
 DateTime? _date(Object? v) => v is String ? DateTime.tryParse(v) : null;
 
@@ -60,16 +59,6 @@ class DashToday {
       );
 }
 
-/// What is still to be paid, from the recorded ledger.
-class DashMoney {
-  const DashMoney({required this.pending});
-
-  /// Signed: negative means the rider owes Deligro.
-  final double pending;
-
-  factory DashMoney.fromJson(Map<String, dynamic> j) => DashMoney(pending: _dbl(j['pending']));
-}
-
 /// Figure 11: the delivery the rider is carrying.
 class DashCurrent {
   const DashCurrent({
@@ -118,7 +107,6 @@ class WeatherNotice {
 class RiderDashboard {
   const RiderDashboard({
     this.today = const DashToday(),
-    this.money,
     this.availability = RiderAvailabilityDto.offline,
     this.phase = 'offline',
     this.current,
@@ -128,8 +116,6 @@ class RiderDashboard {
 
   final DashToday today;
 
-  /// Null when the rider may not see money.
-  final DashMoney? money;
   final RiderAvailabilityDto availability;
   final String phase;
   final DashCurrent? current;
@@ -140,7 +126,6 @@ class RiderDashboard {
 
   factory RiderDashboard.fromJson(Map<String, dynamic> j) => RiderDashboard(
         today: DashToday.fromJson(_map(j['today'])),
-        money: j['money'] is Map ? DashMoney.fromJson(_map(j['money'])) : null,
         availability: j['availability'] is Map
             ? RiderAvailabilityDto.fromJson(_map(j['availability']))
             : RiderAvailabilityDto.offline,

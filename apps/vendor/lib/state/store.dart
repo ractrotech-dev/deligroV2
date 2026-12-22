@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/store_repository.dart';
@@ -6,11 +9,22 @@ import 'providers.dart';
 
 final storeRepoProvider = Provider((ref) => StoreRepository(ref.watch(apiProvider)));
 
-/// The Store screen's state; reloaded when the vendor switches shop.
+/// The shop's storefront and whether it is open, for the Store screen and the
+/// switch on Home. Reloaded when the vendor switches shop, and every minute while
+/// the app is in front: opening hours open and close the shop by the clock.
 class StoreNotifier extends AsyncNotifier<StoreState> {
   @override
   Future<StoreState> build() {
     ref.watch(activeShopSlugProvider);
+    final timer = Timer.periodic(const Duration(minutes: 1), (_) {
+      final life = WidgetsBinding.instance.lifecycleState;
+      if (life == null || life == AppLifecycleState.resumed) refresh();
+    });
+    final life = AppLifecycleListener(onResume: refresh);
+    ref.onDispose(() {
+      timer.cancel();
+      life.dispose();
+    });
     return ref.read(storeRepoProvider).load();
   }
 

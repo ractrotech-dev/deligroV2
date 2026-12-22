@@ -134,13 +134,13 @@ void main() {
     expect(find.text('Spice Hub is 3 min behind on AB12CD34'), findsOneWidget);
   });
 
-  testWidgets('changing the zone asks for that zone', (tester) async {
+  testWidgets('a zone saved before the picker went is ignored', (tester) async {
     final h = await _screen(tester);
     expect(h.live.calls.first, isNull);
     final container = ProviderScope.containerOf(tester.element(find.byType(LiveScreen)));
     container.read(zoneFilterProvider.notifier).set('z1');
     await _settle(tester);
-    expect(h.live.calls.last, 'z1');
+    expect(h.live.calls.last, isNull);
   });
 
   testWidgets('a manual advance from Live needs a reason', (tester) async {

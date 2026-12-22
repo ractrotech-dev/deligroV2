@@ -49,6 +49,17 @@ For when a rider has no change, for example an order of ₹150 paid with a ₹20
 - **A shop needs a map pin to go live.** Without one it stays off until someone pins it
   and switches it on, because the app cannot check its delivery area.
 - Vendor documents are kept on file. Nobody verifies or rejects them.
+- **Riders see no verification either** (2026-12-23): only Deligro creates accounts. Their
+  documents are kept on file, with expiry dates. A change to a rider's name, licence, vehicle
+  or payout account still needs Deligro's approval.
+- **Arriving at the shop is automatic** (2026-12-23): within 100 metres of the shop the rider is
+  marked as arrived and the shop is told once. The button stays for doing it by hand.
+- **A shop with opening hours opens and closes by itself** (2026-12-23). Saving the hours switches
+  the shop on. The shop can still close early: until its next opening time, for a few hours, or
+  until it switches itself on again.
+- **A shop left switched off in its opening hours is asked if it forgot** (2026-12-23): after 15
+  minutes, then at most every 3 hours and 3 times a day. Not on its weekly off, on a holiday, during
+  a timed closing, or when it has no opening hours.
 
 ## Language
 

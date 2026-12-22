@@ -159,7 +159,7 @@ void main() {
   testWidgets('Home has no warning when zones are assigned', (tester) async {
     await _pumpApp(tester, _me());
     expect(find.byKey(const Key('no-zones')), findsNothing);
-    expect(find.byKey(const Key('zone-picker')), findsOneWidget);
+    expect(find.byKey(const Key('zone-picker')), findsNothing);
   });
 
   testWidgets('More lists only permitted rows', (tester) async {

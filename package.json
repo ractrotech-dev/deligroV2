@@ -32,6 +32,7 @@
     "test:customer-features-sql": "tsx scripts/qa/customer-features-sql.ts",
     "test:location-privacy": "tsx scripts/qa/location-privacy.ts",
     "test:saved-address": "tsx scripts/qa/saved-address-authority.ts",
+    "test:shop-open-reminder": "tsx scripts/qa/shop-open-reminder.ts",
     "test:vendor-reviews": "tsx scripts/qa/vendor-reviews.ts",
     "test:developer-panel": "tsx scripts/qa/developer-panel.ts",
     "test:developer-health": "tsx scripts/qa/developer-health.ts",

@@ -37,18 +37,15 @@ class AvailabilityNotifier extends Notifier<RiderAvailabilityDto> {
       ref.watch(currentMeProvider.select((m) => m?.availability)) ??
       RiderAvailabilityDto.offline;
 
-  Future<void> _set(String action, {int? minutes}) async {
+  Future<void> _set(String action) async {
     state = await ref
         .read(riderRepoProvider)
-        .setStatus(action, minutes: minutes);
+        .setStatus(action);
   }
 
   Future<void> goOnline() => _set('online');
 
   Future<void> goOffline() => _set('offline');
-
-  /// [minutes] is 15, 30 or 60; null is "until I resume".
-  Future<void> takeBreak(int? minutes) => _set('break', minutes: minutes);
 
   Future<void> resume() => _set('resume');
 

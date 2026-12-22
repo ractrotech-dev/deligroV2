@@ -34,14 +34,14 @@ enum LocationGate {
 /// The registry entry behind the rider's location (src/lib/privacy/permissions.ts).
 const riderLocationPermission = 'rider_location_foreground';
 
-/// Prefs key for "the rider has seen the location disclosure". The `_v2` is the wording's
+/// Prefs key for "the rider has seen the location disclosure". The `_v3` is the wording's
 /// version in the registry (a test holds them together): new wording is read again.
-const locationDisclosureKey = 'loc_disclosure_v2';
+const locationDisclosureKey = 'loc_disclosure_v3';
 
 /// Prefs key for "and that opening the app puts them online by itself" (added
 /// to the disclosure later). Sharing while online needs only the first key;
 /// the app going online without a tap needs this one too.
-const autoOnlineDisclosureKey = 'auto_online_disclosure_v2';
+const autoOnlineDisclosureKey = 'auto_online_disclosure_v3';
 
 /// Idle riders post a fix every 30 s; on a delivery, every 10 s.
 const _idleEvery = Duration(seconds: 30);

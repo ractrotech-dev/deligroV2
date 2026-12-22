@@ -549,6 +549,7 @@ async function dataTier(): Promise<void> {
     delivered: async (orderId: string) => void notes.push(`delivered:${orderId}`),
     riderArrived: async (orderId: string, name: string | null) => void notes.push(`arrived:${orderId}:${name}`),
     riderHandedOver: async (driverId: string, orderId: string) => void notes.push(`handedOver:${driverId}:${orderId}`),
+    riderAtShop: async (orderId: string) => void notes.push(`atShop:${orderId}`),
   };
   const withRule = (rule: "never" | "cod" | "always" | "exceptions") => ({
     settings: { ...DEFAULT_SETTINGS, podPhotoRule: rule },
@@ -586,7 +587,7 @@ async function dataTier(): Promise<void> {
     assert.equal(delivery().cod_collected_amount, 350, "COD recorded at the order total");
     assert.ok(delivery().cod_collected_at);
     await settle();
-    assert.deepEqual(notes, [`onTheWay:${O1}`, `arrived:${O1}:Ravi Rider`, `delivered:${O1}`], "no incentive push follows the completion");
+    assert.deepEqual(notes, [`atShop:${O1}`, `onTheWay:${O1}`, `arrived:${O1}:Ravi Rider`, `delivered:${O1}`], "no incentive push follows the completion");
     assert.deepEqual(
       events().map((e) => e.kind),
       ["arrived_pickup", "picked_up", "departed", "arrived_drop", "delivered"]
@@ -644,6 +645,8 @@ async function dataTier(): Promise<void> {
     const taps = () => (patchBodies.deliveries ?? []).filter((b) => "last_action_id" in b).length;
     const writes = taps();
     assert.deepEqual(await act({ action: "arrive_pickup", actionId: aid() }), { ok: true, duplicate: true });
+    await settle();
+    assert.equal(notes.filter((n) => n.startsWith("atShop:")).length, 1, "the shop is told once, by the tap that landed");
     await act({ action: "pickup", actionId: aid(), code: "1234" });
     assert.deepEqual(await act({ action: "pickup", actionId: aid(), code: "0000" }), { ok: true, duplicate: true }, "a replayed pickup is not re-checked against the code");
     await act({ action: "start_trip", actionId: aid() });

@@ -123,7 +123,7 @@ const notificationCategories = [
   NotificationCategory('support', 'Support replies', 'Replies and status changes on your tickets.'),
   NotificationCategory('cash', 'Cash reminders', 'Cash to deposit, and when a deposit is confirmed or disputed.'),
   NotificationCategory('documents', 'Document reminders',
-      'Documents about to expire, and decisions on your documents, profile changes and verification.'),
+      'Documents about to expire, and decisions on your documents and profile changes.'),
   NotificationCategory('high_demand', 'High demand', 'When orders are waiting for riders.'),
 ];
 

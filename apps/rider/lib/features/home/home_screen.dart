@@ -19,8 +19,6 @@ import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../state/cash.dart';
 import '../cash/cash_strip.dart';
-import '../profile/profile_widgets.dart' show VerificationBadge;
-import '../earnings/earnings_widgets.dart' show earningsFeature;
 import '../history/history_filters.dart';
 import '../history/history_screen.dart' show historyLink;
 import '../../widgets/rows.dart' show RowsCard;
@@ -38,9 +36,9 @@ const dashboardPollEvery = Duration(seconds: 15);
 /// The `driver.history` switch in `/api/rider/me`'s `features`.
 const _historyFeature = 'driver.history';
 
-/// The rider's home: who they are, the small online switch, the delivery in
-/// hand, today's counts, the cash to submit, and Safety last. Riders are on a
-/// salary: what is to be paid shows only with `driver.earnings` on.
+/// The rider's home: who they are, with the online switch beside the bell, the
+/// delivery in hand, today's counts, the cash to submit, and Safety last. No
+/// salary figure shows here (docs/RULE-BOOK.md).
 /// Asked again every 15 s while it shows, when
 /// the app comes back to the front, and after an availability action.
 class HomeScreen extends ConsumerStatefulWidget {
@@ -184,8 +182,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
             children: [
-              if (me != null) _RiderHeader(me: me),
-              const SizedBox(height: 16),
+              // Also before the rider's details arrive: it holds the switch.
+              _RiderHeader(me: me),
               const AvailabilityCard(),
               // The app puts riders online by itself, where nothing may be asked.
               PermissionCard(
@@ -195,7 +193,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               ),
               const StaleSosBanner(),
               for (final w in dash.value?.weather ?? const <WeatherNotice>[]) WeatherNoticeCard(notice: w),
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
               ..._figures(context, me, dash),
               const SizedBox(height: 16),
               const RowsCard(children: [SafetyRow()]),
@@ -249,7 +247,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         const CashPanel(),
       ];
     }
-    final money = me?.feature(earningsFeature) == false ? null : d.money;
     final historyOn = me?.feature(_historyFeature) ?? true;
     return [
       CurrentDeliveryCard(current: d.current, onTap: () => context.go('/jobs')),
@@ -264,10 +261,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             : null,
       ),
       const CashPanel(),
-      if (money != null) ...[
-        const SizedBox(height: 16),
-        MoneyRow(figures: money),
-      ],
       const SizedBox(height: 14),
       _UpdatedLine(
         at: d.updatedAt,
@@ -326,12 +319,14 @@ class _UpdatedLine extends StatelessWidget {
 class _RiderHeader extends StatelessWidget {
   const _RiderHeader({required this.me});
 
-  final RiderMe me;
+  /// Null until `/api/rider/me` has answered.
+  final RiderMe? me;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final name = (me.name ?? '').trim();
+    final me = this.me;
+    final name = (me?.name ?? '').trim();
     final initial = name.isEmpty ? '' : name.characters.first.toUpperCase();
     return Row(
       children: [
@@ -339,7 +334,7 @@ class _RiderHeader extends StatelessWidget {
           width: 52,
           height: 52,
           child: NetImage(
-            url: me.avatarUrl,
+            url: me?.avatarUrl,
             radius: 26,
             fallback: Text(
               initial,
@@ -363,7 +358,7 @@ class _RiderHeader extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
-              if (me.riderCode != null) ...[
+              if (me?.riderCode != null) ...[
                 const SizedBox(height: 4),
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -375,23 +370,16 @@ class _RiderHeader extends StatelessWidget {
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
-                    me.riderCode!,
+                    me!.riderCode!,
                     style: dataStyle(context, size: 13),
                   ),
-                ),
-              ],
-              if (me.profile != null) ...[
-                const SizedBox(height: 6),
-                InkWell(
-                  key: const Key('verification-badge'),
-                  borderRadius: BorderRadius.circular(8),
-                  onTap: () => context.go('/more/profile'),
-                  child: VerificationBadge(me.profile!.verification),
                 ),
               ],
             ],
           ),
         ),
+        const SizedBox(width: 8),
+        const AvailabilityToggle(),
         const NotificationBell(),
       ],
     );

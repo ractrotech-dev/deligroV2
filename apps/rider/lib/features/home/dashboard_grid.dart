@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../core/money.dart';
 import '../../models/dashboard.dart';
 import '../../theme/app_theme.dart';
-import '../earnings/earnings_widgets.dart' show MoneyTile;
 import '../history/history_screen.dart' show notDeliveredWire;
 
 /// One count on Home (figures 1-6): a tinted tile that taps through.
@@ -196,33 +194,6 @@ class CountGrid extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-/// What is still to be paid, from the recorded ledger (negative: the rider owes
-/// Deligro). Riders get a fixed salary, so there is no pay per delivery to show.
-class MoneyRow extends StatelessWidget {
-  const MoneyRow({super.key, required this.figures});
-
-  final DashMoney figures;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final owing = figures.pending < 0;
-    return SizedBox(
-      width: double.infinity,
-      child: MoneyTile(
-        key: const Key('tile-earnings-pending'),
-        label: 'Salary to be paid',
-        value: money(figures.pending),
-        valueColor: owing ? c.deal : null,
-        caption: owing
-            ? 'You owe Deligro this — it comes off your next payment'
-            : 'Waiting for your next payment',
-        captionColor: owing ? c.deal : null,
-      ),
     );
   }
 }

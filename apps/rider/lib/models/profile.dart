@@ -14,34 +14,13 @@ String? _str(Object? v) => v is String && v.isNotEmpty ? v : null;
 Map<String, dynamic> _map(Object? v) =>
     v is Map ? Map<String, dynamic>.from(v) : const <String, dynamic>{};
 
-/// Where the rider stands with Deligro's verification.
-enum Verification {
-  unverified('Not verified'),
-  pending('Waiting for Deligro'),
-  verified('Verified'),
-  rejected('Needs attention');
-
-  const Verification(this.label);
-  final String label;
-
-  static Verification parse(Object? v) => switch (v) {
-    'pending' => Verification.pending,
-    'verified' => Verification.verified,
-    'rejected' => Verification.rejected,
-    _ => Verification.unverified,
-  };
-}
-
-/// `profile` in `GET /api/rider/me`: enough for the Home badge and the red dot
-/// on More. Null on a server without migration 0086.
+/// `profile` in `GET /api/rider/me`: enough for the red dot on More. Null on a server without migration 0086.
 class ProfileStatus {
   const ProfileStatus({
-    required this.verification,
     this.documentsComplete = false,
     this.needsAttention = false,
   });
 
-  final Verification verification;
   final bool documentsComplete;
   final bool needsAttention;
 
@@ -49,7 +28,6 @@ class ProfileStatus {
     if (v is! Map) return null;
     final j = Map<String, dynamic>.from(v);
     return ProfileStatus(
-      verification: Verification.parse(j['verification']),
       documentsComplete: j['documentsComplete'] == true,
       needsAttention: j['needsAttention'] == true,
     );
@@ -100,7 +78,7 @@ DocType? docTypeOf(String id) {
 
 String docTypeLabel(String id) => docTypeOf(id)?.label ?? id;
 
-/// Needed for verification whoever owns the vehicle.
+/// Asked of every rider, whoever owns the vehicle.
 const requiredDocTypes = ['aadhaar', 'driving_licence', 'photo'];
 
 /// Needed only when the rider rides their own vehicle (Deligro supplies the EV bike).
@@ -351,8 +329,6 @@ class RiderProfile {
     this.licence = const Licence(),
     this.emergency = const EmergencyContact(),
     this.payoutAccount,
-    this.verification = Verification.unverified,
-    this.verificationNote,
     this.everVerified = false,
     this.documents = const [],
     this.pendingChanges = const [],
@@ -368,14 +344,8 @@ class RiderProfile {
   final Licence licence;
   final EmergencyContact emergency;
   final PayoutAccount? payoutAccount;
-  final Verification verification;
-
-  /// Deligro's note on its last verification decision (why it said no, or how
-  /// it checked). Shown whenever it is there.
-  final String? verificationNote;
-
-  /// Whether Deligro has ever verified this rider, so changes to name, licence
-  /// and vehicle wait for approval (ruling P6-R3). The server sends it as
+  /// Whether changes to name, licence and vehicle wait for approval (ruling
+  /// P6-R3); the payout account always does. The server sends it as
   /// `everVerified`; a server that does not yet falls back to "verified now".
   final bool everVerified;
   final List<RiderDocument> documents;
@@ -405,11 +375,9 @@ class RiderProfile {
     licence: Licence.fromJson(_map(j['licence'])),
     emergency: EmergencyContact.fromJson(j['emergency']),
     payoutAccount: PayoutAccount.fromJson(j['payoutAccount']),
-    verification: Verification.parse(j['verification']),
-    verificationNote: _str(j['verificationNote']),
     everVerified: j['everVerified'] is bool
         ? j['everVerified'] as bool
-        : Verification.parse(j['verification']) == Verification.verified,
+        : j['verification'] == 'verified',
     documents: [
       for (final d in (j['documents'] as List? ?? const []))
         if (d is Map) RiderDocument.fromJson(Map<String, dynamic>.from(d)),

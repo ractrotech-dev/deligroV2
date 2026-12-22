@@ -49,7 +49,7 @@ Future<String?> showNameSheet(BuildContext context, ProfileRepository repo, Ride
     FormSheet(
       title: 'Change your name',
       intro: p.everVerified
-          ? 'Deligro has checked your name, so Deligro has to approve a change.'
+          ? 'Deligro has to approve a change to your name.'
           : 'Use your name as it is on your driving licence.',
       submitLabel: p.everVerified ? 'Send for approval' : 'Save',
       fields: [
@@ -192,7 +192,7 @@ Future<String?> showVehicleSheet(BuildContext context, ProfileRepository repo, R
     FormSheet(
       title: 'Your vehicle',
       intro: p.everVerified
-          ? 'Deligro has checked your vehicle, so Deligro has to approve a change.'
+          ? 'Deligro has to approve a change to your vehicle.'
           : 'Deligro supplies the EV bike. Choose "My own" only if you ride your own.',
       submitLabel: p.everVerified ? 'Send for approval' : 'Save',
       fields: [
@@ -246,7 +246,7 @@ Future<String?> showLicenceSheet(BuildContext context, ProfileRepository repo, R
     FormSheet(
       title: 'Driving licence',
       intro: p.everVerified
-          ? 'Deligro has checked your licence, so Deligro has to approve a change. Upload the new licence in Documents too.'
+          ? 'Deligro has to approve a change to your licence. Upload the new licence in Documents too.'
           : 'Add your licence number and the date it runs out.',
       submitLabel: p.everVerified ? 'Send for approval' : 'Save',
       fields: [

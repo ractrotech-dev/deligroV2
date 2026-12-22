@@ -9,10 +9,12 @@ import '../../models/dashboard.dart';
 import '../../state/dashboard.dart';
 import '../../state/growth.dart';
 import '../../state/session.dart';
+import '../../state/store.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/stage.dart';
 import '../../widgets/states.dart';
 import '../shell/shop_switcher.dart';
+import '../store/open_close.dart';
 
 /// The dashboard (requirements §1), laid out as the client's mockup: the shop,
 /// then every figure in a two-column grid, then marketing requests.
@@ -27,12 +29,13 @@ class HomeScreen extends ConsumerWidget {
         title: const ShopSwitcher(),
         centerTitle: false,
         actions: [
+          const ShopOpenSwitch(),
           IconButton(
             tooltip: 'Notifications',
             onPressed: () => context.push('/more/notifications'),
             icon: Badge(
               isLabelVisible: ref.watch(unreadCountProvider) > 0,
-              label: Text('${ref.watch(unreadCountProvider)}'),
+              label: Text(ref.watch(unreadCountProvider) > 99 ? '99+' : '${ref.watch(unreadCountProvider)}'),
               child: const Icon(Icons.notifications_none_rounded),
             ),
           ),
@@ -40,7 +43,10 @@ class HomeScreen extends ConsumerWidget {
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: () => ref.read(dashboardProvider.notifier).refresh(),
+        onRefresh: () => Future.wait([
+          ref.read(dashboardProvider.notifier).refresh(),
+          ref.read(storeProvider.notifier).refresh(),
+        ]),
         child: dash.when(
           // The shop card and the figure grid, in the shape they load into.
           loading: () => Semantics(
@@ -183,7 +189,7 @@ class _Body extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        if (me != null) _ShopCard(name: me.activeShop.name, open: me.activeShop.isOpen, ordersToday: d.todayOrders),
+        if (me != null) _ShopCard(name: me.activeShop.name, ordersToday: d.todayOrders),
         const SizedBox(height: 12),
         GridView.count(
           crossAxisCount: 2,
@@ -232,14 +238,14 @@ class _Body extends ConsumerWidget {
 }
 
 class _ShopCard extends ConsumerWidget {
-  const _ShopCard({required this.name, required this.open, required this.ordersToday});
+  const _ShopCard({required this.name, required this.ordersToday});
   final String name;
-  final bool open;
   final int ordersToday;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
+    final store = ref.watch(storeProvider).value?.store;
     return Material(
       color: c.surface,
       shape: RoundedRectangleBorder(
@@ -270,28 +276,11 @@ class _ShopCard extends ConsumerWidget {
                     ),
                     const SizedBox(height: 2),
                     Text('$ordersToday orders today', style: TextStyle(color: c.muted, fontSize: 13)),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: open ? c.greenSoft : c.surface2,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 7,
-                      height: 7,
-                      decoration: BoxDecoration(color: open ? c.green : c.muted, shape: BoxShape.circle),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      open ? 'Open' : 'Closed',
-                      style: TextStyle(color: open ? c.green : c.muted, fontWeight: FontWeight.w700, fontSize: 12.5),
-                    ),
+                    // Why, and until when: the switch above only says off.
+                    if (store != null && !store.takingOrders) ...[
+                      const SizedBox(height: 2),
+                      Text(statusWords(store), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                    ],
                   ],
                 ),
               ),

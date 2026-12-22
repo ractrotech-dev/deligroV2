@@ -23,6 +23,7 @@ import {
 } from "@/lib/data-access/schema-probe";
 import { notifyShop } from "@/lib/notifications/notify-user";
 import { forceRiderOffline } from "@/lib/data-access/rider-status";
+import { remindClosedShops } from "@/lib/data-access/shop-open-reminder";
 import { sendCashReminders } from "@/lib/data-access/rider-cash";
 import {
   alertDelays,
@@ -74,6 +75,9 @@ import { maybeRefreshZoneWeather } from "@/lib/data-access/zone-weather";
  *      latch. Also the fan-out of scheduled announcements once they start
  *      (`pushStartedAnnouncements`, once each: the row's `pushed_at` claim).
  *
+ *   7. **A shop left switched off in its own opening hours**
+ *      (`data-access/shop-open-reminder.ts`): asked whether it forgot to open.
+ *
  * (2) rings once per order: the `rateLimit` bucket is the latch, so a sweep
  * every minute does not become a ring every minute.
  *
@@ -115,6 +119,8 @@ export interface SweepResult {
   proofPhotosRemoved: number;
   /** Customer accounts erased after their waiting time (0208). */
   accountsErased: number;
+  /** Shops reminded that they are switched off in their own opening hours. */
+  shopOpenReminders: number;
 }
 
 function one<T>(v: T | T[] | null | undefined): T | null {
@@ -532,6 +538,7 @@ export async function sweepDispatch(now = Date.now()): Promise<SweepResult> {
     announcementPushes,
     proofPhotosRemoved,
     accountsErased,
+    shopOpenReminders,
   ] = await Promise.all([
     safe(redispatchOrders(now, windowSeconds)),
     safe(offlineExpiredRiders(new Date(now))),
@@ -552,6 +559,7 @@ export async function sweepDispatch(now = Date.now()): Promise<SweepResult> {
     safe(pushStartedAnnouncements(now)),
     safe(purgeProofPhotos(now)),
     safe(runPrivacyJobs(now)),
+    safe(remindClosedShops(new Date(now))),
     safe(cancelEmptyOrders(supabase, now)),
   ]);
   // 0160: campaign statuses follow their windows, and shops hear when theirs
@@ -571,6 +579,7 @@ export async function sweepDispatch(now = Date.now()): Promise<SweepResult> {
     announcementPushes,
     proofPhotosRemoved,
     accountsErased,
+    shopOpenReminders,
   };
 }
 

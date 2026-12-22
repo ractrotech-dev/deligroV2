@@ -237,8 +237,6 @@ void main() {
       expect(_in('tile-cancelled', find.text('6')), findsOneWidget);
       expect(_in('tile-cancelled', find.text('Cancelled')), findsOneWidget);
       expect(_in('tile-cancelled', find.text('1 failed')), findsOneWidget);
-      // Salary to be paid
-      expect(_in('tile-earnings-pending', find.text('₹650')), findsOneWidget);
       // 10
       expect(find.byType(AvailabilityCard), findsOneWidget);
       // Safety is the last thing on Home.
@@ -259,52 +257,13 @@ void main() {
       expect(find.text('Updated 12:04 PM'), findsOneWidget);
     });
 
-    testWidgets('Home shows salary to be paid, and no incentive or per-delivery figure', (tester) async {
-      await _pump(tester, repo: _Fake(_json()));
-      expect(
-        _in('tile-earnings-pending', find.text('Waiting for your next payment')),
-        findsOneWidget,
-      );
-      for (final word in ['ncentive', 'onus', 'arget', 'earnings']) {
+    testWidgets('no salary figure on Home, even with driver.earnings on and money sent', (tester) async {
+      await _pump(tester, repo: _Fake(_json()), me: _me(features: const {'driver.earnings': true}));
+      expect(find.byKey(const Key('tile-deliveries')), findsOneWidget);
+      expect(find.textContaining('₹'), findsNothing);
+      for (final word in ['alary', 'to be paid', 'ncentive', 'onus', 'arget', 'earnings']) {
         expect(find.textContaining(word), findsNothing, reason: word);
       }
-    });
-
-    testWidgets('owing says it comes off the next payout', (tester) async {
-      final j = _json();
-      (j['money'] as Map<String, dynamic>)['pending'] = -120;
-      await _pump(tester, repo: _Fake(j));
-      expect(
-        _in(
-          'tile-earnings-pending',
-          find.text('You owe Deligro this — it comes off your next payment'),
-        ),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('earnings off hides 7, 8, 9 and 12 and keeps the counts', (
-      tester,
-    ) async {
-      await _pump(tester, repo: _Fake(_json(money: false)));
-      expect(find.byKey(const Key('tile-earnings-pending')), findsNothing);
-      expect(find.textContaining('₹'), findsNothing);
-      expect(find.byKey(const Key('tile-deliveries')), findsOneWidget);
-      expect(find.byKey(const Key('tile-cancelled')), findsOneWidget);
-      expect(find.byType(AvailabilityCard), findsOneWidget);
-      expect(find.byKey(const Key('current-delivery')), findsOneWidget);
-    });
-
-    testWidgets('the riders own switch hides the money even if sent', (
-      tester,
-    ) async {
-      await _pump(
-        tester,
-        repo: _Fake(_json()),
-        me: _me(features: const {'driver.earnings': false}),
-      );
-      expect(find.byKey(const Key('tile-earnings-pending')), findsNothing);
-      expect(find.textContaining('₹'), findsNothing);
     });
 
     testWidgets('a brand-new rider sees zeros and dashes, no errors', (
@@ -322,17 +281,9 @@ void main() {
         expect(_in('tile-$k', find.text('0')), findsOneWidget, reason: k);
       }
       expect(find.textContaining('failed'), findsNothing);
-      expect(_in('tile-earnings-pending', find.text('₹0')), findsOneWidget);
       expect(find.text('No active delivery'), findsOneWidget);
       expect(find.textContaining('NaN'), findsNothing);
       expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('money owed shows as a minus', (tester) async {
-      final j = _json();
-      (j['money'] as Map<String, dynamic>)['pending'] = -120;
-      await _pump(tester, repo: _Fake(j));
-      expect(_in('tile-earnings-pending', find.text('−₹120')), findsOneWidget);
     });
   });
 
@@ -482,7 +433,7 @@ void main() {
 
   group('another rider on the same phone', () {
     Map<String, dynamic> riderA() {
-      final j = _json(
+      return _json(
         today: {
           'deliveries': 9,
           'pending': 0,
@@ -493,8 +444,6 @@ void main() {
           'failed': 0,
         },
       );
-      (j['money'] as Map<String, dynamic>)['pending'] = 9999;
-      return j;
     }
 
     testWidgets(
@@ -507,21 +456,19 @@ void main() {
           repo: repo,
           meFn: () => _me(id: who),
         );
-        expect(_in('tile-earnings-pending', find.text('₹9,999')), findsOneWidget);
+        expect(_in('tile-completed', find.text('7')), findsOneWidget);
         repo
           ..hold = Completer<void>()
           ..json = _json();
         who = 'rider-b';
         where.container.invalidate(meProvider);
         await _settle(tester);
-        expect(find.text('₹9,999'), findsNothing);
         expect(find.byKey(const Key('tile-completed')), findsNothing);
         expect(find.byType(CircularProgressIndicator), findsOneWidget);
         // Their own answer, when it comes, is what shows.
         repo.hold!.complete();
         await _settle(tester);
         expect(_in('tile-completed', find.text('5')), findsOneWidget);
-        expect(find.text('₹9,999'), findsNothing);
       },
     );
 
@@ -535,18 +482,16 @@ void main() {
           repo: repo,
           meFn: () => _me(id: who),
         );
-        expect(_in('tile-earnings-pending', find.text('₹9,999')), findsOneWidget);
+        expect(_in('tile-completed', find.text('7')), findsOneWidget);
         repo.error = ApiException(500, 'server_error');
         who = 'rider-b';
         where.container.invalidate(meProvider);
         await _settle(tester);
-        expect(find.text('₹9,999'), findsNothing);
         expect(find.byKey(const Key('tile-completed')), findsNothing);
         expect(find.byKey(const Key('dashboard-retry')), findsOneWidget);
         // Later refreshes that fail do not bring them back either.
         await tester.pump(const Duration(seconds: 15));
         await _settle(tester);
-        expect(find.text('₹9,999'), findsNothing);
       },
     );
   });

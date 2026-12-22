@@ -8,6 +8,7 @@ import {
   notifyOnTheWay,
   notifyRiderArrived,
   notifyRiderHandedOver,
+  notifyVendorRiderArrived,
 } from "@/lib/notifications/order-events";
 import { captureError } from "@/lib/obs/emit";
 import { isPlausibleFix } from "@/lib/geo/fix";
@@ -133,6 +134,8 @@ export interface DeliveryNotifier {
   delivered: (orderId: string) => Promise<unknown>;
   riderArrived: (orderId: string, riderName: string | null) => Promise<unknown>;
   riderHandedOver: (driverId: string, orderId: string) => Promise<unknown>;
+  /** The shop: the rider is there to collect, by tap or by position. */
+  riderAtShop: (orderId: string, riderName: string | null) => Promise<unknown>;
 }
 
 const PUSH: DeliveryNotifier = {
@@ -140,6 +143,7 @@ const PUSH: DeliveryNotifier = {
   delivered: notifyDelivered,
   riderArrived: notifyRiderArrived,
   riderHandedOver: notifyRiderHandedOver,
+  riderAtShop: notifyVendorRiderArrived,
 };
 
 /**
@@ -533,6 +537,7 @@ async function applyStep(
       });
       const settled = await settleWrite(supabase, driverId, orderId, input.action, write);
       if (settled !== "moved") return settled;
+      if (input.action === "arrive_pickup") await announceAtShop(supabase, driverId, orderId, notify);
       if (input.action === "arrive_drop") await announceArrival(supabase, row.id, driverId, orderId, notify);
       return { ok: true };
     }
@@ -650,16 +655,38 @@ async function announceArrival(
         .is("arrival_notified_at", null);
       if (error && isMissingColumnOnWrite(error)) rememberColumn(DISPATCH_COLUMNS, false);
     }
-    const { data: rider } = await supabase
-      .from("profiles")
-      .select("full_name")
-      .eq("id", driverId)
-      .maybeSingle()
-      .overrideTypes<{ full_name: string | null }>();
-    const name = rider?.full_name?.trim() || null;
+    const name = await riderName(supabase, driverId);
     deferNotify(() => notify.riderArrived(orderId, name));
   } catch (e) {
     captureError(e, { source: "rider-delivery-actions/arrival", orderId, driverId, attrs: { event: "arrival_notice" } });
+  }
+}
+
+async function riderName(supabase: AdminClient, driverId: string): Promise<string | null> {
+  const { data } = await supabase
+    .from("profiles")
+    .select("full_name")
+    .eq("id", driverId)
+    .maybeSingle()
+    .overrideTypes<{ full_name: string | null }>();
+  return data?.full_name?.trim() || null;
+}
+
+/**
+ * The shop is told the rider is there. Once: `arrived_pickup_at` is set-once and
+ * this runs only for the write that set it. Best-effort.
+ */
+async function announceAtShop(
+  supabase: AdminClient,
+  driverId: string,
+  orderId: string,
+  notify: DeliveryNotifier
+): Promise<void> {
+  try {
+    const name = await riderName(supabase, driverId);
+    deferNotify(() => notify.riderAtShop(orderId, name));
+  } catch (e) {
+    captureError(e, { source: "rider-delivery-actions/shop-arrival", orderId, driverId, attrs: { event: "arrival_notice" } });
   }
 }
 

@@ -33,7 +33,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_geolocator.dart';
 
-const _prefKey = 'loc_disclosure_v2';
+const _prefKey = 'loc_disclosure_v3';
 
 class _Clock {
   DateTime now = DateTime(2026, 10, 21, 9);
@@ -674,7 +674,7 @@ void main() {
 
       await _tap(tester, find.text('Not now'));
       expect(h.repo.statusCalls, isEmpty);
-      expect(find.text("You're offline"), findsOneWidget);
+      expect(_switchIs(false), findsOneWidget);
       expect(h.geo.streamsOpened, 0);
       expect(h.prefs.getBool(_prefKey), isNot(true));
     });
@@ -689,7 +689,7 @@ void main() {
       expect(h.prefs.getBool(_prefKey), isTrue);
       expect(h.repo.statusCalls, ['online']);
       expect(h.geo.streamsOpened, 1);
-      expect(find.text("You're online"), findsOneWidget);
+      expect(_switchIs(true), findsOneWidget);
 
       // Going offline stops it; the next time there is no disclosure.
       await _tap(tester, _switch);
@@ -711,7 +711,7 @@ void main() {
         findsOneWidget,
       );
       expect(h.repo.statusCalls, isEmpty);
-      expect(find.text("You're offline"), findsOneWidget);
+      expect(_switchIs(false), findsOneWidget);
 
       await _tap(tester, find.text('Open settings'));
       expect(h.geo.appSettingsOpened, 1);
@@ -763,7 +763,7 @@ void main() {
 
       expect(h.repo.statusCalls, ['online']);
       expect(h.geo.streamsOpened, 0);
-      expect(find.text("You're offline"), findsOneWidget);
+      expect(_switchIs(false), findsOneWidget);
     });
 
     testWidgets('already online when the app opens: sharing resumes', (
@@ -771,7 +771,7 @@ void main() {
     ) async {
       final h = await _pumpCard(tester, startOnline: true);
       expect(h.geo.streamsOpened, 1);
-      expect(find.text("You're online"), findsOneWidget);
+      expect(_switchIs(true), findsOneWidget);
     });
 
     testWidgets('already online but the permission is gone: told, with Open settings', (
@@ -784,7 +784,7 @@ void main() {
       );
       expect(h.geo.streamsOpened, 0);
       expect(tester.takeException(), isNull);
-      expect(find.text("You're online"), findsOneWidget);
+      expect(_switchIs(true), findsOneWidget);
       expect(
         find.text('Deligro needs your location to send you orders.'),
         findsOneWidget,
@@ -1199,6 +1199,12 @@ void main() {
 
 final _switch = find.byKey(const Key('availability-switch'));
 
+/// Home's switch has no words: it is on or off.
+Finder _switchIs(bool on) => find.descendant(
+      of: _switch,
+      matching: find.byWidgetPredicate((w) => w is Switch && w.value == on),
+    );
+
 Future<void> _settle(WidgetTester tester, {int rounds = 8}) async {
   for (var i = 0; i < rounds; i++) {
     await tester.runAsync(
@@ -1330,7 +1336,9 @@ Future<_CardHarness> _pumpCard(
       GoRoute(
         path: '/',
         builder: (_, _) => const Scaffold(
-          body: SingleChildScrollView(child: AvailabilityCard()),
+          body: SingleChildScrollView(
+            child: Column(children: [AvailabilityToggle(), AvailabilityCard()]),
+          ),
         ),
       ),
       locationDisclosureRoute,

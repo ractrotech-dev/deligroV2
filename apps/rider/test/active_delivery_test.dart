@@ -845,6 +845,31 @@ void main() {
       expect(find.byKey(const Key('near-banner')), findsNothing, reason: 'one time only');
       expect(find.byKey(const Key('primary-pulse')), findsOneWidget);
     });
+
+    testWidgets('Problem sits beside the big button and opens the shop issues', (tester) async {
+      await _pump(tester);
+      final big = tester.getRect(find.byKey(const Key('primary-action')));
+      final small = tester.getRect(find.byKey(const Key('report-problem')));
+      expect(small.left, greaterThan(big.right));
+      expect(small.center.dy, closeTo(big.center.dy, 1));
+      expect(small.width, lessThan(big.width / 2));
+      await _tap(tester, find.byKey(const Key('report-problem')));
+      expect(find.text('Problem at the shop?'), findsOneWidget);
+    });
+
+    testWidgets('the server marks the arrival at the shop: the screen moves on and says so', (tester) async {
+      final h = await _pump(tester);
+      expect(find.text("I've arrived at the shop"), findsOneWidget);
+      // As the server does from the phone's position: no tap in this app.
+      await h.repo.inner.act(
+        QueuedAction.create(orderId: (await h.repo.board()).active!.orderId, action: 'arrive_pickup', now: h.clock.now),
+      );
+      await h.container.read(boardProvider.notifier).refresh();
+      await _settle(tester);
+      expect(find.text("You've arrived at the shop. The shop has been told."), findsOneWidget);
+      expect(find.text("I've arrived at the shop"), findsNothing);
+      expect(h.repo.acts, isEmpty);
+    });
   });
 
   group('SOS and changed instructions', () {

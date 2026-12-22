@@ -85,17 +85,10 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
               if (!_searching) _query = '';
             }),
           ),
-          if (canImport)
-            IconButton(
-              tooltip: 'Bulk upload',
-              icon: const Icon(Icons.upload_file_rounded),
-              onPressed: () => context.push('/more/products/bulk'),
-            ),
           if (menu != null)
             PopupMenuButton<String>(
               onSelected: (v) {
                 if (v == 'reorder') context.push('/more/products/reorder');
-                if (v == 'bulk') context.push('/more/products/bulk');
                 if (v.startsWith('sort:')) setState(() => _sort = ProductSort.values.byName(v.substring(5)));
               },
               itemBuilder: (_) => [
@@ -109,17 +102,34 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                 if (menu.canEdit) ...[
                   const PopupMenuDivider(),
                   PopupMenuItem(value: 'reorder', child: Text('Change menu order')),
-                  if (canImport) PopupMenuItem(value: 'bulk', child: Text('Bulk upload from a sheet')),
                 ],
               ],
             ),
         ],
       ),
       floatingActionButton: (menu?.canEdit ?? false)
-          ? FloatingActionButton.extended(
-              onPressed: () => context.push('/more/products/new'),
-              icon: const Icon(Icons.add_rounded),
-              label: Text('Add item'),
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                FloatingActionButton.extended(
+                  onPressed: () => context.push('/more/products/new'),
+                  icon: const Icon(Icons.add_rounded),
+                  label: Text('Add item'),
+                ),
+                // Many items at once, from a sheet.
+                if (canImport) ...[
+                  const SizedBox(height: 10),
+                  FloatingActionButton.extended(
+                    heroTag: 'bulk-upload',
+                    onPressed: () => context.push('/more/products/bulk'),
+                    backgroundColor: context.colors.surface,
+                    foregroundColor: context.colors.ink,
+                    icon: const Icon(Icons.upload_file_rounded),
+                    label: const Text('Bulk upload'),
+                  ),
+                ],
+              ],
             )
           : null,
       body: switch (async) {
@@ -250,7 +260,8 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
         );
       }
     }
-    rows.add(const SizedBox(height: 96));
+    // Clear of the buttons over the list.
+    rows.add(const SizedBox(height: 164));
     return ListView(children: rows);
   }
 

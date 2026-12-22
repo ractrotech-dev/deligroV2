@@ -196,7 +196,7 @@ class _DocumentUploadScreenState extends ConsumerState<DocumentUploadScreen> {
       navigator.pop();
       messenger
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('${type.label} sent. Waiting for Deligro.')));
+        ..showSnackBar(SnackBar(content: Text('${type.label} uploaded.')));
     } on PhotoTooLargeException {
       _failed(file: 'photo_too_large');
     } on UnshrinkableException {
@@ -268,7 +268,7 @@ class _DocumentUploadScreenState extends ConsumerState<DocumentUploadScreen> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        'This replaces your current ${type.label.toLowerCase()}. Deligro will check the new one again.',
+                        'This replaces your current ${type.label.toLowerCase()}.',
                         style: const TextStyle(height: 1.35),
                       ),
                     ),

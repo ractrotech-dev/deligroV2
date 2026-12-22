@@ -89,6 +89,37 @@ void main() {
     expect(find.byKey(const Key('call-customer')), findsOneWidget);
   });
 
+  for (final (width, scale) in [(390.0, 1.0), (360.0, 1.0), (360.0, 1.5)]) {
+    testWidgets('the action buttons fill the bar in even rows (${width.toInt()} px, text x$scale)', (tester) async {
+      Rect r(String key) => tester.getRect(find.byKey(Key('action-$key')));
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      // Five allowed: the main step alone, then two rows of two.
+      await _screen(tester);
+      tester.view.physicalSize = Size(width, 3200);
+      await _settle(tester);
+      expect(tester.takeException(), isNull);
+      expect((r('advance').left, r('advance').right), (16.0, width - 16));
+      for (final (a, b) in [('reassign', 'escalate'), ('note', 'cancel')]) {
+        expect((r(a).left, r(b).right), (16.0, width - 16));
+        expect(r(a).size, r(b).size);
+        expect(r(a).top, r(b).top);
+      }
+
+      // Four: two rows of two, the main step the same size as the rest.
+      await _screen(tester,
+          repo: FakeOrdersRepository(
+            detail: _detail(edit: (j) => {...j, 'allowed': {...(j['allowed'] as Map), 'note': false}}),
+          ));
+      tester.view.physicalSize = Size(width, 3200);
+      await _settle(tester);
+      expect(tester.takeException(), isNull);
+      expect(r('advance').size, r('reassign').size);
+      expect(r('cancel').right, width - 16);
+    });
+  }
+
   testWidgets('only the allowed actions are drawn', (tester) async {
     await _screen(tester);
     expect(find.byKey(const Key('action-advance')), findsOneWidget);

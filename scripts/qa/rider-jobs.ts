@@ -37,6 +37,7 @@ const mode = {
   failReads: new Set<string>(),
   /** Run once, just before the next PATCH on deliveries is applied (a race). */
   beforeDeliveryPatch: null as null | (() => void),
+  beforeDeliveryInsert: null as null | (() => void),
 };
 const obsEvents: Row[] = [];
 const patchBodies: Record<string, Row[]> = {};
@@ -50,6 +51,7 @@ const reset = () => {
   mode.missingTables.clear();
   mode.missingColumns.clear();
   mode.failReads.clear();
+  mode.beforeDeliveryInsert = null;
   mode.beforeDeliveryPatch = null;
 };
 const t = (name: string): Row[] => (db[name] ??= []);
@@ -205,6 +207,9 @@ const server = http.createServer((req, res) => {
       const out: Row[] = [];
       for (const item of incoming) {
         if (table === "deliveries") {
+          const hook = mode.beforeDeliveryInsert;
+          mode.beforeDeliveryInsert = null;
+          hook?.();
           if (t(table).some((r) => r.order_id === item.order_id)) {
             return send(409, { code: "23505", message: "duplicate key value violates unique constraint" });
           }
@@ -542,6 +547,21 @@ async function main(): Promise<void> {
   assert.deepEqual(await jobs.acceptOffer(A, O1, opts), { ok: false, error: "already_taken" });
   assert.equal(deliveryOf(O1)!.driver_id, B);
   ok("accept racing a rival's claim: already_taken, the winner keeps the order");
+
+  // --- dispatch saves its offer between our read and our insert
+  for (const [holder, want] of [
+    [{ offered_driver_id: A, offered_at: ago(0) }, { ok: true }],
+    [{ offered_driver_id: B, offered_at: ago(0) }, { ok: false, error: "reserved" }],
+    [{ status: "assigned", driver_id: B }, { ok: false, error: "already_taken" }],
+  ] as const) {
+    reset();
+    seedRider(A, "alpha");
+    seedOrder(O1);
+    mode.beforeDeliveryInsert = () => void seedDelivery(O1, holder);
+    assert.deepEqual(await jobs.acceptOffer(A, O1, opts), want);
+    assert.equal(t("deliveries").filter((x) => x.order_id === O1).length, 1);
+  }
+  ok("accept while the offer is being saved: mine is accepted, another rider's is reserved, a claim is already_taken");
 
   // --- no position known: still accepts, writes no coordinates
   reset();
@@ -1042,6 +1062,54 @@ async function main(): Promise<void> {
   ok("reportDriverLocation: PGRST204 on driver_location_source retries without it (not only 42703)");
 
   // =========================================================================
+  // arriving at the shop by position: 100 m, once, the shop told once
+  // =========================================================================
+  {
+    const metresNorth = (m: number) => ({ lat: SHOP.lat + m / 111_195, lng: SHOP.lng });
+    const told = () => t("user_notifications").filter((n) => /arrived/i.test(n.title ?? ""));
+    const setup = (over: Row = {}) => {
+      reset();
+      seedRider(A, "alpha");
+      seedOrder(O1);
+      (t("orders")[0].restaurants as Row).owner_id = "owner-1";
+      seedDelivery(O1, { driver_id: A, status: "assigned", assigned_at: ago(MIN), arrived_pickup_at: null, ...over });
+    };
+    const report = (p: { lat: number; lng: number }) => orders.reportDriverLocation(A, p.lat, p.lng);
+
+    await sleep(200); // the rider in the case above is 60 m from the shop: let its message land first
+    setup();
+    await report(metresNorth(110));
+    await sleep(100);
+    assert.equal(told().length, 0, "nobody is told from 110 m");
+    assert.equal(deliveryOf(O1)!.arrived_pickup_at, null, "110 m is not there yet");
+    await report(metresNorth(90));
+    const stamp = deliveryOf(O1)!.arrived_pickup_at;
+    assert.ok(stamp, "90 m is there");
+    assert.equal(deliveryOf(O1)!.status, "assigned", "arrived is not picked up");
+    await settle(() => told().length > 0);
+    await report(metresNorth(20));
+    await report(metresNorth(20));
+    await sleep(100);
+    assert.equal(deliveryOf(O1)!.arrived_pickup_at, stamp, "stamped once");
+    assert.equal(told().length, 1, "the shop is told once");
+    assert.equal(told()[0].user_id, "owner-1");
+    ok("arrival: inside 100 m of the shop the rider is marked as arrived, once, and the shop is told once");
+
+    setup();
+    (t("orders")[0].restaurants as Row).lat = null;
+    assert.deepEqual(await report(metresNorth(0)), { ok: true, active: true });
+    assert.equal(deliveryOf(O1)!.arrived_pickup_at, null);
+    setup();
+    t("orders")[0].status = "cancelled";
+    assert.deepEqual(await report(metresNorth(0)), { ok: true, active: true });
+    assert.equal(deliveryOf(O1)!.arrived_pickup_at, null);
+    setup({ status: "picked_up", picked_up_at: ago(MIN) });
+    await report(metresNorth(0));
+    assert.equal(deliveryOf(O1)!.arrived_pickup_at, null);
+    ok("arrival: a shop with no pin, a cancelled order or food already picked up changes nothing, and the position is kept");
+  }
+
+  // =========================================================================
   // the board
   // =========================================================================
   reset();
@@ -1251,6 +1319,7 @@ async function main(): Promise<void> {
       delivered: async () => {},
       riderArrived: async () => {},
       riderHandedOver: async () => {},
+      riderAtShop: async () => {},
     };
     for (const [label, pay, required] of [
       ["no payment method", { payment_method: null, payment_status: null }, true],

@@ -14,7 +14,7 @@ import '../../widgets/async_view.dart';
 import '../../widgets/zone_picker.dart';
 import 'dashboard_grid.dart';
 
-/// Home: greeting, zone picker, and the eighteen-figure dashboard (§1). A
+/// Home: greeting and the eighteen-figure dashboard (§1). A
 /// manager with no zones is told so here, first, and shown no figures.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -61,8 +61,7 @@ class HomeScreen extends ConsumerWidget {
                         'Hi, ${me?.profile.displayName ?? ''}',
                         style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: c.ink, letterSpacing: -0.4),
                       ),
-                      const SizedBox(height: 12),
-                      const ZonePickerChip(),
+                      if (zonePickerShown) ...[const SizedBox(height: 12), const ZonePickerChip()],
                       if (noZones) ...[const SizedBox(height: 12), const NoZonesNotice()],
                       PermissionCard(
                         gate: ref.watch(permissionGateProvider),

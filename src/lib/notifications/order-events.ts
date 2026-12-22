@@ -558,6 +558,17 @@ export function notifyVendorRiderChanged(
   );
 }
 
+/** The rider is at the shop to collect: tapped, or within 100 m of its pin. */
+export function notifyVendorRiderArrived(orderId: string, riderName?: string | null): Promise<void> {
+  const id = shortOrderId(orderId);
+  const name = riderName?.trim();
+  return notifyVendor(
+    orderId,
+    { en: "Delivery partner has arrived 🛵" },
+    { en: `${name || "The delivery partner"} is at your shop to collect order #${id}.` }
+  );
+}
+
 /**
  * A manager or admin handed the order to a rider by hand (`assignRider`)
  * while dispatch's offer was out. The rider the offer was out to stops

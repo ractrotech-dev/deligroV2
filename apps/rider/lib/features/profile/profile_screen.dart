@@ -52,42 +52,6 @@ final profileRoute = GoRoute(
   ],
 );
 
-/// One line of "what is left to do" under the verification status.
-typedef Reason = ({String text, ChipTone tone});
-
-/// What stands between the rider and being verified, in plain words: what
-/// they have to do first, then what only Deligro can do.
-List<Reason> verificationReasons(RiderProfile p) {
-  final check = p.check;
-  String labels(List<String> types) => types.map(docTypeLabel).join(', ');
-  final out = <Reason>[];
-  if (check.missing.isNotEmpty) {
-    out.add((text: 'Upload your ${labels(check.missing)}.', tone: ChipTone.bad));
-  }
-  for (final type in check.rejected) {
-    final doc = p.documentOf(type);
-    final remark = doc?.remarks?.trim().replaceFirst(RegExp(r'[.!]+$'), '');
-    final why = remark == null || remark.isEmpty ? '' : ': $remark';
-    out.add((text: '${docTypeLabel(type)} was rejected$why. Upload a new one for Deligro to check.', tone: ChipTone.bad));
-  }
-  for (final type in check.expired) {
-    out.add((text: '${docTypeLabel(type)} has expired. Upload a new one for Deligro to check.', tone: ChipTone.bad));
-  }
-  for (final d in p.documents) {
-    if (d.expiringSoon && !check.rejected.contains(d.type)) {
-      final days = d.daysLeft!;
-      out.add((
-        text: '${docTypeLabel(d.type)} ${days == 0 ? 'expires today' : 'expires in $days ${days == 1 ? 'day' : 'days'}'}.',
-        tone: ChipTone.warn,
-      ));
-    }
-  }
-  if (check.awaitingReview.isNotEmpty) {
-    out.add((text: '${labels(check.awaitingReview)}: waiting for Deligro to check.', tone: ChipTone.quiet));
-  }
-  return out;
-}
-
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
@@ -204,7 +168,6 @@ class _ProfileBody extends ConsumerWidget {
     final editable = ref.watch(currentMeProvider)?.feature(profileEditFeature) ?? true;
     final decided = ref.watch(changeRequestsProvider(ref.watch(riderKeyProvider))).value?.where((r) => r.status != 'pending').take(3).toList() ??
         const <ChangeRequestView>[];
-    final reasons = verificationReasons(p);
     final owner = p.vehicle.owner == 'rider' ? 'My own vehicle' : "Deligro's vehicle";
     final docsDone = p.check.required.length - p.check.missing.length;
 
@@ -228,8 +191,6 @@ class _ProfileBody extends ConsumerWidget {
             ),
           ),
         ],
-        const SizedBox(height: 14),
-        _VerificationCard(profile: p, reasons: reasons),
         const RowsLabel('Personal'),
         RowsCard(
           children: [
@@ -444,140 +405,17 @@ class _Header extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    if (profile.riderCode != null)
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                        decoration: BoxDecoration(color: c.surface2, borderRadius: BorderRadius.circular(6)),
-                        child: Text(profile.riderCode!, style: dataStyle(context, size: 13)),
-                      ),
-                    VerificationBadge(profile.verification),
-                  ],
-                ),
+                if (profile.riderCode != null) ...[
+                  const SizedBox(height: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(color: c.surface2, borderRadius: BorderRadius.circular(6)),
+                    child: Text(profile.riderCode!, style: dataStyle(context, size: 13)),
+                  ),
+                ],
               ],
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _VerificationCard extends StatelessWidget {
-  const _VerificationCard({required this.profile, required this.reasons});
-
-  final RiderProfile profile;
-  final List<Reason> reasons;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    // What the rider has to do (not what only Deligro can do).
-    final todo = reasons.any((r) => r.tone != ChipTone.quiet);
-    final note = profile.verificationNote;
-    // The body leads with what to fix when there is something to fix, and
-    // never points at "items below" when there are none.
-    final (title, body, icon, color) = switch (profile.verification) {
-      Verification.verified => (
-        'You are verified',
-        todo ? 'Something needs your attention. Fix it below.' : 'Deligro has checked your documents.',
-        Icons.verified_rounded,
-        c.green,
-      ),
-      Verification.pending => (
-        'Waiting for Deligro',
-        todo ? 'Fix the items below first, so Deligro can finish checking.' : 'Deligro is checking what you sent.',
-        Icons.hourglass_top_rounded,
-        c.accentInk,
-      ),
-      Verification.rejected => (
-        'Deligro needs more from you',
-        todo ? 'Fix the items below. Deligro will check them again before you can work.' : 'Deligro could not verify you.',
-        Icons.error_outline_rounded,
-        c.deal,
-      ),
-      Verification.unverified => (
-        'Not verified yet',
-        todo ? 'Fix the items below so Deligro can verify you.' : 'Upload your documents so Deligro can verify you.',
-        Icons.shield_outlined,
-        c.muted,
-      ),
-    };
-    return Panel(
-      key: const Key('verification-card'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, color: color),
-              const SizedBox(width: 10),
-              Expanded(child: Text(title, style: Theme.of(context).textTheme.titleMedium)),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(body, style: TextStyle(color: c.muted, height: 1.35)),
-          if (note != null) ...[
-            const SizedBox(height: 10),
-            Container(
-              key: const Key('verification-note'),
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: profile.verification == Verification.rejected ? c.dealSoft : c.surface2,
-                borderRadius: BorderRadius.circular(radiusBlock),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Deligro says', style: TextStyle(color: c.muted, fontSize: 12, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 2),
-                  Text(note, style: const TextStyle(height: 1.35)),
-                ],
-              ),
-            ),
-          ],
-          if (reasons.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            for (final r in reasons)
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6, right: 10),
-                      child: Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: switch (r.tone) {
-                            ChipTone.bad => c.deal,
-                            ChipTone.warn => c.accent,
-                            _ => c.muted,
-                          },
-                        ),
-                      ),
-                    ),
-                    Expanded(child: Text(r.text, style: const TextStyle(height: 1.35))),
-                  ],
-                ),
-              ),
-          ],
-          if (todo) ...[
-            const SizedBox(height: 12),
-            OutlinedButton(
-              key: const Key('open-documents'),
-              onPressed: () => context.push(documentsPath),
-              child: const Text('Go to documents'),
-            ),
-          ],
         ],
       ),
     );

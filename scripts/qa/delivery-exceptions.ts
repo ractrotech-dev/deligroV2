@@ -652,6 +652,7 @@ async function dataTier(): Promise<void> {
       delivered: async (orderId: string) => void log.push(`delivered:${orderId}`),
       riderArrived: async () => void log.push("arrived"),
       riderHandedOver: async () => void log.push("handedOver"),
+      riderAtShop: async () => void log.push("atShop"),
     },
   };
   const effects = {

@@ -201,8 +201,10 @@ class _FiltersSheetState extends State<_FiltersSheet> {
                               )),
                         ),
                     ]),
-                    heading('Zone'),
-                    const Align(alignment: Alignment.centerLeft, child: ZonePickerChip()),
+                    if (zonePickerShown) ...[
+                      heading('Zone'),
+                      const Align(alignment: Alignment.centerLeft, child: ZonePickerChip()),
+                    ],
                   ],
                 ),
               ),

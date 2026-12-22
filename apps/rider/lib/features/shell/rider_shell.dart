@@ -260,11 +260,13 @@ class _RiderShellState extends ConsumerState<RiderShell>
       body: Column(
         children: [
           const OfflineBanner(),
-          // The banner already stands clear of the status bar.
+          // The banner already stands clear of the status bar, and the tab bar
+          // below of the phone's bottom edge.
           Expanded(
             child: MediaQuery.removePadding(
               context: context,
               removeTop: banner,
+              removeBottom: true,
               child: shell,
             ),
           ),

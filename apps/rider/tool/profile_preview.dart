@@ -54,7 +54,7 @@ Future<void> main() async {
           riderCode: 'DR-0042',
           availability: RiderAvailabilityDto(isOnline: true, onlineSince: DateTime.now(), lastFixAt: DateTime.now()),
           phase: 'online',
-          profile: const ProfileStatus(verification: Verification.pending, needsAttention: true),
+          profile: const ProfileStatus(needsAttention: true),
         ),
       ),
     ],

@@ -13,9 +13,9 @@ void main() {
     }
   });
 
-  test('document reminders names the verification and change decisions', () {
+  test('document reminders names the document and change decisions', () {
     final h = hint('documents');
-    for (final word in ['expire', 'documents', 'profile changes', 'verification']) {
+    for (final word in ['expire', 'documents', 'profile changes']) {
       expect(h, contains(word));
     }
   });

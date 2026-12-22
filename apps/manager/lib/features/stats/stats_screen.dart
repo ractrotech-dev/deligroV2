@@ -60,8 +60,10 @@ class _Body extends ConsumerWidget {
         children: [
           const _PeriodPicker(),
           const SizedBox(height: 8),
-          const Align(alignment: Alignment.centerLeft, child: ZonePickerChip()),
-          const SizedBox(height: 8),
+          if (zonePickerShown) ...[
+            const Align(alignment: Alignment.centerLeft, child: ZonePickerChip()),
+            const SizedBox(height: 8),
+          ],
           stats.when(
             skipLoadingOnRefresh: true,
             skipLoadingOnReload: true,

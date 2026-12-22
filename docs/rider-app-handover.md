@@ -21,11 +21,15 @@ steps are yours.
 
 - **Online by default.** Opening the app puts the rider online by itself (`startOnline` in
   `/api/rider/me`; rule in `src/lib/rider/availability.ts`). A rider who switches off stays
-  off until 4 am. The big switch is now a small one in a slim row. A rider is asked once to
+  off until 4 am. The switch is a small one in Home's header, beside the bell,
+  with no words. The app has no way to start a break (removed 2026-12-23; the
+  rider website still has it). A break, or a problem with location,
+  shows under the header only while there is one. A rider is asked once to
   read the new wording of the location screen before the app does this.
 - **No salary, bonus, incentive or deduction screens** while `driver.earnings` is off
   (Admin → App features → Riders). It is off for everyone. The records stay under Admin →
   Riders. Older notes below that mention the Salary or Earnings tab apply only when it is on.
+- **Home never shows a salary figure**, even with `driver.earnings` on (removed 2026-12-23).
 - **Home** shows Delivered today, then Cash to submit, Collected today (and from how many
   cash orders) and To collect now. Safety is the last row on Home and in More.
 - The rider website (`/driver`) works the same way.

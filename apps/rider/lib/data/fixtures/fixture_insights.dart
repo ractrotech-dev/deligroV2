@@ -66,11 +66,6 @@ class FixtureInsightsRepository implements InsightsRepository {
               'cancelled': 2,
               'failed': 1,
             },
-      'money': _scenario == 'off'
-          ? null
-          : empty
-          ? {'pending': 0}
-          : {'pending': 650},
       'availability': {
         'isOnline': !empty,
         'breakUntil': null,

@@ -18,7 +18,6 @@ void main() {
     final repo = FixtureInsightsRepository.create(now: now, scenario: 'busy');
     final d = await repo.dashboard();
     expect(d.today.deliveries, 9);
-    expect(d.money, isNotNull);
     expect(d.current, isNotNull);
     final p1 = await repo.history();
     expect(p1.items, hasLength(20));
@@ -42,10 +41,5 @@ void main() {
     expect((await repo.history()).items, isEmpty);
     expect((await repo.performance()).acceptanceRate, isNull);
     expect((await repo.dashboard()).current, isNull);
-  });
-
-  test('earnings off carries no money anywhere', () async {
-    final repo = FixtureInsightsRepository.create(now: now, scenario: 'off');
-    expect((await repo.dashboard()).money, isNull);
   });
 }

@@ -328,7 +328,8 @@ class OrderActionFlows {
 }
 
 /// The buttons for what this manager may do to this order now — only the
-/// ones the server's `allowed` lists.
+/// ones the server's `allowed` lists. Two to a row, all one size and edge to
+/// edge; with an odd number the first, the main step, has a row to itself.
 class OrderActionsBar extends StatelessWidget {
   const OrderActionsBar({super.key, required this.order, required this.flows});
 
@@ -343,34 +344,63 @@ class OrderActionsBar extends StatelessWidget {
     final riderName = order.delivery?.rider?.name ?? order.summary.rider?.name;
     final legStatus = order.delivery?.status ?? order.summary.deliveryStatus;
     final newLeg = legStatus == DeliveryStatus.failed || legStatus == DeliveryStatus.cancelled;
+    // Every button the same: one height, one text size, and room for the words
+    // at half a small phone's width (longer ones wrap).
+    ButtonStyle even(ButtonStyle base) => base.copyWith(
+          minimumSize: const WidgetStatePropertyAll(Size(48, 52)),
+          padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 10, vertical: 8)),
+          textStyle: WidgetStatePropertyAll(
+            Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 15, fontWeight: FontWeight.w700),
+          ),
+        );
     Widget outlined(String key, IconData icon, String label, VoidCallback onTap, {bool danger = false}) => OutlinedButton.icon(
           key: Key('action-$key'),
           onPressed: onTap,
           icon: Icon(icon, size: 18),
-          label: Text(label),
-          style: danger ? OutlinedButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error) : null,
+          label: Text(label, textAlign: TextAlign.center),
+          style: even(danger
+              ? OutlinedButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error)
+              : const ButtonStyle()),
         );
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
+    final buttons = <Widget>[
+      if (a.advance != null)
+        FilledButton.icon(
+          key: const Key('action-advance'),
+          onPressed: () => flows.advance(order.summary.status),
+          icon: const Icon(Icons.arrow_forward, size: 18),
+          label: Text(advanceLabel(a.advance!), textAlign: TextAlign.center),
+          style: even(const ButtonStyle()),
+        ),
+      if (a.assign)
+        outlined('assign', Icons.two_wheeler, newLeg ? 'Assign a new rider' : 'Assign rider',
+            () => flows.pickRider(reassign: false, newLeg: newLeg)),
+      if (a.reassign)
+        outlined('reassign', Icons.swap_horiz, 'Reassign rider',
+            () => flows.pickRider(reassign: true, pickedUp: pickedUp, currentRider: riderName)),
+      if (a.escalate) outlined('escalate', Icons.priority_high, 'Escalate', flows.escalate),
+      if (a.correct) outlined('correct', Icons.edit_note, 'Correct', () => flows.correct(order)),
+      if (a.note) outlined('note', Icons.sticky_note_2_outlined, 'Add note', flows.note),
+      if (a.cancel) outlined('cancel', Icons.close, 'Cancel order', flows.cancel, danger: true),
+    ];
+    final alone = buttons.length.isOdd ? 1 : 0;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (a.advance != null)
-          FilledButton.icon(
-            key: const Key('action-advance'),
-            onPressed: () => flows.advance(order.summary.status),
-            icon: const Icon(Icons.arrow_forward, size: 18),
-            label: Text(advanceLabel(a.advance!)),
+        if (alone == 1) buttons.first,
+        for (var i = alone; i < buttons.length; i += 2) ...[
+          if (i > 0) const SizedBox(height: 8),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: buttons[i]),
+                const SizedBox(width: 8),
+                Expanded(child: buttons[i + 1]),
+              ],
+            ),
           ),
-        if (a.assign)
-          outlined('assign', Icons.two_wheeler, newLeg ? 'Assign a new rider' : 'Assign rider',
-              () => flows.pickRider(reassign: false, newLeg: newLeg)),
-        if (a.reassign)
-          outlined('reassign', Icons.swap_horiz, 'Reassign rider',
-              () => flows.pickRider(reassign: true, pickedUp: pickedUp, currentRider: riderName)),
-        if (a.escalate) outlined('escalate', Icons.priority_high, 'Escalate', flows.escalate),
-        if (a.correct) outlined('correct', Icons.edit_note, 'Correct', () => flows.correct(order)),
-        if (a.note) outlined('note', Icons.sticky_note_2_outlined, 'Add note', flows.note),
-        if (a.cancel) outlined('cancel', Icons.close, 'Cancel order', flows.cancel, danger: true),
+        ],
       ],
     );
   }
