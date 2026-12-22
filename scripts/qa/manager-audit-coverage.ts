@@ -40,9 +40,10 @@ const files = (dir: string, test: (f: string) => boolean): string[] => {
   const out: string[] = [];
   const walk = (d: string) => {
     for (const f of readdirSync(d)) {
-      const p = join(d, f);
+      // Forward slashes before the test: on Windows a "/manager-" pattern matched nothing.
+      const p = join(d, f).replace(/\\/g, "/");
       if (statSync(p).isDirectory()) walk(p);
-      else if (test(p)) out.push(p.replace(/\\/g, "/"));
+      else if (test(p)) out.push(p);
     }
   };
   walk(dir);
@@ -149,6 +150,8 @@ console.log("\n── 2. no direct business-table writes on the manager side ─
 const ALLOWED: Record<string, { tables: string[]; why: string }> = {
   "src/app/api/manager/notification-prefs/route.ts": { tables: ["notification_preferences"], why: "a person's own push switches" },
   "src/lib/data-access/manager-inbox.ts": { tables: ["user_notifications"], why: "a person marking their own inbox read" },
+  "src/lib/data-access/manager-marketing.ts": { tables: ["campaign_events"], why: "customers' views and taps on an offer, counted by the public track route" },
+  "src/lib/data-access/manager-phone-orders.ts": { tables: ["orders", "order_items"], why: "the order names its operator itself: channel and placed_by, locked by 0029" },
 };
 const STATEMENT = /(?<!storage)\.from\("([a-z_]+)"\)[^;]*?\.(insert|update|upsert|delete)\(/gs;
 const writers = [
