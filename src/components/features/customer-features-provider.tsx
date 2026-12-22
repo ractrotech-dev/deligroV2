@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { usePathname } from "next/navigation";
 import { defaults, type FeatureMap } from "@/lib/features/catalog";
 import { FeaturesProvider } from "@/components/features/features-provider";
 
@@ -30,9 +31,38 @@ export function CustomerFeaturesProvider({
   );
 }
 
-/** Hands this person's switches, read on the server, to the provider above. */
+/**
+ * Hands this person's switches, read on the server, to the provider above.
+ *
+ * The layout does not render again while someone moves around the app, so a page
+ * left open would keep the old answer. They are read again on opening checkout and
+ * on coming back to the tab, as the customer app does. A failed read keeps what we have.
+ */
 export function CustomerFeatureSync({ features }: Readonly<{ features: Record<string, boolean> }>) {
   const set = useContext(SetFeaturesContext);
+  const atCheckout = usePathname() === "/checkout";
   useEffect(() => set(features), [set, features]);
+  useEffect(() => {
+    let live = true;
+    const read = async () => {
+      try {
+        const res = await fetch("/api/me", { cache: "no-store" });
+        if (!res.ok) return;
+        const me = (await res.json()) as { features?: Record<string, boolean> };
+        if (live && me.features) set(me.features);
+      } catch {
+        // Keep what we have.
+      }
+    };
+    const onShow = () => {
+      if (document.visibilityState === "visible") void read();
+    };
+    if (atCheckout) void read();
+    document.addEventListener("visibilitychange", onShow);
+    return () => {
+      live = false;
+      document.removeEventListener("visibilitychange", onShow);
+    };
+  }, [set, atCheckout]);
   return null;
 }

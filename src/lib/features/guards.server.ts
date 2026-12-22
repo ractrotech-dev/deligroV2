@@ -2,7 +2,7 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { getProfile } from "@/lib/auth";
 import { resolveVendorRestaurant } from "@/lib/data-access/vendor-restaurant";
-import { FEATURE_OFF_MESSAGE, allOn, featuresFor, pickRole, type FeatureKey } from "@/lib/features/catalog";
+import { FEATURE_OFF_MESSAGE, featuresFor, pickRole, type FeatureKey } from "@/lib/features/catalog";
 import { FeatureDisabledError, getFeatures, isFeatureOn } from "@/lib/features/flags.server";
 
 /**
@@ -15,18 +15,24 @@ import { FeatureDisabledError, getFeatures, isFeatureOn } from "@/lib/features/f
 
 /**
  * Customer features are set per person. A guest has no person, so they follow the
- * "for everyone" value. Works for anyone in the customer app: an admin is never
- * switched off, and a failed profile read is a guest, not an error.
+ * "for everyone" value. Works for anyone in the customer app: a failed profile
+ * read is a guest, not an error.
  */
 export async function customerFeatureOn(key: FeatureKey): Promise<boolean> {
   return (await customerFeatures())[key] === true;
 }
 
-/** Every customer switch for whoever is asking: what `/api/me` and the website send. */
+/**
+ * Every customer switch for whoever is asking: what `/api/me` and the website send.
+ *
+ * An admin shopping in the customer app gets the "for everyone" value, not a pass.
+ * The owner's own phone is an admin, so a pass meant switching tips off changed
+ * nothing on the one screen they checked (2026-12-22).
+ */
 export async function customerFeatures(): Promise<Record<string, boolean>> {
   const profile = await getProfile().catch(() => null);
-  if (profile?.role === "admin") return pickRole("customer", allOn());
-  return pickRole("customer", await getFeatures("customer", profile?.id ?? null));
+  const subject = profile?.role === "admin" ? null : (profile?.id ?? null);
+  return pickRole("customer", await getFeatures("customer", subject));
 }
 
 /** Vendor features are set per shop: the shop this vendor is working in. */

@@ -149,7 +149,7 @@ export function CheckoutView({ config }: Readonly<{ config: CheckoutConfig }>) {
 
   // One definition of what an order costs, from the live platform settings the
   // server bills with — so the quote here equals the charge.
-  const charges = computeChargesWith(config, subtotal, tip);
+  const charges = computeChargesWith(config, subtotal, canTip ? tip : 0);
   const [status, setStatus] = useState<CheckoutStatus>("ready");
   const [error, setError] = useState<string | null>(null);
 

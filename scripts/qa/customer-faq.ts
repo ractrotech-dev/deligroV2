@@ -58,6 +58,14 @@ ok(
   "no wallet answers while the wallet is off",
 );
 
+// Tips: only while the switch is on.
+ok(!cashOnly.some((e) => e.id === "tip"), "no tip answer while tips are off");
+ok(
+  customerFaq({ settings: base, onlinePayments: false, tips: true }).some((e) => e.id === "tip"),
+  "tip answer comes back when tips are on",
+);
+ok(read("src/app/help/page.tsx").includes('tips: features["customer.tips"]'), "/help follows the tips switch");
+
 // Shape.
 const ids = cashOnly.map((e) => e.id);
 ok(new Set(ids).size === ids.length, "ids are unique");

@@ -35,6 +35,14 @@ class _Fixed extends CustomerFeaturesNotifier {
   final CustomerFeatures value;
   @override
   CustomerFeatures build() => value;
+  @override
+  Future<void> reload() async {}
+}
+
+/// Tips were on when the app opened; the server now says off.
+class _TurnedOffMeanwhile extends CustomerFeaturesNotifier {
+  @override
+  Future<void> reload() async => state = const CustomerFeatures({'customer.tips': false});
 }
 
 /// Answers every call the same way and counts them.
@@ -150,7 +158,7 @@ void main() {
   group('the checkout screen', () {
     setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
-    Future<void> open(WidgetTester tester, CustomerFeatures features) async {
+    Future<void> open(WidgetTester tester, CustomerFeatures features, {CustomerFeaturesNotifier Function()? notifier}) async {
       tester.view.physicalSize = const Size(1080, 9000);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
@@ -164,7 +172,7 @@ void main() {
           prefsProvider.overrideWithValue(prefs),
           supabaseProvider.overrideWithValue(_client),
           userIdProvider.overrideWithValue('u1'),
-          customerFeaturesProvider.overrideWith(() => _Fixed(features)),
+          customerFeaturesProvider.overrideWith(notifier ?? () => _Fixed(features)),
           settingsProvider.overrideWith((_) async => _settings),
           restaurantProvider.overrideWith((_, _) async => _shop),
           addressesProvider.overrideWith(_NoAddresses.new),
@@ -187,6 +195,12 @@ void main() {
       await open(tester, const CustomerFeatures({'customer.tips': false, 'customer.promo_codes': false}));
       expect(find.text('Tip the courier?'), findsNothing);
       expect(find.text('Have a code?'), findsNothing);
+    });
+
+    testWidgets('a switch turned off while the app was open is picked up here', (tester) async {
+      await open(tester, CustomerFeatures.unknown, notifier: _TurnedOffMeanwhile.new);
+      expect(find.text('Tip the courier?'), findsNothing);
+      expect(find.text('Have a code?'), findsOneWidget);
     });
   });
 }

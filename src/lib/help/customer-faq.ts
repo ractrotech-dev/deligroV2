@@ -46,6 +46,8 @@ export type FaqContext = {
   >;
   /** `onlinePaymentsEnabled()`: the admin switch AND the gateway keys. */
   onlinePayments: boolean;
+  /** The "Rider tips" switch (Admin → App features). Left out = no tip answer. */
+  tips?: boolean;
 };
 
 export const FAQ_TOPICS: { id: FaqTopic; title: Bi }[] = [
@@ -60,7 +62,7 @@ export const FAQ_TOPICS: { id: FaqTopic; title: Bi }[] = [
 const rupees = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 const percent = (rate: number) => `${Math.round(rate * 1000) / 10}%`;
 
-export function customerFaq({ settings: s, onlinePayments }: FaqContext): FaqEntry[] {
+export function customerFaq({ settings: s, onlinePayments, tips = false }: FaqContext): FaqEntry[] {
   const out: FaqEntry[] = [];
   const add = (e: FaqEntry | false) => {
     if (e) out.push(e);
@@ -192,7 +194,7 @@ export function customerFaq({ settings: s, onlinePayments }: FaqContext): FaqEnt
       },
     },
   );
-  add({
+  add(tips && {
     id: "tip",
     topic: "pay",
     q: { en: "Can I tip the rider?", hi: "क्या मैं राइडर को टिप दे सकता हूँ?" },

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getSettings } from "@/lib/settings";
 import { onlinePaymentsEnabled } from "@/lib/payments/availability";
+import { getFeatures } from "@/lib/features/flags.server";
 import { customerFaq, FAQ_TOPICS } from "@/lib/help/customer-faq";
 import { CUSTOMER_LOGIN } from "@/lib/auth/portals";
 import { digits, LandingFooter, LandingNav } from "../welcome/landing-chrome";
@@ -29,8 +30,12 @@ export const metadata: Metadata = {
 };
 
 export default async function PublicHelpPage() {
-  const [settings, onlinePayments] = await Promise.all([getSettings(), onlinePaymentsEnabled()]);
-  const faq = customerFaq({ settings, onlinePayments });
+  const [settings, onlinePayments, features] = await Promise.all([
+    getSettings(),
+    onlinePaymentsEnabled(),
+    getFeatures("customer", null),
+  ]);
+  const faq = customerFaq({ settings, onlinePayments, tips: features["customer.tips"] });
   const s = settings;
   const contacts = [
     s.supportPhone && { label: "Call", value: s.supportPhone, href: `tel:${digits(s.supportPhone)}` },

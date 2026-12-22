@@ -180,7 +180,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     // Fees and taxes as they are now, not as they were when the app started: the
     // preview below stays right, and a change after this is caught at Place order.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) ref.invalidate(settingsProvider);
+      if (!mounted) return;
+      ref.invalidate(settingsProvider);
+      // And the switches: Admin may have turned tips or codes off while the app was open.
+      ref.read(customerFeaturesProvider.notifier).reload();
     });
     // A quote is only good for the basket it was priced against.
     ref.listenManual<CartState>(cartProvider, (prev, next) {
