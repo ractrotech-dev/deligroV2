@@ -6,6 +6,8 @@ import { cn } from "@/lib/utils/cn";
 import { loadGoogleMaps } from "@/lib/maps/loader";
 import { isMapsConfigured, DEFAULT_CENTER } from "@/lib/maps/config";
 import { locationSettingsSteps } from "@/lib/location/permission-help";
+import { deliveryAreaShape, insideDeliveryArea } from "@/lib/geo/service-area";
+import { useDeliveryRadiusKm } from "@/components/providers/delivery-area-provider";
 import { useLang } from "@/components/providers/lang-provider";
 import type { T } from "@/lib/i18n/lang";
 
@@ -20,6 +22,10 @@ export interface PickedLocation {
  * legacy delivery-address page. The user searches, taps the map, drags the pin,
  * or hits "use my location"; each move reverse-geocodes to a street address and
  * reports { lat, lng, address } to the parent.
+ *
+ * In the customer app the map holds only the delivery area: it can't be moved or
+ * zoomed past it, what lies outside the circle is shaded, and a spot out there is
+ * not picked. Shop and admin maps have no such limit (`useDeliveryRadiusKm`).
  *
  * Renders nothing when NEXT_PUBLIC_GOOGLE_MAPS_API_KEY is unset, so callers can
  * fall back to a plain text field.
@@ -56,6 +62,9 @@ export function MapPicker({
   // Also used by the vendor and admin shop-location forms, which have no
   // language provider and so read English.
   const { lang, t } = useLang();
+  const radiusKm = useDeliveryRadiusKm();
+  /** The last spot accepted: where the pin goes back to from one outside the area. */
+  const settled = useRef<google.maps.LatLngLiteral | null>(null);
   const mapEl = useRef<HTMLDivElement>(null);
   const searchEl = useRef<HTMLInputElement>(null);
   const marker = useRef<google.maps.Marker | null>(null);
@@ -81,6 +90,18 @@ export function MapPicker({
   function settle(pos: google.maps.LatLng) {
     const lat = pos.lat();
     const lng = pos.lng();
+    if (!insideDeliveryArea({ lat, lng }, radiusKm)) {
+      if (settled.current) marker.current?.setPosition(settled.current);
+      setLocateError(
+        t(
+          `That spot is outside our ${radiusKm} km delivery area. Put the pin inside it.`,
+          `यह जगह हमारे ${radiusKm} किमी डिलीवरी क्षेत्र से बाहर है। पिन को उसके अंदर रखें।`,
+        ),
+      );
+      return;
+    }
+    setLocateError(null);
+    settled.current = { lat, lng };
     marker.current?.setPosition(pos);
     mapObj.current?.panTo(pos);
     geocoder.current
@@ -101,16 +122,44 @@ export function MapPicker({
     loadGoogleMaps()
       .then(() => {
         if (cancelled || !mapEl.current) return;
-        const start = initial ?? DEFAULT_CENTER;
+        const area = deliveryAreaShape(radiusKm);
+        // An address saved outside the area opens on the town: the map can't show it.
+        const known = initial && insideDeliveryArea(initial, radiusKm) ? initial : null;
+        const start = known ?? DEFAULT_CENTER;
+        settled.current = start;
 
         const map = new google.maps.Map(mapEl.current, {
           center: start,
-          zoom: initial ? 17 : 14,
+          zoom: known ? 17 : 14,
           disableDefaultUI: true,
           zoomControl: true,
           clickableIcons: false,
           gestureHandling: "greedy",
+          ...(area ? { restriction: { latLngBounds: area.box, strictBounds: true } } : {}),
         });
+        if (area) {
+          const { north, south, east, west } = area.box;
+          // Everything past the circle, shaded: a box round the map with the circle
+          // cut out of it. Wider than the map, so its own edge is never in view.
+          new google.maps.Polygon({
+            map,
+            paths: [
+              [
+                { lat: north + 1, lng: west - 1 },
+                { lat: south - 1, lng: west - 1 },
+                { lat: south - 1, lng: east + 1 },
+                { lat: north + 1, lng: east + 1 },
+              ],
+              area.circle,
+            ],
+            clickable: false,
+            strokeColor: "#e59a01",
+            strokeOpacity: 0.9,
+            strokeWeight: 2,
+            fillColor: "#1f2937",
+            fillOpacity: 0.45,
+          });
+        }
         const pin = new google.maps.Marker({
           map,
           position: start,
@@ -136,14 +185,14 @@ export function MapPicker({
           ac.addListener("place_changed", () => {
             const loc = ac.getPlace().geometry?.location;
             if (loc) {
-              map.setZoom(17);
+              if (insideDeliveryArea({ lat: loc.lat(), lng: loc.lng() }, radiusKm)) map.setZoom(17);
               settle(loc);
             }
           });
         }
 
         // Resolve the address for a pre-existing pin so the parent has a line.
-        if (initial && reportInitial) settle(new google.maps.LatLng(initial.lat, initial.lng));
+        if (known && reportInitial) settle(new google.maps.LatLng(known.lat, known.lng));
         setStatus("ready");
       })
       .catch(() => {
@@ -191,10 +240,9 @@ export function MapPicker({
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setLocating(false);
-        mapObj.current?.setZoom(17);
-        settle(
-          new google.maps.LatLng(pos.coords.latitude, pos.coords.longitude),
-        );
+        const here = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        if (insideDeliveryArea(here, radiusKm)) mapObj.current?.setZoom(17);
+        settle(new google.maps.LatLng(here.lat, here.lng));
       },
       (err) => {
         setLocating(false);

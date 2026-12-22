@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/api.dart';
-import '../../core/customer_features.dart';
 import '../../core/format.dart';
 import '../../models/order.dart';
 import '../../models/tracking.dart';
@@ -729,120 +728,87 @@ class _LiveOrderCard extends ConsumerWidget {
   }
 }
 
-/// One finished order: what, when, what it cost, and "order again".
-class _OrderRow extends ConsumerStatefulWidget {
+/// One finished order: what, when and what it cost. Two edges: names on the left,
+/// price and date on the right. "Order again" is on the order's own page.
+class _OrderRow extends StatelessWidget {
   const _OrderRow({required this.order});
   final Order order;
 
   @override
-  ConsumerState<_OrderRow> createState() => _OrderRowState();
-}
-
-class _OrderRowState extends ConsumerState<_OrderRow> {
-  bool _busy = false;
-
-  Future<void> _again() async {
-    setState(() => _busy = true);
-    try {
-      await reorderOrder(context, ref, widget.order);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final o = widget.order;
+    final o = order;
     final c = context.colors;
     final cancelled = o.status == OrderStatus.cancelled;
     final why = cancelled ? cancellationNote(o) : null;
     final items = orderItemsSummary(o);
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Expanded(
-            child: InkWell(
-              borderRadius: BorderRadius.circular(12),
-              onTap: () => context.push('/orders/${o.id}'),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(
-                      width: 48,
-                      height: 48,
-                      child: NetImage(url: o.restaurantImage, tint: o.restaurantAccent, radius: 12),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                child: Text(o.restaurantName,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
-                              ),
-                              const SizedBox(width: 8),
-                              Text(rupees(o.total), style: dataStyle(context, weight: FontWeight.w700)),
-                            ],
-                          ),
-                          if (items.isNotEmpty) ...[
-                            const SizedBox(height: 2),
-                            Text(items,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: 13, color: c.ink.withValues(alpha: .75))),
-                          ],
-                          const SizedBox(height: 6),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 4,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              OrderStatusChip(o.status),
-                              Text(placedAt(o.createdAt), style: TextStyle(fontSize: 12, color: c.muted)),
-                            ],
-                          ),
-                          if (why != null) ...[
-                            const SizedBox(height: 4),
-                            Text(why.reason != null ? '“${why.reason}”' : why.who,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: 12, color: c.muted)),
-                          ],
-                        ],
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () => context.push('/orders/${o.id}'),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 48,
+              height: 48,
+              child: NetImage(url: o.restaurantImage, tint: o.restaurantAccent, radius: 12),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Expanded(
+                        child: Text(o.restaurantName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
                       ),
-                    ),
+                      const SizedBox(width: 12),
+                      Text(rupees(o.total),
+                          key: Key('order-price-${o.id}'), style: dataStyle(context, weight: FontWeight.w700)),
+                    ],
+                  ),
+                  if (items.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(items,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 13, color: c.ink.withValues(alpha: .75))),
                   ],
-                ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      OrderStatusChip(o.status),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(placedAt(o.createdAt),
+                            key: Key('order-date-${o.id}'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.end,
+                            style: TextStyle(fontSize: 12, color: c.muted)),
+                      ),
+                    ],
+                  ),
+                  if (why != null) ...[
+                    const SizedBox(height: 4),
+                    Text(why.reason != null ? '“${why.reason}”' : why.who,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12, color: c.muted)),
+                  ],
+                ],
               ),
             ),
-          ),
-          const SizedBox(width: 10),
-          if (ref.watch(customerFeaturesProvider).can(reorderFeature))
-          OutlinedButton.icon(
-            onPressed: _busy ? null : _again,
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size(44, 44),
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              shape: const StadiumBorder(),
-              textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
-            ),
-            icon: _busy
-                ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
-                : const Icon(Icons.replay_rounded, size: 16),
-            label: const Text('Again'),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

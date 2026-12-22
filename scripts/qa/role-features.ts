@@ -197,7 +197,7 @@ const CUSTOMER_WIRING: Record<string, { server: string[]; web: string[]; app: st
   "customer.promo_codes": { server: ["src/app/api/coupons/validate/route.ts", "src/lib/data-access/orders.ts"], web: ["src/components/checkout/checkout-view.tsx"], app: ["features/checkout/checkout_screen.dart"], sql: true },
   "customer.tips": { server: ["src/lib/data-access/orders.ts"], web: ["src/components/checkout/checkout-view.tsx"], app: ["features/checkout/checkout_screen.dart"], sql: true },
   "customer.delivery_notes": { server: ["src/lib/data-access/orders.ts", "src/app/api/orders/[id]/instructions/route.ts"], web: ["src/components/checkout/checkout-view.tsx"], app: ["features/checkout/checkout_screen.dart"] },
-  "customer.reorder": { server: ["src/app/api/restaurants/[slug]/menu-prices/route.ts"], web: ["src/components/orders/order-card.tsx"], app: ["features/orders/orders_screen.dart"] },
+  "customer.reorder": { server: ["src/app/api/restaurants/[slug]/menu-prices/route.ts"], web: ["src/components/orders/order-card.tsx"], app: ["features/orders/tracking_screen.dart"] },
   "customer.cancel": { server: ["src/app/api/orders/[id]/cancel/route.ts", "src/lib/data-access/order-tracking.ts"], web: ["src/components/orders/tracking-view.tsx"], app: ["features/orders/tracking_screen.dart"], sql: true },
   "customer.reviews": { server: ["src/app/api/reviews/route.ts"], web: ["src/components/orders/tracking-view.tsx"], app: ["features/orders/tracking_screen.dart"], sql: true },
   "customer.rate_rider": { server: ["src/app/api/orders/[id]/rider-rating/route.ts"], web: ["src/components/orders/tracking-view.tsx"], app: ["features/orders/tracking_screen.dart"] },

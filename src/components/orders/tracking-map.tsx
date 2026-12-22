@@ -9,30 +9,30 @@ import { pointAlongPath, progressAlongLine } from "@/lib/tracking/route-path";
 import { cn } from "@/lib/utils/cn";
 import { useT } from "@/components/providers/lang-provider";
 
-/** What one Directions lookup told us about the trip. */
+/** What the one route lookup told us about the trip. */
 export interface RoadRoute {
   /** Road distance, km. */
   km: number;
-  /** Google's drive time for it, minutes. */
+  /** The routing server's drive time for it, minutes. */
   minutes: number;
 }
 
-/**
- * Round the endpoints before keying the route request on them.
- *
- * ~11 m of precision. The destination is a fixed address and the shop is a
- * fixed pin, so in practice this never changes for the life of an order — which
- * is the point. The tracking screen polls every 3 seconds and hands this
- * component fresh object identities each time; without a value key, a route
- * lookup would fire on every poll, roughly 1,200 billed requests over an
- * hour-long delivery.
- */
-function endpointKey(a: TrackPoint, b: TrackPoint): string {
-  const r = (n: number) => n.toFixed(4);
-  return `${r(a.lat)},${r(a.lng)}|${r(b.lat)},${r(b.lng)}`;
-}
+/** `GET /api/orders/:id/road-route`. */
+type RoadRouteAnswer = RoadRoute & { points: [number, number][] };
 
+/** A lookup that failed is tried again this often, and this many times in all. */
+const ROUTE_RETRY_MS = 65_000;
+const ROUTE_TRIES = 3;
+
+/**
+ * Where the order is, on a map that stands still.
+ *
+ * The customer watches it; they don't steer it (owner, 2026-12-22): no dragging, no
+ * zooming, and it frames the shop, the door, the road and the rider by itself. The
+ * line is always the road. With no road route there is no line, only the pins.
+ */
 export function TrackingMap({
+  orderId,
   restaurant,
   destination,
   rider,
@@ -42,6 +42,8 @@ export function TrackingMap({
   className,
   bottomInset = 0,
 }: Readonly<{
+  /** Whose road route to fetch, or null for a demo order that has none. */
+  orderId: string | null;
   /**
    * The shop's pin, or null when the vendor has never set one. Null draws no
    * restaurant marker and no route line — see the origin note in
@@ -67,8 +69,7 @@ export function TrackingMap({
    * How much of the map's bottom edge is covered by something in front of it —
    * the tracking screen's drag sheet, in practice. The map is still that tall,
    * so everything that decides what the customer can see subtracts it: the
-   * bounds fit, the pan that follows the courier, and the captions that have to
-   * be read to mean anything.
+   * bounds fit, and the captions that have to be read to mean anything.
    */
   bottomInset?: number;
 }>) {
@@ -79,27 +80,17 @@ export function TrackingMap({
   const destMarker = useRef<google.maps.Marker | null>(null);
   const riderMarker = useRef<google.maps.Marker | null>(null);
   const routeLine = useRef<google.maps.Polyline | null>(null);
-  const routeKey = useRef<string | null>(null);
   // Held in a ref, and updated in an effect rather than during render, so the
   // route lookup below does not re-run every time the parent passes a fresh
-  // callback identity — which it does on every 3-second poll.
+  // callback identity.
   const onRouteRef = useRef(onRoute);
   useEffect(() => {
     onRouteRef.current = onRoute;
   }, [onRoute]);
-  /** The courier pan is idempotent: same fix, same inset, no second pan. */
-  const panKey = useRef<string | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error">(
     isMapsConfigured ? "loading" : "error",
   );
-  /**
-   * The road geometry, once Directions has answered. Null means we are drawing
-   * the straight line — either the lookup has not returned yet, or it failed
-   * (the Directions API is enabled separately from the Maps JS API on the same
-   * key, so "map renders, route doesn't" is a real and quiet configuration).
-   * `routeFailed` is what tells the customer which of the two they are looking
-   * at; a straight line presented as a route is a distance they will believe.
-   */
+  /** The road geometry, once the server has answered. Null draws no line. */
   const [routePath, setRoutePath] = useState<TrackPoint[] | null>(null);
   const [routeFailed, setRouteFailed] = useState(false);
 
@@ -115,21 +106,17 @@ export function TrackingMap({
         const map = new google.maps.Map(mapEl.current, {
           center,
           zoom: 15,
+          // Close enough for a doorstep; without it a lone pin is fitted at street-sign zoom.
+          maxZoom: 17,
           disableDefaultUI: true,
-          zoomControl: true,
-          // Default is the bottom-right, which on the tracking screen is behind
-          // the sheet.
-          zoomControlOptions: {
-            position: google.maps.ControlPosition.RIGHT_TOP,
-          },
           clickableIcons: false,
-          gestureHandling: "greedy",
+          gestureHandling: "none",
+          keyboardShortcuts: false,
         });
         mapObj.current = map;
 
-        // Both the shop marker and the line between the two ends need a real
-        // origin. Without one the map shows where the food is GOING, which is
-        // the half we actually know.
+        // The shop marker needs a real origin. Without one the map shows where
+        // the food is GOING, which is the half we actually know.
         if (restaurant) {
           restaurantMarker.current = new google.maps.Marker({
             map,
@@ -138,11 +125,10 @@ export function TrackingMap({
           });
           routeLine.current = new google.maps.Polyline({
             map,
-            path: [restaurant, destination],
+            path: [],
             strokeColor: "#17b26a",
-            strokeOpacity: 0.85,
-            strokeWeight: 4,
-            geodesic: true,
+            strokeOpacity: 0.9,
+            strokeWeight: 5,
           });
         }
         destMarker.current = new google.maps.Marker({
@@ -167,7 +153,6 @@ export function TrackingMap({
           });
         }
 
-        fitBounds(map, restaurant, destination, rider, null, bottomInset);
         setStatus("ready");
       })
       .catch(() => {
@@ -202,72 +187,44 @@ export function TrackingMap({
   }, [rider, snapRiderToRoute, routePath, restaurant, destination]);
 
   /**
-   * One Directions lookup per pair of endpoints — see `endpointKey` for why
-   * that is not the same as "per render".
-   *
-   * This is the whole reason the route is fetched in the browser rather than on
-   * the server: the estimate the server computes has to survive a poll every 3
-   * seconds, so it uses the distance model in `lib/orders/road-leg.ts` and
-   * spends nothing. The customer's screen needs the geometry anyway to draw the
-   * road, and once it has that it also has Google's own drive time — so it
-   * hands that back through `onRoute` and the headline takes the longer of the
-   * two. One billed request per order, at the surface that was already loading
-   * a map.
+   * The road, asked for once per order (`/api/orders/:id/road-route`), not on the
+   * 3-second poll. The customer app asks the same endpoint, so both draw the same
+   * line. Its drive time goes back through `onRoute`, and the headline takes the
+   * longer of that and the server's own estimate.
    */
+  const hasShop = restaurant !== null;
   useEffect(() => {
-    if (status !== "ready") return;
-    // No origin, no route to ask for — and asking with a stand-in would bill a
-    // Directions lookup to draw a road nobody travels.
-    if (!restaurant) return;
-
-    const key = endpointKey(restaurant, destination);
-    // Set before the request resolves, so a poll landing mid-flight cannot
-    // start a second one. A failure is remembered the same way: retrying a
-    // rejected key every 3 seconds would bill for the same refusal all delivery.
-    if (routeKey.current === key) return;
-    routeKey.current = key;
-
+    // No origin, no route to ask for.
+    if (!orderId || !hasShop) return;
     let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
 
-    new google.maps.DirectionsService()
-      .route({
-        origin: restaurant,
-        destination,
-        travelMode: google.maps.TravelMode.DRIVING,
-      })
-      .then((result) => {
-        if (cancelled) return;
-
-        const route = result.routes[0];
-        const leg = route?.legs?.[0];
-        const path = route?.overview_path;
-
-        if (!leg?.distance || !leg?.duration || !path?.length) {
-          // A 200 with no usable route — two points with no road between them,
-          // which is a real answer for an address pinned in the middle of a
-          // field. The straight line stays, and says so.
-          setRouteFailed(true);
-          onRouteRef.current?.(null);
-          return;
-        }
-
-        setRoutePath(path.map((p) => ({ lat: p.lat(), lng: p.lng() })));
+    const ask = async (triesLeft: number) => {
+      let route: RoadRouteAnswer | null = null;
+      try {
+        const res = await fetch(`/api/orders/${orderId}/road-route`, { cache: "no-store" });
+        if (res.ok) route = ((await res.json()) as { route: RoadRouteAnswer | null }).route;
+      } catch {
+        // Handled as no route, below.
+      }
+      if (cancelled) return;
+      if (route && route.points.length > 1) {
+        setRoutePath(route.points.map(([lat, lng]) => ({ lat, lng })));
         setRouteFailed(false);
-        onRouteRef.current?.({
-          km: leg.distance.value / 1000,
-          minutes: Math.round(leg.duration.value / 60),
-        });
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setRouteFailed(true);
-        onRouteRef.current?.(null);
-      });
+        onRouteRef.current?.({ km: route.km, minutes: route.minutes });
+        return;
+      }
+      setRouteFailed(true);
+      onRouteRef.current?.(null);
+      if (triesLeft > 1) timer = setTimeout(() => void ask(triesLeft - 1), ROUTE_RETRY_MS);
+    };
+    void ask(ROUTE_TRIES);
 
     return () => {
       cancelled = true;
+      clearTimeout(timer);
     };
-  }, [status, restaurant, destination]);
+  }, [orderId, hasShop]);
 
   useEffect(() => {
     if (!mapObj.current || status !== "ready") return;
@@ -276,7 +233,7 @@ export function TrackingMap({
     // unpinned case and the optional calls simply do nothing.
     if (restaurant) {
       restaurantMarker.current?.setPosition(restaurant);
-      routeLine.current?.setPath(routePath ?? [restaurant, destination]);
+      routeLine.current?.setPath(routePath ?? []);
     }
     destMarker.current?.setPosition(destination);
 
@@ -299,19 +256,7 @@ export function TrackingMap({
         riderMarker.current.setPosition(riderPoint);
         riderMarker.current.setMap(mapObj.current);
       }
-      // Centring puts the courier halfway down a map whose bottom half is
-      // behind the sheet. Pan the covered strip back out, and only when the fix
-      // actually moved — panning to the same point every three seconds, then
-      // shifting it again, is a map that twitches for the whole delivery.
-      const key = `${riderPoint.lat},${riderPoint.lng},${bottomInset}`;
-      if (panKey.current !== key) {
-        panKey.current = key;
-        mapObj.current.panTo(riderPoint);
-        if (bottomInset > 0)
-          mapObj.current.panBy(0, Math.round(bottomInset / 2));
-      }
     } else {
-      panKey.current = null;
       riderMarker.current?.setMap(null);
     }
   }, [
@@ -321,31 +266,36 @@ export function TrackingMap({
     showRider,
     status,
     routePath,
-    bottomInset,
     t,
   ]);
 
   /**
-   * Refit when the road geometry lands — the initial fit spans the two
-   * endpoints and the map opens at zoom 15, fine for a doorstep and useless for
-   * a 75 km route whose middle is entirely off screen — and when the sheet
-   * comes to rest somewhere new, which changes how much map there is to fit
-   * into. The first fit is always made with no inset, because the sheet's
-   * resting position isn't known until the client has measured the screen.
-   *
-   * Keyed on those two inputs alone: the 3-second poll hands this component
-   * fresh object identities for the same two pins, and refitting on those would
-   * yank the customer's zoom back every time it answered.
+   * Frame everything that matters, again whenever the frame would change: the road
+   * landing, the sheet coming to rest somewhere new, or the rider going outside
+   * what is on screen. A rider moving along the road leaves the box as it is, so the
+   * map stays still.
    */
   const lastFit = useRef<string | null>(null);
   useEffect(() => {
     const map = mapObj.current;
     if (!map || status !== "ready") return;
-    const key = `${routePath?.length ?? 0}:${bottomInset}`;
+    const points = [destination, ...(routePath ?? [])];
+    if (restaurant) points.push(restaurant);
+    if (showRider && riderPoint) points.push(riderPoint);
+    const lats = points.map((p) => p.lat);
+    const lngs = points.map((p) => p.lng);
+    const key = [Math.min(...lats), Math.max(...lats), Math.min(...lngs), Math.max(...lngs)]
+      .map((n) => n.toFixed(4))
+      .concat(String(bottomInset))
+      .join();
     if (lastFit.current === key) return;
     lastFit.current = key;
-    fitBounds(map, restaurant, destination, null, routePath, bottomInset);
-  }, [routePath, status, restaurant, destination, bottomInset]);
+    const bounds = new google.maps.LatLngBounds();
+    for (const p of points) bounds.extend(p);
+    // Per-edge, so the box is fitted into the part of the map that is not behind
+    // the sheet.
+    map.fitBounds(bounds, { top: 48, right: 48, left: 48, bottom: 48 + bottomInset });
+  }, [routePath, status, restaurant, destination, showRider, riderPoint, bottomInset]);
 
   if (status === "error") {
     return (
@@ -373,50 +323,28 @@ export function TrackingMap({
           <Loader2 className="size-6 animate-spin text-muted" />
         </div>
       ) : null}
-      {/* The map rendered but Directions did not answer, so the green line is
-          the straight one. Said out loud for the same reason the no-SDK
-          fallback says it: on a real map, a line between two pins reads as a
-          route, and a customer measuring their delivery off it would be
-          measuring a line no vehicle can drive. */}
+      {/* The road data is OpenStreetMap's, and its licence asks for the credit. */}
+      {routePath ? (
+        <p
+          style={{ bottom: bottomInset }}
+          className="absolute right-0 bg-surface/85 px-1.5 py-0.5 text-[10px] text-muted"
+        >
+          Route © OpenStreetMap
+        </p>
+      ) : null}
       {routeFailed ? (
         <p
           style={{ bottom: bottomInset }}
           className="absolute inset-x-0 bg-surface/85 px-3 py-1.5 text-[11px] font-medium leading-snug text-muted"
         >
           {t(
-            "Road route unavailable — the line is direct, not along roads.",
-            "सड़क का रास्ता नहीं मिला — यह सीधी लाइन है, सड़क के रास्ते नहीं।",
+            "The road route isn't available right now.",
+            "अभी सड़क का रास्ता नहीं मिल रहा।",
           )}
         </p>
       ) : null}
     </div>
   );
-}
-
-function fitBounds(
-  map: google.maps.Map,
-  restaurant: TrackPoint | null,
-  destination: TrackPoint,
-  rider: TrackPoint | null,
-  routePath?: TrackPoint[] | null,
-  bottomInset = 0,
-) {
-  const bounds = new google.maps.LatLngBounds();
-  // An unpinned shop contributes nothing to the box — the destination and any
-  // real rider fix are the only points we can actually place.
-  if (restaurant) bounds.extend(restaurant);
-  bounds.extend(destination);
-  if (rider) bounds.extend(rider);
-  // A road route can bulge well outside the box its two ends describe.
-  if (routePath) for (const p of routePath) bounds.extend(p);
-  // Per-edge, so the box is fitted into the part of the map that is not behind
-  // the sheet. A uniform inset centres a 70 km route on a covered midpoint.
-  map.fitBounds(bounds, {
-    top: 48,
-    right: 48,
-    left: 48,
-    bottom: 48 + bottomInset,
-  });
 }
 
 /** Where a point sits inside the padded bounding box, as CSS percentages. */

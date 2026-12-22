@@ -94,7 +94,7 @@ function totalLabel(order: UiOrder, delivered: boolean, t: T): string {
  *
  * The server models the road leg from straight-line distance
  * (`lib/orders/road-leg.ts`) because it cannot afford a routing call on a
- * 3-second poll. The map has since bought exactly one, so when Google's drive
+ * 3-second poll. The map has since made exactly one, so when the measured drive
  * time for this trip exceeds what the model assumed, the shortfall is added
  * to what is left. Longer of the two, which is the same rule the server
  * applies between the band and the model.
@@ -219,8 +219,8 @@ export function TrackingView({
   const [toast, setToast] = useState(justPlaced);
 
   /**
-   * What the map's one Directions lookup measured, or null until it lands (and
-   * for good, if the lookup failed or the key has no Directions API). The
+   * What the map's one road-route lookup measured, or null until it lands (and
+   * for good, if the lookup failed). The
    * server's estimate never waits on this — it is a refinement of a number that
    * is already on screen, not a dependency of it.
    */
@@ -469,6 +469,7 @@ export function TrackingView({
           }}
         >
           <TrackingMap
+            orderId={isUuid ? order.id : null}
             restaurant={restaurant}
             destination={destination}
             rider={riderOnMap}
@@ -666,7 +667,7 @@ function EtaHeadline({
       measured road distance, never the straight line the map used to
       draw — reading a distance off that line was the thing that could
       not be done, and quoting it here would have been the same error
-      with more confidence. Absent until Directions answers, because
+      with more confidence. Absent until the route lookup answers, because
       until then we genuinely do not know it. */}
       {roadRoute && !delivered && !cancelled ? (
         <p className="text-xs font-medium text-muted">

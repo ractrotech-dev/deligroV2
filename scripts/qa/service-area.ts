@@ -30,7 +30,7 @@
  * Usage:
  *   npm run test:service-area
  */
-import {
+import { deliveryAreaShape, insideDeliveryArea,
   blocksOrder,
   checkServiceArea,
   outOfRangeMessage,
@@ -190,6 +190,23 @@ check(
   "the out-of-range message names Bemetara",
   /Bemetara/.test(outOfRangeMessage(far)),
   `got: "${outOfRangeMessage(far)}"`
+);
+
+// What the customer's address map may show.
+const shape = deliveryAreaShape(25)!;
+check("no radius, no limit on the map", deliveryAreaShape(0) === null && insideDeliveryArea({ lat: 28.6, lng: 77.2 }, 0), "0 must mean unlimited");
+check(
+  "the map's circle is the one the order is checked against",
+  shape.circle.every((p) => {
+    const km = checkServiceArea({ destination: p, radiusKm: 25 }).distanceKm ?? 0;
+    return Math.abs(km - 25) < 0.1;
+  }),
+  "a drawn point is not 25 km from the centre"
+);
+check(
+  "the box holds the whole circle",
+  shape.circle.every((p) => p.lat < shape.box.north && p.lat > shape.box.south && p.lng < shape.box.east && p.lng > shape.box.west),
+  "part of the delivery area is off the map"
 );
 
 console.log(`\n${passed} passed, ${failed} failed\n`);

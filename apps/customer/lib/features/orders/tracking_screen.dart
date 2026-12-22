@@ -11,6 +11,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/api.dart';
 import '../../core/customer_features.dart';
 import '../../core/format.dart';
+import '../../core/geo.dart';
 import '../../models/order.dart';
 import '../../models/tracking.dart';
 import '../../state/providers.dart';
@@ -45,6 +46,38 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
   bool _signedOut = false;
   bool _pollingDone = false;
   bool _ticking = false;
+
+  // The road for the map, asked for once both ends are known. A failure is tried
+  // again, a few times and slowly: the server holds a failed answer for a minute.
+  static const _routeRetry = Duration(seconds: 65);
+  RoadRoute? _road;
+  int _roadTries = 3;
+  DateTime? _roadAskedAt;
+
+  Future<void> _loadRoad(TrackingSnapshot snap) async {
+    if (_road != null || _roadTries == 0 || snap.restaurant == null || snap.destination == null) return;
+    final asked = _roadAskedAt;
+    if (asked != null && DateTime.now().difference(asked) < _routeRetry) return;
+    _roadAskedAt = DateTime.now();
+    _roadTries--;
+    try {
+      final road = await ref.read(orderRepoProvider).roadRoute(widget.orderId);
+      if (!_disposed && road != null) setState(() => _road = road);
+    } catch (_) {
+      // The map shows the pins without a line; the next try is above.
+    }
+  }
+
+  bool _againBusy = false;
+
+  Future<void> _again(Order order) async {
+    setState(() => _againBusy = true);
+    try {
+      await reorderOrder(context, ref, order);
+    } finally {
+      if (mounted) setState(() => _againBusy = false);
+    }
+  }
 
   bool _cancelBusy = false;
   String? _cancelMsg;
@@ -114,6 +147,7 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
         _pollingDone = !snap.status.inFlight;
         _readCancelWindow(snap);
       });
+      unawaited(_loadRoad(snap));
       if (changed) _onStatusChanged();
       return snap.status.inFlight;
     } on ApiException catch (e) {
@@ -237,7 +271,7 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
       padding: const EdgeInsets.only(bottom: 32),
       children: [
         if (hasPoints)
-          _TrackingMap(snap: snap!, showRider: inFlight)
+          _TrackingMap(snap: snap!, road: _road, showRider: inFlight)
         else
           _TintHeader(order: order),
         Padding(
@@ -247,6 +281,15 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
             children: [
               if (_failures >= 3 && !_pollingDone) _StaleNotice(signedOut: _signedOut),
               _EtaHeadline(order: order, snap: snap, status: status, riderArrived: riderArrived),
+              if (inFlight && _road != null) ...[
+                const SizedBox(height: 6),
+                Text(
+                  '${_road!.km < 1 ? '${(_road!.km * 1000).round()} m' : '${_road!.km.toStringAsFixed(1)} km'} by road',
+                  key: const Key('road-distance'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: c.muted, fontSize: 12.5, fontWeight: FontWeight.w600),
+                ),
+              ],
               if (inFlight && snap?.eta?.late == true) ...[
                 const SizedBox(height: 12),
                 _LateNotice(lateBy: snap!.eta!.lateByMinutes),
@@ -352,6 +395,17 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                 ),
                 const SizedBox(height: 10),
               ],
+              if (!inFlight && features.can(reorderFeature)) ...[
+                FilledButton.icon(
+                  key: const Key('order-again'),
+                  onPressed: _againBusy ? null : () => _again(order),
+                  icon: _againBusy
+                      ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.replay_rounded, size: 18),
+                  label: const Text('Order again'),
+                ),
+                const SizedBox(height: 10),
+              ],
               OutlinedButton.icon(
                 onPressed: () => context.push('/orders/${order.id}/receipt'),
                 icon: const Icon(Icons.receipt_long_outlined, size: 18),
@@ -377,9 +431,13 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
 
 LatLng _ll(LatLngPoint p) => LatLng(p.lat, p.lng);
 
+/// Where the order is, on a map that stands still: the customer watches it, they
+/// don't steer it (owner, 2026-12-22). It frames the pins, the road and the rider by
+/// itself. The line is always the road; with no road route there is no line.
 class _TrackingMap extends StatefulWidget {
-  const _TrackingMap({required this.snap, required this.showRider});
+  const _TrackingMap({required this.snap, required this.road, required this.showRider});
   final TrackingSnapshot snap;
+  final RoadRoute? road;
   final bool showRider;
 
   @override
@@ -388,14 +446,32 @@ class _TrackingMap extends StatefulWidget {
 
 class _TrackingMapState extends State<_TrackingMap> {
   final _controller = MapController();
-  int _fittedFor = -1;
+  LatLngBounds? _fitted;
   bool _ready = false;
 
   List<LatLng> _points() => [
         if (widget.snap.restaurant != null) _ll(widget.snap.restaurant!),
         if (widget.snap.destination != null) _ll(widget.snap.destination!),
-        if (widget.showRider && widget.snap.riderPosition != null) _ll(widget.snap.riderPosition!),
+        for (final p in widget.road?.points ?? const <LatLngPoint>[]) _ll(p),
+        ?_rider(),
       ];
+
+  /// A GPS fix where it was reported; an estimate moved from the straight line it was
+  /// worked out on to the same point along the road.
+  LatLng? _rider() {
+    final s = widget.snap;
+    final at = s.riderPosition;
+    if (!widget.showRider || at == null) return null;
+    final road = widget.road, from = s.restaurant, to = s.destination;
+    if (s.riderPositionSource == 'gps' || road == null || from == null || to == null) return _ll(at);
+    final (lat, lng) = alongPath(
+      [for (final p in road.points) (p.lat, p.lng)],
+      (at.lat, at.lng),
+      from: (from.lat, from.lng),
+      to: (to.lat, to.lng),
+    );
+    return LatLng(lat, lng);
+  }
 
   CameraFit _fit(List<LatLng> pts) => CameraFit.bounds(
         bounds: LatLngBounds.fromPoints(pts),
@@ -403,12 +479,14 @@ class _TrackingMapState extends State<_TrackingMap> {
         maxZoom: 16,
       );
 
-  /// Re-fit when a point appears (the rider usually turns up mid-order), but
-  /// not on every poll — that would fight the customer's own panning.
+  /// Re-fit when the frame changes: the road arrives, or the rider goes outside it.
+  /// A rider moving along the road leaves it alone, so the map stays still.
   void _maybeRefit() {
     final pts = _points();
-    if (!_ready || pts.length == _fittedFor || pts.isEmpty) return;
-    _fittedFor = pts.length;
+    if (!_ready || pts.isEmpty) return;
+    final frame = LatLngBounds.fromPoints(pts);
+    if (frame == _fitted) return;
+    _fitted = frame;
     try {
       _controller.fitCamera(_fit(pts));
     } catch (_) {
@@ -435,7 +513,8 @@ class _TrackingMapState extends State<_TrackingMap> {
     final c = context.colors;
     final s = widget.snap;
     final pts = _points();
-    final rider = widget.showRider ? s.riderPosition : null;
+    final rider = _rider();
+    final road = widget.road;
 
     return SizedBox(
       height: 260,
@@ -445,12 +524,10 @@ class _TrackingMapState extends State<_TrackingMap> {
           initialCenter: pts.first,
           initialZoom: 15,
           initialCameraFit: pts.length > 1 ? _fit(pts) : null,
-          interactionOptions: const InteractionOptions(
-            flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
-          ),
+          interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
           onMapReady: () {
             _ready = true;
-            _fittedFor = pts.length;
+            _fitted = LatLngBounds.fromPoints(pts);
           },
         ),
         children: [
@@ -458,14 +535,9 @@ class _TrackingMapState extends State<_TrackingMap> {
             urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
             userAgentPackageName: 'com.ractrotech.deligro',
           ),
-          if (s.restaurant != null && s.destination != null)
+          if (road != null)
             PolylineLayer(polylines: [
-              Polyline(
-                points: [_ll(s.restaurant!), _ll(s.destination!)],
-                color: c.accent.withValues(alpha: .55),
-                strokeWidth: 3,
-                pattern: StrokePattern.dashed(segments: const [10, 8]),
-              ),
+              Polyline(points: [for (final p in road.points) _ll(p)], color: c.green, strokeWidth: 5),
             ]),
           MarkerLayer(markers: [
             if (s.restaurant != null)
@@ -484,7 +556,7 @@ class _TrackingMapState extends State<_TrackingMap> {
               ),
             if (rider != null)
               Marker(
-                point: _ll(rider),
+                point: rider,
                 width: 96,
                 height: 64,
                 child: Column(
@@ -500,6 +572,8 @@ class _TrackingMapState extends State<_TrackingMap> {
                           border: Border.all(color: c.line),
                         ),
                         child: Text('approximate',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: c.muted)),
                       ),
                     _Pin(icon: Icons.two_wheeler_rounded, color: c.green, fg: c.onGreen, label: 'Rider'),

@@ -9,6 +9,7 @@ import {
 } from "@/lib/tracking/rider-position";
 import { computeOrderEta, type OrderEta } from "@/lib/orders/eta";
 import { roadLegBetween } from "@/lib/orders/road-leg";
+import { roadRoute, type RoadRoute } from "@/lib/rider/road-distance";
 import { kitchenPace } from "@/lib/orders/kitchen-pace";
 import { getSettings } from "@/lib/settings";
 import { dbStatusToUi, shortOrderId } from "@/lib/utils/order-map";
@@ -619,4 +620,42 @@ export async function getOrderEta(orderId: string): Promise<OrderEta | null> {
       roadLegBetween(pinnedShop, destinationPin(order.address))
         ?.straightLineKm ?? null,
   });
+}
+
+/** The road does not move: a day for an answer, a minute before asking again after none. */
+const ROUTE_TTL_MS = 24 * 60 * 60 * 1000;
+const ROUTE_RETRY_MS = 60 * 1000;
+const ROUTE_CACHE_MAX = 500;
+/** The customer is waiting for a line on a map, not for a button: longer than the rider's 2 s. */
+const ROUTE_TIMEOUT_MS = 6000;
+const routeCache = new Map<string, { until: number; route: RoadRoute | null }>();
+
+/**
+ * The road from the shop to the door for one order, from the routing server in
+ * Admin → Settings (`routingBaseUrl`, the one riders' apps and distances use).
+ *
+ * Null: no such order for this caller (RLS decides). `route: null`: nothing honest
+ * to draw — either end has no pin, or the server had no answer — and the map then
+ * shows the pins without a line, never a straight one passed off as the way.
+ */
+export async function getOrderRoadRoute(orderId: string): Promise<{ route: RoadRoute | null } | null> {
+  const supabase = await createClient();
+  const row = await selectOrderRow(supabase, orderId);
+  if (!row) return null;
+  const order = row as unknown as TrackedOrderRow;
+  const shop = one(order.restaurants);
+  const door = destinationPin(order.address);
+  if (typeof shop?.lat !== "number" || typeof shop?.lng !== "number" || !door) return { route: null };
+
+  const key = [shop.lat, shop.lng, door.lat, door.lng].map((n) => n.toFixed(4)).join(",");
+  const hit = routeCache.get(key);
+  if (hit && hit.until > Date.now()) return { route: hit.route };
+
+  const { routingBaseUrl } = await getSettings();
+  const route = await roadRoute(routingBaseUrl, { lat: shop.lat, lng: shop.lng }, door, {
+    timeoutMs: ROUTE_TIMEOUT_MS,
+  });
+  if (routeCache.size >= ROUTE_CACHE_MAX) routeCache.delete(routeCache.keys().next().value as string);
+  routeCache.set(key, { until: Date.now() + (route ? ROUTE_TTL_MS : ROUTE_RETRY_MS), route });
+  return { route };
 }

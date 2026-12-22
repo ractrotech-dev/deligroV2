@@ -7,7 +7,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../core/geo.dart';
+import '../../models/settings.dart';
 import '../../state/location.dart';
+import '../../state/providers.dart';
 import '../../theme/app_theme.dart';
 
 /// A spot the customer confirmed on the map, with whatever the reverse
@@ -27,6 +30,8 @@ class PickedPin {
 
 /// Full-screen pin picker. The pin stays in the middle and the map moves
 /// under it, which is easier to aim with a thumb than dragging a marker.
+/// The map holds only the delivery area (Admin → Settings, delivery radius): it can't
+/// be moved or zoomed past it, and a spot outside the circle can't be confirmed.
 Future<PickedPin?> showMapPicker(BuildContext context, {double? lat, double? lng}) =>
     Navigator.of(context, rootNavigator: true).push<PickedPin>(
       MaterialPageRoute(
@@ -71,9 +76,16 @@ class _MapPickerPageState extends ConsumerState<_MapPickerPage> {
       final loc = ref.read(locationProvider);
       _center = LatLng(loc.lat, loc.lng);
     }
+    // Somewhere the map can't show: start in town.
+    if (!_inside(_center)) _center = const LatLng(pinnedLat, pinnedLng);
     _looking = true;
     _lookup(_center, immediate: true);
   }
+
+  /// 0 is no limit.
+  double get _radiusKm => (ref.read(settingsProvider).value ?? PlatformSettings.defaults).deliveryRadiusKm;
+
+  bool _inside(LatLng p) => insideDeliveryArea(p.latitude, p.longitude, _radiusKm);
 
   @override
   void dispose() {
@@ -128,6 +140,14 @@ class _MapPickerPageState extends ConsumerState<_MapPickerPage> {
     final p = fix.position;
     if (fix.result == LocateResult.ok && p != null) {
       final at = LatLng(p.latitude, p.longitude);
+      if (!_inside(at)) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(const SnackBar(
+            content: Text('You\'re outside our delivery area. Move the map to where the order should go.'),
+          ));
+        return;
+      }
       _map.move(at, 17);
       _center = at;
       _lookup(at, immediate: true);
@@ -157,7 +177,7 @@ class _MapPickerPageState extends ConsumerState<_MapPickerPage> {
   }
 
   Future<void> _confirm() async {
-    if (_confirming) return;
+    if (_confirming || !_inside(_center)) return;
     final at = _center;
     var place = _placeFor == at ? _place : null;
     if (place == null) {
@@ -182,16 +202,27 @@ class _MapPickerPageState extends ConsumerState<_MapPickerPage> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final current = _placeFor == _center ? _place : null;
+    ref.watch(settingsProvider);
+    final radius = _radiusKm;
+    final box = radius > 0 ? deliveryAreaBox(radius) : null;
+    final outside = !_inside(_center);
     return Scaffold(
       body: Stack(
         children: [
           Positioned.fill(
-            child: FlutterMap(
+            child: LayoutBuilder(builder: (context, size) {
+              final minZoom = box == null ? 5.0 : minZoomInside(box, size.maxWidth, size.maxHeight).clamp(5.0, 19.0);
+              return FlutterMap(
               mapController: _map,
               options: MapOptions(
                 initialCenter: _center,
-                initialZoom: 16,
-                minZoom: 5,
+                initialZoom: minZoom > 16 ? minZoom : 16,
+                minZoom: minZoom,
+                cameraConstraint: box == null
+                    ? const CameraConstraint.unconstrained()
+                    : CameraConstraint.contain(
+                        bounds: LatLngBounds(LatLng(box.south, box.west), LatLng(box.north, box.east)),
+                      ),
                 maxZoom: 19,
                 backgroundColor: c.surface2,
                 interactionOptions: const InteractionOptions(
@@ -205,8 +236,11 @@ class _MapPickerPageState extends ConsumerState<_MapPickerPage> {
                   userAgentPackageName: 'com.ractrotech.deligro',
                   maxNativeZoom: 19,
                 ),
+                if (box != null)
+                  PolygonLayer(polygons: [_outsideShade(radius, c.accent)]),
               ],
-            ),
+              );
+            }),
           ),
           // The fixed centre pin: its tip sits on the map centre, and it lifts
           // a little while the map is moving.
@@ -278,8 +312,9 @@ class _MapPickerPageState extends ConsumerState<_MapPickerPage> {
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Container(
+                      Flexible(child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
                           color: c.surface.withValues(alpha: .85),
@@ -287,8 +322,8 @@ class _MapPickerPageState extends ConsumerState<_MapPickerPage> {
                         ),
                         child: Text('© OpenStreetMap contributors',
                             style: TextStyle(fontSize: 10.5, color: c.muted)),
-                      ),
-                      const Spacer(),
+                      )),
+                      const SizedBox(width: 8),
                       FloatingActionButton.extended(
                         heroTag: null,
                         onPressed: _locating ? null : _useMyLocation,
@@ -337,20 +372,22 @@ class _MapPickerPageState extends ConsumerState<_MapPickerPage> {
                             ),
                             const SizedBox(width: 12),
                             Expanded(
-                              child: _looking && current == null
+                              child: _looking && current == null && !outside
                                   ? const _PlaceSkeleton()
                                   : Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          current?.label ?? 'Pinned location',
+                                          outside ? 'Outside our delivery area' : current?.label ?? 'Pinned location',
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                                         ),
                                         const SizedBox(height: 2),
                                         Text(
-                                          current?.line.isNotEmpty == true
+                                          outside
+                                              ? 'We deliver within ${radius.toStringAsFixed(radius % 1 == 0 ? 0 : 1)} km of $pinnedLabel. Move the pin inside the circle.'
+                                              : current?.line.isNotEmpty == true
                                               ? current!.line
                                               : (current?.sublabel ??
                                                   'We couldn\'t name this spot, but the pin is what the courier follows.'),
@@ -365,7 +402,7 @@ class _MapPickerPageState extends ConsumerState<_MapPickerPage> {
                         ),
                         const SizedBox(height: 16),
                         FilledButton(
-                          onPressed: _confirming ? null : _confirm,
+                          onPressed: _confirming || outside ? null : _confirm,
                           child: _confirming
                               ? SizedBox(
                                   width: 22,
@@ -385,6 +422,26 @@ class _MapPickerPageState extends ConsumerState<_MapPickerPage> {
       ),
     );
   }
+}
+
+/// Everything past the delivery circle, shaded: a box wider than the map with the
+/// circle cut out of it.
+Polygon _outsideShade(double radiusKm, Color edge) {
+  final far = deliveryAreaBox(radiusKm, marginKm: radiusKm + 50);
+  return Polygon(
+    points: [
+      LatLng(far.north, far.west),
+      LatLng(far.south, far.west),
+      LatLng(far.south, far.east),
+      LatLng(far.north, far.east),
+    ],
+    holePointsList: [
+      [for (final (lat, lng) in deliveryAreaCircle(radiusKm)) LatLng(lat, lng)],
+    ],
+    color: const Color(0x731F2937),
+    borderColor: edge,
+    borderStrokeWidth: 2,
+  );
 }
 
 class _PlaceSkeleton extends StatelessWidget {

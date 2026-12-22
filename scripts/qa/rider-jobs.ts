@@ -643,6 +643,20 @@ async function main(): Promise<void> {
   routing.mode = "error";
   ok("roadDistanceKm: URL, km to 2 dp, https only, and a hung server is abandoned at the timeout");
 
+  // The same lookup with the road's shape, for the customer's map (2026-12-22).
+  const { roadRoute } = await import("../../src/lib/rider/road-distance");
+  const answer = (routes: unknown) => (async () => Response.json({ code: "Ok", routes })) as typeof fetch;
+  const line = { coordinates: [[81.5, 21.7], [81.523456789, 21.71], [81.5, 21.72]] };
+  assert.deepEqual(await roadRoute("https://r.test", SHOP, DROP, { fetch: answer([{ distance: 4321, duration: 300, geometry: line }]) }), {
+    km: 4.32,
+    minutes: 5,
+    points: [[21.7, 81.5], [21.71, 81.52346], [21.72, 81.5]],
+  });
+  assert.equal(await roadRoute("https://r.test", SHOP, DROP, { fetch: answer([]) }), null);
+  assert.equal(await roadRoute("https://r.test", SHOP, DROP, { fetch: answer([{ distance: 4321, duration: 300 }]) }), null, "no shape, no line");
+  assert.equal(await roadRoute("https://slow.test", SHOP, DROP, { fetch: hang, timeoutMs: 40 }), null);
+  ok("roadRoute: latitude first, km and minutes, null when there is nothing to draw");
+
   // --- 0082 not applied: distance_km is kept, the source column is simply absent
   reset();
   seedRider(A, "alpha");

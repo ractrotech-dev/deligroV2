@@ -202,3 +202,39 @@ function outOfRangeText(area: ServiceArea, t: T): string {
         `माफ़ करें, हम केवल बेमेतरा के ${area.radiusKm} किमी के अंदर डिलीवरी करते हैं — यह पता लगभग ${distance} किमी दूर है।`
       );
 }
+
+/** Km of map kept around the circle, so a door on its edge can still be centred. */
+const MAP_MARGIN_KM = 2;
+const KM_PER_DEGREE = 111.195;
+
+/**
+ * What an address map may show: the box around the delivery circle, and the circle
+ * itself as a ring of points. Null with no limit set. The circle is the same one
+ * `checkServiceArea` measures.
+ */
+export function deliveryAreaShape(radiusKm: number): {
+  box: { north: number; south: number; east: number; west: number };
+  circle: { lat: number; lng: number }[];
+} | null {
+  if (!Number.isFinite(radiusKm) || radiusKm <= 0) return null;
+  const { lat, lng } = SERVICE_CENTRE;
+  const perLng = KM_PER_DEGREE * Math.cos((lat * Math.PI) / 180);
+  const reach = radiusKm + MAP_MARGIN_KM;
+  return {
+    box: {
+      north: lat + reach / KM_PER_DEGREE,
+      south: lat - reach / KM_PER_DEGREE,
+      east: lng + reach / perLng,
+      west: lng - reach / perLng,
+    },
+    circle: Array.from({ length: 72 }, (_, i) => {
+      const a = (i / 72) * 2 * Math.PI;
+      return { lat: lat + (radiusKm / KM_PER_DEGREE) * Math.cos(a), lng: lng + (radiusKm / perLng) * Math.sin(a) };
+    }),
+  };
+}
+
+/** Inside the delivery circle, or no limit set. */
+export function insideDeliveryArea(point: { lat: number; lng: number }, radiusKm: number): boolean {
+  return !(radiusKm > 0) || haversineKm(SERVICE_CENTRE, point) <= radiusKm;
+}

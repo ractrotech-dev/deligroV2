@@ -12,12 +12,11 @@ import type { TrackPoint } from "@/lib/tracking/rider-position";
  * delivery, counting down to an arrival that was two hours out.
  *
  * Pure and synchronous, like `eta.ts` which consumes it: no I/O, no clock, no
- * Directions call. That is deliberate and it is the whole design constraint.
+ * routing call. That is deliberate and it is the whole design constraint.
  * The tracking screen polls every 3 seconds, so a routing request on the server
- * path would be roughly 1,200 billed lookups per hour-long delivery. The map
- * does call Directions for the real road geometry — once per order, in the
- * browser, see `tracking-map.tsx` — and the screen shows the longer of that
- * answer and this one. This module is what makes the server's estimate
+ * path would be roughly 1,200 lookups per hour-long delivery. The map does ask
+ * for the real road — once per order, `/api/orders/:id/road-route` — and the
+ * website shows the longer of that answer and this one. This module is what makes the server's estimate
  * distance-aware for free.
  *
  * So this is a MODEL, not a measurement, and every constant below is stated

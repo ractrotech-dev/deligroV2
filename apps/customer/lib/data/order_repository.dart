@@ -131,6 +131,13 @@ class OrderRepository {
     return TrackingSnapshot.fromJson(Map<String, dynamic>.from(res['tracking'] as Map));
   }
 
+  /// The road from the shop to the door, or null when there is none to draw. Asked
+  /// for once per order, not on the tracking poll.
+  Future<RoadRoute?> roadRoute(String orderId) async {
+    final res = await _api.get('/api/orders/$orderId/road-route');
+    return RoadRoute.tryParse(res['route']);
+  }
+
   /// A 10-minute link to the rider's door photo (`GET /api/orders/:id/proof`),
   /// or null when there is none — no photo taken, or none the rider was asked
   /// for. Never throws: the link is an extra, and its absence is not an error.

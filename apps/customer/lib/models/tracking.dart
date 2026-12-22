@@ -13,6 +13,24 @@ class LatLngPoint {
   }
 }
 
+/// `GET /api/orders/:id/road-route`: the way along the roads from shop to door.
+class RoadRoute {
+  const RoadRoute({required this.km, required this.points});
+  final double km;
+  final List<LatLngPoint> points;
+
+  /// Null for `route: null` (nothing to draw) and for anything malformed.
+  static RoadRoute? tryParse(Object? v) {
+    if (v is! Map || v['km'] is! num || v['points'] is! List) return null;
+    final points = <LatLngPoint>[];
+    for (final p in v['points'] as List) {
+      if (p is! List || p.length < 2 || p[0] is! num || p[1] is! num) return null;
+      points.add(LatLngPoint((p[0] as num).toDouble(), (p[1] as num).toDouble()));
+    }
+    return points.length < 2 ? null : RoadRoute(km: (v['km'] as num).toDouble(), points: points);
+  }
+}
+
 class TrackingEta {
   const TrackingEta({
     required this.expectedAt,

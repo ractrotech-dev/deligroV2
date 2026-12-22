@@ -9,6 +9,7 @@ import { ReorderReviewDialog } from "@/components/shared/reorder-review-dialog";
 import { SplashScreen } from "@/components/shared/splash-screen";
 import { OneSignalInit } from "@/components/notifications/onesignal-init";
 import { ChargesConfigProvider } from "@/components/providers/charges-config-provider";
+import { DeliveryAreaProvider } from "@/components/providers/delivery-area-provider";
 import { LangProvider } from "@/components/providers/lang-provider";
 import { getLang } from "@/lib/i18n/server";
 import { getProfile } from "@/lib/auth";
@@ -88,6 +89,7 @@ export default async function CustomerLayout({
           freeDeliveryThreshold: settings.freeDeliveryThreshold,
         }}
       >
+        <DeliveryAreaProvider radiusKm={settings.deliveryRadiusKm}>
         <div className="device">
           <div className="app-shell customer-app">
             <div className="app-scroll no-scrollbar pb-[80px]">
@@ -112,6 +114,7 @@ export default async function CustomerLayout({
             </Suspense>
           </div>
         </div>
+        </DeliveryAreaProvider>
       </ChargesConfigProvider>
       </CustomerFeaturesProvider>
     </LangProvider>

@@ -163,5 +163,14 @@ check(
   "TrackingMap still demands a point, so it cannot render the unpinned case"
 );
 
+check("the tracking map can't be moved or zoomed by hand", /gestureHandling: "none"/.test(mapSrc) && !/zoomControl: true/.test(mapSrc), "the customer can still move it");
+check("the line is the road or nothing", /setPath\(routePath \?\? \[\]\)/.test(mapSrc), "a straight line is drawn when there is no route");
+const routeSrc = read("src/app/api/orders/[id]/road-route/route.ts");
+check(
+  "the road route is read as the caller and rate limited",
+  /auth\.getUser\(\)/.test(routeSrc) && /rateLimit\(/.test(routeSrc) && !/createAdminClient/.test(routeSrc),
+  "anyone could read where an order is going"
+);
+
 console.log(`\n${passed} passed, ${failed} failed\n`);
 process.exit(failed > 0 ? 1 : 0);
