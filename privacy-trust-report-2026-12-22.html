@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deligro privacy and permissions report, 22 December 2026</title>
+<style>
+:root{--bg:#faf8f4;--ink:#1c1a17;--muted:#645e55;--line:#e2dcd1;--card:#fff;--ok:#1b7a48;--part:#96600a;--wait:#8a3b12;--legal:#5b3f99}
+@media (prefers-color-scheme:dark){:root{--bg:#171512;--ink:#f1ede6;--muted:#aaa296;--line:#36312a;--card:#201d19;--ok:#62c792;--part:#e3ab4f;--wait:#f0976a;--legal:#b79df0}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,Segoe UI,sans-serif}
+main{max-width:860px;margin:0 auto;padding:40px 20px 80px}h1{font-size:30px;line-height:1.2;margin:0 0 8px}h2{font-size:21px;margin:44px 0 10px}
+p{margin:0 0 12px}.lead,.m{color:var(--muted)}ol,ul{padding-left:22px}li{margin:6px 0}
+.t{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:10px 14px;border-top:1px solid var(--line);vertical-align:top}tr:first-child th{border-top:0}th{font-size:13px;color:var(--muted)}
+.ok{color:var(--ok)}.part{color:var(--part)}.wait{color:var(--wait)}.legal{color:var(--legal)}.ok,.part,.wait,.legal{font-weight:650;white-space:nowrap}code{font-size:.9em}
+</style></head><body><main>
+<h1>Privacy and permissions: what changed and what is left</h1>
+<p class="lead">22 December 2026. The work is on branch <code>feat/privacy-trust</code>, on this computer only. Nothing is pushed, the live database is unchanged, and customers see none of this yet.</p>
+
+<h2>What people will notice</h2>
+<ul>
+<li>No Deligro app asks for anything when it opens. When a feature needs a permission, Deligro explains it first, with “Learn more”, “Not now” and “Enable”.</li>
+<li>Every app has a Privacy &amp; security screen: permissions, choices, who receives what, how long it is kept, a copy of your information, and closing the account.</li>
+<li>Marketing messages, and linking an offer you tapped to your order, are off until the customer turns them on.</li>
+<li>Riders read a corrected location explanation once more after updating.</li>
+</ul>
+
+<h2>Information leaks found and closed</h2>
+<div class="t"><table>
+<tr><th>Before</th><th>Now</th></tr>
+<tr><td>A rider's live position and phone could reach anyone who could read the order, including the shop.</td><td>Only that order's customer, only while the rider has the order. The position is erased when the delivery ends.</td></tr>
+<tr><td>Riders got the full address and note before accepting.</td><td>Only the area and a rough pin until they accept.</td></tr>
+<tr><td>Shops kept customers' phone numbers and addresses on old orders.</td><td>Hidden once the order is finished.</td></tr>
+<tr><td>The admin shop list loaded every shop's password into the page.</td><td>One at a time, on a click, and recorded with who looked.</td></tr>
+<tr><td>Links to shop documents were made on every page view and worked for an hour.</td><td>Made on a click, work for one minute, and recorded.</td></tr>
+<tr><td>Anyone could list all profile photos.</td><td>The list is closed. This needs database update 0208.</td></tr>
+</table></div>
+
+<h2>Your to-do list</h2>
+<ol>
+<li>Decide the periods below, or say yes to the ones I set.</li>
+<li>Decide what happens to wallet money when a customer closes their account.</li>
+<li>Have a lawyer check the privacy policy and terms, and how long orders and staff documents must be kept.</li>
+<li>Decide which company name the policy and Google Play use. The website says Phoxera Solutions; the apps' internal name is ractrotech.</li>
+<li>Apply database updates 0205, 0206, 0207 and 0208, in that order, then put the website live.</li>
+<li>Check that the hourly job is running. It is what erases closed accounts and old positions.</li>
+<li>Send out the new apps after the website is live.</li>
+<li>Fill in the Google Play forms described below.</li>
+</ol>
+<div class="t"><table>
+<tr><th>Period I set</th><th>Length</th><th>Why</th></tr>
+<tr><td>Wait before a customer's account is erased</td><td>7 days</td><td>Time to change their mind</td></tr>
+<tr><td>Shop can see who placed a finished order (name only)</td><td>31 days</td><td>Covers a monthly settlement</td></tr>
+<tr><td>Positions noted at delivery steps and in SOS cases</td><td>90 days</td><td>Same as delivery photos today</td></tr>
+<tr><td>Link between a tapped offer and an account</td><td>30 days</td><td>Covers the campaign report</td></tr>
+<tr><td>Record of permission answers</td><td>1 year</td><td>Shows people were asked. Check with the lawyer</td></tr>
+<tr><td>Inbox messages, orders, payments, staff documents</td><td>Not decided</td><td>Nothing is erased until you set it</td></tr>
+</table></div>
+<p class="m">You can change these in Admin → Settings → Privacy, except orders, payments, staff documents and delivery photos.</p>
+
+<h2>Google Play readiness</h2>
+<p>Ready to prepare a submission, not approved. Only Google decides that.</p>
+<div class="t"><table>
+<tr><th>App</th><th>Permissions that need attention</th><th>What to do in Play Console</th></tr>
+<tr><td>Customer</td><td>Location (only when the person uses it), notifications</td><td>Data safety form</td></tr>
+<tr><td>Rider</td><td>Location with a visible notification while online, full-screen order alert, battery exception, sound with screen off</td><td>Declare the foreground services with a short video. Explain the full-screen alert and battery exception</td></tr>
+<tr><td>Partner (shops)</td><td>Location to pin the shop, full-screen order alert, battery exception, sound with screen off</td><td>Same declarations for sound, full-screen alert and battery exception</td></tr>
+<tr><td>Manager</td><td>Location to pin a new shop, notifications</td><td>Data safety form. Consider a private release, as only staff use it</td></tr>
+</table></div>
+<p style="margin-top:12px"><b>Main risk:</b> Google limits the full-screen alert and the battery exception to certain kinds of app. An order alarm may be refused. If it is, those two can be removed; orders still arrive as normal notifications, but a sleeping phone may ring late or not at all.</p>
+<p>No app asks for camera, microphone, storage, contacts, SMS, “location all the time” or an advertising ID. The customer app lists NFC because the Razorpay payment library needs it; it shows no prompt.</p>
+<p><b>Answers for the Data safety form:</b></p>
+<div class="t"><table>
+<tr><th>Information</th><th>Collected by</th><th>Purpose</th></tr>
+<tr><td>Name, phone number, address</td><td>All apps</td><td>Account, delivery, support</td></tr>
+<tr><td>Precise location</td><td>Customer, partner and manager when used; rider while online</td><td>Delivery address, shop pin, live tracking</td></tr>
+<tr><td>Photos and files the person chooses</td><td>Rider, partner, manager</td><td>Delivery photo, documents, menu, support</td></tr>
+<tr><td>Orders and messages to support</td><td>All apps</td><td>Orders, support, records</td></tr>
+<tr><td>Bank or UPI details</td><td>Rider, partner, manager</td><td>Paying riders and shops</td></tr>
+<tr><td>Notification token</td><td>All apps</td><td>Notifications through OneSignal</td></tr>
+</table></div>
+<p style="margin-top:12px">Privacy policy address: <code>/privacy</code>. Account deletion address: <code>/delete-account</code>. Deligro sells no information and has no advertising or analytics service.</p>
+
+<h2>Status of everything asked for</h2>
+<div class="t"><table>
+<tr><th>Item</th><th>Status</th><th>Note</th></tr>
+<tr><td>Repository audit, architecture notes</td><td class="ok">Completed</td><td><code>docs/PRIVACY.md</code></td></tr>
+<tr><td>Permission and data-sharing registry</td><td class="ok">Completed</td><td>One list for the website and all four apps</td></tr>
+<tr><td>Consent service</td><td class="part">Partially completed</td><td>Built and tested. Works after 0208 is applied</td></tr>
+<tr><td>Database update and access rules</td><td class="part">Partially completed</td><td>Tested on a copy built from all updates, not applied to the live database</td></tr>
+<tr><td>Privacy screens: customer, shop, rider, manager, admin</td><td class="ok">Completed</td><td>Website and apps. Admin is website only</td></tr>
+<tr><td>Rider location start and stop</td><td class="ok">Completed</td><td>Not tried on a real rider's phone</td></tr>
+<tr><td>Permission adapters, Android permission audit</td><td class="ok">Completed</td><td>The apps are Flutter, not Capacitor</td></tr>
+<tr><td>Payment privacy</td><td class="wait">Awaiting external credentials</td><td>Orders are cash only. No card number is stored in Deligro's code; a real online payment was not tested</td></tr>
+<tr><td>Advertising and analytics rules</td><td class="ok">Completed</td><td>Neither service exists. Turning one on needs a new consent first</td></tr>
+<tr><td>Retention, download, account closing</td><td class="part">Partially completed</td><td>Work after 0208 is applied and the hourly job runs</td></tr>
+<tr><td>Privacy policy and terms</td><td class="legal">Requires legal review</td><td>The site describes what the product does. It is not a legal policy</td></tr>
+<tr><td>iPhone apps</td><td class="part">Partially completed</td><td>Permission texts written. Not built: that needs a Mac</td></tr>
+<tr><td>Security tests</td><td class="ok">Completed</td><td>Below</td></tr>
+<tr><td>Hindi removed</td><td class="ok">Completed</td><td>Website, apps and code. Old dated reports and planning notes still contain some</td></tr>
+</table></div>
+
+<h2>What was tested</h2>
+<ul>
+<li>Website: all 116 automated checks passed, plus the type check, code check and production build. The new pages were opened in a browser without errors, using demo data.</li>
+<li>Apps: customer 205, partner 166, rider 1,186 and manager 670 tests, all passed.</li>
+<li>The four release APKs were installed fresh on an Android 14 emulator. Each opened to sign-in, asked for nothing and did not crash.</li>
+<li>Not tested: screens behind a real sign-in on a phone, a real delivery with live location, a real online payment, iPhone.</li>
+</ul>
+
+<h2>Known gaps</h2>
+<ul>
+<li>A technically skilled shop owner could still read the address of its own old orders directly from the database. No screen shows it. Fixing it touches every order screen, so it should be its own job.</li>
+<li>An SOS alert carries the rider's phone and location through OneSignal, so staff can call at once. The app says so.</li>
+<li>OneSignal starts when an app opens, so it may create an anonymous device record before anyone signs in.</li>
+</ul>
+</main></body></html>
