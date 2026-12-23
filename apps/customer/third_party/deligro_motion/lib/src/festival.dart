@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import 'festival_calendar.dart';
+
 /// What falls, rises or twinkles over Home. An unknown name from the server is [none].
 enum FestivalMotion { none, sparkle, snow, petals, colours, confetti, rain, lanterns }
 
@@ -71,6 +73,7 @@ class FestivalPalette {
 class Festival {
   const Festival({
     required this.id,
+    required this.key,
     required this.name,
     required this.startsAt,
     required this.endsAt,
@@ -84,6 +87,9 @@ class Festival {
   });
 
   final String id;
+
+  /// Which festival it is (christmas, holi, …): picks the drawing.
+  final String key;
   final String name;
   final DateTime startsAt;
   final DateTime endsAt;
@@ -115,6 +121,7 @@ class Festival {
     String text(String key) => greeting is Map && greeting[key] is String ? (greeting[key] as String).trim() : '';
     return Festival(
       id: id,
+      key: json['key'] is String ? json['key'] as String : '',
       name: json['name'] is String ? json['name'] as String : '',
       startsAt: starts,
       endsAt: ends,
@@ -134,33 +141,46 @@ class Festival {
 ///
 /// Never throws: every failure keeps what is there, and what is there expires by
 /// itself. [fetch] returns the route's JSON body.
+///
+/// Until the website has answered once, [calendar] decides.
 class FestivalStore extends ValueNotifier<Festival?> {
   FestivalStore({
     required Future<Map<String, dynamic>> Function() fetch,
     required String? Function() readCache,
-    required void Function(String?) writeCache,
+    required void Function(String) writeCache,
     DateTime Function() now = DateTime.now,
   })  : _fetch = fetch,
         _writeCache = writeCache,
         _now = now,
         super(null) {
     final cached = readCache();
-    if (cached == null) return;
-    try {
-      _last = Festival.tryParse(jsonDecode(cached));
-    } catch (_) {
-      _last = null;
+    if (cached != null) {
+      try {
+        _last = Festival.tryParse(jsonDecode(cached));
+        _answered = true;
+      } catch (_) {
+        // Damaged storage: as if nothing was ever kept.
+      }
     }
     value = _current();
   }
 
+  /// The app's own calendar. Tests replace it, or their look would follow the date.
+  static Festival? Function(DateTime now) calendar = builtInFestival;
+
   final Future<Map<String, dynamic>> Function() _fetch;
-  final void Function(String?) _writeCache;
+  final void Function(String) _writeCache;
   final DateTime Function() _now;
   Festival? _last;
+
+  /// The website has answered on this phone, now or before. "None" is an answer.
+  bool _answered = false;
   bool _disposed = false;
 
-  Festival? _current() => _last != null && _last!.isRunning(_now()) ? _last : null;
+  Festival? _current() {
+    final f = _answered ? _last : calendar(_now());
+    return f != null && f.isRunning(_now()) ? f : null;
+  }
 
   /// On start and each time the app comes back to the front.
   Future<void> refresh() async {
@@ -170,9 +190,9 @@ class FestivalStore extends ValueNotifier<Festival?> {
       final body = await _fetch();
       if (!body.containsKey('festival')) return;
       final raw = body['festival'];
-      final next = Festival.tryParse(raw);
-      _last = next;
-      _writeCache(next == null ? null : jsonEncode(raw));
+      _last = Festival.tryParse(raw);
+      _answered = true;
+      _writeCache(jsonEncode(_last == null ? null : raw));
       _publish();
     } catch (_) {
       // Offline, or the website has no such route yet: keep the last answer.
@@ -189,7 +209,8 @@ class FestivalStore extends ValueNotifier<Festival?> {
 
   static bool _same(Festival? a, Festival? b) {
     if (a == null || b == null) return a == null && b == null;
-    return a.title == b.title &&
+    return a.key == b.key &&
+        a.title == b.title &&
         a.subtitle == b.subtitle &&
         a.motion == b.motion &&
         a.motif == b.motif &&

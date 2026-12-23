@@ -113,7 +113,7 @@ void main() {
       expect(s.container.read(festivalProvider), isNotNull);
       await s.container.read(festivalProvider.notifier).refresh();
       expect(s.container.read(festivalProvider), isNull);
-      expect(s.prefs.getString(festivalCacheKey), isNull);
+      expect(s.prefs.getString(festivalCacheKey), 'null');
     });
   });
 

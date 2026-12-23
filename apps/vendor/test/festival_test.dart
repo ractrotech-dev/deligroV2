@@ -71,7 +71,7 @@ void main() {
       c.read(festivalProvider);
       await t.pump();
       expect(c.read(festivalProvider), isNull);
-      expect(prefs.getString(festivalCacheKey), isNull);
+      expect(prefs.getString(festivalCacheKey), 'null');
     });
 
     testWidgets('is asked for again when the app comes back', (t) async {

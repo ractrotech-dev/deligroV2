@@ -192,7 +192,7 @@ class _Body extends ConsumerWidget {
               ? const SizedBox(width: double.infinity)
               : Padding(
                   padding: const EdgeInsets.only(bottom: 10),
-                  child: FestivalBanner(festival, compact: true, radius: radiusBlock),
+                  child: FestivalBanner(festival, radius: radiusBlock),
                 ),
         ),
         if (me != null) _ShopCard(name: me.activeShop.name, ordersToday: d.todayOrders),

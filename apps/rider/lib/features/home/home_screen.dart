@@ -194,7 +194,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 Padding(
                   key: const Key('festival-greeting'),
                   padding: const EdgeInsets.only(top: 16),
-                  child: FestivalBanner(festival, compact: true, radius: radiusBlock),
+                  child: FestivalBanner(festival, radius: radiusBlock),
                 ),
               const AvailabilityCard(),
               // The app puts riders online by itself, where nothing may be asked.

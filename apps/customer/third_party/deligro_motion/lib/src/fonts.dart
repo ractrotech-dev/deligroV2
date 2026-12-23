@@ -44,7 +44,7 @@ TextStyle monoStyle({
 
 /// The fonts' licence, shown on Android's open-source licences page.
 void registerFontLicences() => LicenseRegistry.addLicense(() async* {
-      for (final name in ['Inter', 'JetBrainsMono']) {
+      for (final name in ['Inter', 'JetBrainsMono', 'Baloo2']) {
         yield LicenseEntryWithLineBreaks(
           [name],
           await rootBundle.loadString('packages/deligro_motion/fonts/OFL-$name.txt'),

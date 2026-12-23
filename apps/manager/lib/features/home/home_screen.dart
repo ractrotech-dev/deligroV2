@@ -78,7 +78,7 @@ class HomeScreen extends ConsumerWidget {
                                 padding: const EdgeInsets.only(top: 12),
                                 child: SizedBox(
                                   width: double.infinity,
-                                  child: FestivalBanner(festival, compact: true, radius: radiusBlock),
+                                  child: FestivalBanner(festival, radius: radiusBlock),
                                 ),
                               ),
                       ),

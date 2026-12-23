@@ -19,6 +19,8 @@ flutter:
   assets:
     - fonts/OFL-Inter.txt
     - fonts/OFL-JetBrainsMono.txt
+    - fonts/OFL-Baloo2.txt
+    - assets/town/
   fonts:
     - family: Inter
       fonts:
@@ -43,4 +45,9 @@ flutter:
         - asset: fonts/JetBrainsMono-700.ttf
           weight: 700
         - asset: fonts/JetBrainsMono-800.ttf
+          weight: 800
+    # The festival greeting on Home.
+    - family: Baloo2
+      fonts:
+        - asset: fonts/Baloo2-800.ttf
           weight: 800

@@ -21,6 +21,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 Map<String, dynamic> _festival({String id = 'ny', int endsIn = 1}) => {
       'id': id,
+      'key': 'new-year',
       'name': 'New Year',
       'startsAt': DateTime.now().subtract(const Duration(days: 2)).toUtc().toIso8601String(),
       'endsAt': DateTime.now().add(Duration(days: endsIn)).toUtc().toIso8601String(),
@@ -173,7 +174,7 @@ void main() {
     testWidgets('greets below the weather and the live order, above the feed', (tester) async {
       await _home(tester);
       double top(Finder f) => tester.getTopLeft(f).dy;
-      final banner = top(find.byType(FestivalBanner));
+      final banner = top(find.text('Happy New Year'));
       expect(banner, greaterThan(top(find.byKey(const Key('weather-banner')))));
       expect(banner, greaterThan(top(find.text('Spice Hub'))));
       expect(banner, lessThan(top(find.text('Categories'))));
@@ -182,21 +183,21 @@ void main() {
 
     testWidgets('closing the greeting closes it for the day only', (tester) async {
       await _home(tester);
-      await tester.tap(find.descendant(of: find.byType(FestivalBanner), matching: find.byIcon(Icons.close_rounded)));
+      await tester.tap(find.descendant(of: find.byType(TownHeader), matching: find.byIcon(Icons.close_rounded)));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-      expect(find.byType(FestivalBanner), findsNothing);
+      expect(find.byType(TownHeader), findsNothing);
       await _close(tester);
 
       // Opened again today.
       await _home(tester);
-      expect(find.byType(FestivalBanner), findsNothing);
+      expect(find.byType(TownHeader), findsNothing);
       await _close(tester);
 
       // Closed yesterday.
       await _prefs.setString('festival-closed', 'ny 2020-1-1');
       await _home(tester);
-      expect(find.byType(FestivalBanner), findsOneWidget);
+      expect(find.byType(TownHeader), findsOneWidget);
       await _close(tester);
     });
 
@@ -219,12 +220,25 @@ void main() {
       await _close(tester);
     });
 
+    testWidgets('the town reaches up to the status bar, and goes when it is closed', (tester) async {
+      Color page() => tester.widget<Scaffold>(find.byType(Scaffold).first).backgroundColor!;
+      await _home(tester);
+      final sky = TownScene.of(Festival.tryParse(_festival())!, Brightness.light).sky.first;
+      expect(page(), sky);
+      expect(tester.widget<SliverAppBar>(find.byType(SliverAppBar)).backgroundColor, sky);
+      await tester.tap(find.byTooltip('Close greeting'));
+      await tester.pump();
+      expect(page(), AppColors.light.bg);
+      expect(tester.widget<SliverAppBar>(find.byType(SliverAppBar)).backgroundColor, isNull);
+      await _close(tester);
+    });
+
     testWidgets('no animation when the phone asks for less motion; the greeting stays', (tester) async {
       await _home(tester, still: true);
       _of(tester).read(splashGoneProvider.notifier).set();
       await tester.pump();
       expect(find.byKey(const Key('festival-layer')), findsNothing);
-      expect(find.byType(FestivalBanner), findsOneWidget);
+      expect(find.byType(TownHeader), findsOneWidget);
       await _close(tester);
     });
   });

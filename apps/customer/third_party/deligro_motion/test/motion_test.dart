@@ -34,7 +34,10 @@ Widget host(Widget child, {bool still = false, double textScale = 1}) => Materia
     );
 
 void main() {
-  setUp(FestivalLayer.resetPlayed);
+  setUp(() {
+    FestivalLayer.resetPlayed();
+    FestivalStore.calendar = (_) => null;
+  });
 
   group('reading the answer', () {
     test('a full festival', () {
@@ -114,7 +117,7 @@ void main() {
       answer = {'festival': null};
       await s.refresh();
       expect(s.value, isNull);
-      expect(saved, isNull);
+      expect(saved, 'null', reason: 'none is an answer, and it is kept');
     });
 
     test('damaged storage and a strange body are ignored; the same answer does not notify', () async {
@@ -170,19 +173,6 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.byKey(const Key('festival-layer')), findsNothing);
     });
-  });
-
-  group('the greeting', () {
-    for (final motif in FestivalMotif.values) {
-      testWidgets('${motif.name} fits a small phone with large text', (tester) async {
-        final f = Festival.tryParse(festival(motif: motif.name, title: 'A very long greeting of forty characters'))!;
-        await tester.pumpWidget(host(
-          SizedBox(width: 320, child: Column(children: [FestivalBanner(f, onClose: () {}), FestivalBanner(f, compact: true)])),
-          textScale: 1.6,
-        ));
-        expect(tester.takeException(), isNull);
-      });
-    }
   });
 
   group('the motion kit', () {

@@ -18,7 +18,7 @@ class FestivalNotifier extends Notifier<Festival?> {
     final store = FestivalStore(
       fetch: () => ref.read(apiProvider).get('/api/festival', query: {'app': 'customer'}),
       readCache: () => prefs.getString(_key),
-      writeCache: (v) => v == null ? prefs.remove(_key) : prefs.setString(_key, v),
+      writeCache: (v) => prefs.setString(_key, v),
     );
     store.addListener(() => state = store.value);
     ref.onDispose(store.dispose);

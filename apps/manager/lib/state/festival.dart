@@ -14,7 +14,7 @@ final festivalStoreProvider = Provider<FestivalStore>((ref) {
   final store = FestivalStore(
     fetch: () => ref.read(apiProvider).get('/api/festival', query: const {'app': 'manager'}),
     readCache: () => prefs.getString(festivalCacheKey),
-    writeCache: (v) => v == null ? prefs.remove(festivalCacheKey) : prefs.setString(festivalCacheKey, v),
+    writeCache: (v) => prefs.setString(festivalCacheKey, v),
   );
   final life = AppLifecycleListener(onResume: store.refresh);
   ref.onDispose(() {

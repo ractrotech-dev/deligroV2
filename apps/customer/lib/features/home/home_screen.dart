@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:deligro_motion/deligro_motion.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -64,15 +65,28 @@ class HomeScreen extends ConsumerWidget {
         ]);
 
     final list = restaurants.value;
+    // The running festival, until its greeting is closed for the day.
+    final f = ref.watch(festivalProvider);
+    ref.watch(festivalGreetingProvider);
+    final greeting = ref.read(festivalGreetingProvider.notifier);
+    final festival = f == null || f.title.isEmpty || greeting.isClosed(f) ? null : f;
+    final splashGone = ref.watch(splashGoneProvider);
+    final page = Theme.of(context).brightness;
+    // The top of the page is the festival's sky, up to and behind the status bar.
+    final scene = festival == null ? null : TownScene.of(festival, page);
+    final sky = scene?.sky.first ?? context.colors.bg;
+
     final slivers = <Widget>[
-      const _HomeHeader(),
-      const SliverPersistentHeader(pinned: true, delegate: _SearchBarDelegate()),
+      _HomeHeader(scene: scene),
+      SliverPersistentHeader(pinned: true, delegate: _SearchBarDelegate(sky)),
       // These arrive after the feed: they open it up instead of making it jump.
       SliverToBoxAdapter(
         child: SoftReveal(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
+          child: _aboveFeed(
+            festival: festival,
+            play: splashGone,
+            onClose: greeting.close,
+            notices: [
               if (settings != null && !settings.acceptingOrders)
                 _MaintenanceBanner(message: settings.maintenanceMessage),
               if (weather.isNotEmpty) WeatherBanner(notices: weather),
@@ -81,8 +95,6 @@ class HomeScreen extends ConsumerWidget {
           ),
         ),
       ),
-      // After what the customer needs to know: a greeting never pushes it down.
-      const SliverToBoxAdapter(child: _FestivalGreeting()),
       const SliverToBoxAdapter(child: SectionTitle('Categories')),
       const SliverToBoxAdapter(child: _CategoryStrip()),
       const SliverToBoxAdapter(child: _BannerSection()),
@@ -154,45 +166,48 @@ class HomeScreen extends ConsumerWidget {
 
     // SafeArea so the pinned search field never slides under the status bar
     // once the location row has floated away.
-    return Scaffold(
-      body: SafeArea(
-        bottom: false,
+    final body = SafeArea(
+      bottom: false,
+      child: ColoredBox(
+        color: context.colors.bg,
         child: FestivalLayer(
           // Waits for the splash, or it would play underneath it.
-          festival: ref.watch(splashGoneProvider) ? ref.watch(festivalProvider) : null,
-        child: RefreshIndicator(
-          onRefresh: refresh,
-          edgeOffset: 64,
-          child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: slivers,
+          festival: splashGone ? f : null,
+          child: RefreshIndicator(
+            onRefresh: refresh,
+            edgeOffset: 64,
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: slivers,
+            ),
           ),
         ),
+      ),
+    );
+    return Scaffold(
+      backgroundColor: sky,
+      body: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemBars.styleFor(page).copyWith(
+          statusBarIconBrightness: (scene?.night ?? page == Brightness.dark) ? Brightness.light : Brightness.dark,
         ),
+        child: body,
       ),
     );
   }
 }
 
-/// The running festival's greeting, until it is closed for the day.
-class _FestivalGreeting extends ConsumerWidget {
-  const _FestivalGreeting();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final f = ref.watch(festivalProvider);
-    ref.watch(festivalGreetingProvider);
-    final greeting = ref.read(festivalGreetingProvider.notifier);
-    final show = f != null && f.title.isNotEmpty && !greeting.isClosed(f);
-    return SoftReveal(
-      child: show
-          ? Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: FestivalBanner(f, radius: radiusBlock, onClose: () => greeting.close(f)),
-            )
-          : const SizedBox(width: double.infinity),
-    );
-  }
+/// What opens the feed: the notices, and during a festival the town below them.
+/// What the customer needs to know comes first: a greeting never pushes it down.
+Widget _aboveFeed({
+  required Festival? festival,
+  required bool play,
+  required void Function(Festival) onClose,
+  required List<Widget> notices,
+}) {
+  final column = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: notices);
+  return festival == null
+      ? column
+      : TownHeader(festival, play: play, onClose: () => onClose(festival), above: column);
 }
 
 // ---------- Header ----------
@@ -200,14 +215,20 @@ class _FestivalGreeting extends ConsumerWidget {
 /// Location chip and profile button. Floats away on scroll and snaps back,
 /// leaving the pinned search field — the web header's collapse.
 class _HomeHeader extends ConsumerWidget {
-  const _HomeHeader();
+  const _HomeHeader({required this.scene});
+
+  /// The festival sky this row stands on, or null for the normal look.
+  final TownScene? scene;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final loc = ref.watch(locationProvider);
+    final ink = scene?.ink ?? c.ink;
+    final muted = scene?.ink ?? c.muted;
     return SliverAppBar(
       floating: true,
+      backgroundColor: scene?.sky.first,
       snap: true,
       toolbarHeight: 64,
       titleSpacing: 16,
@@ -227,13 +248,13 @@ class _HomeHeader extends ConsumerWidget {
                   width: 30,
                   height: 30,
                   decoration: BoxDecoration(
-                    color: c.blue.withValues(alpha: .12),
+                    color: scene?.ink.withValues(alpha: .14) ?? c.blue.withValues(alpha: .12),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
                     loc.isFallback ? Icons.location_on_outlined : Icons.near_me_rounded,
                     size: 17,
-                    color: c.blue,
+                    color: scene?.ink ?? c.blue,
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -247,7 +268,7 @@ class _HomeHeader extends ConsumerWidget {
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: c.muted,
+                          color: muted,
                         ),
                       ),
                       Row(
@@ -261,7 +282,7 @@ class _HomeHeader extends ConsumerWidget {
                                   if (loc.sublabel != null && loc.sublabel!.isNotEmpty)
                                     TextSpan(
                                       text: ', ${loc.sublabel}',
-                                      style: TextStyle(fontWeight: FontWeight.w600, color: c.muted),
+                                      style: TextStyle(fontWeight: FontWeight.w600, color: muted),
                                     ),
                                 ],
                               ),
@@ -271,11 +292,11 @@ class _HomeHeader extends ConsumerWidget {
                                 fontSize: 15.5,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: -0.2,
-                                color: c.ink,
+                                color: ink,
                               ),
                             ),
                           ),
-                          Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: c.muted),
+                          Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: muted),
                         ],
                       ),
                     ],
@@ -307,7 +328,9 @@ class _HomeHeader extends ConsumerWidget {
 
 /// The search field is a tap target into the Search tab — results live there.
 class _SearchBarDelegate extends SliverPersistentHeaderDelegate {
-  const _SearchBarDelegate();
+  const _SearchBarDelegate(this.color);
+
+  final Color color;
 
   static const _height = 66.0;
 
@@ -317,7 +340,7 @@ class _SearchBarDelegate extends SliverPersistentHeaderDelegate {
   double get maxExtent => _height;
 
   @override
-  bool shouldRebuild(covariant _SearchBarDelegate oldDelegate) => false;
+  bool shouldRebuild(covariant _SearchBarDelegate oldDelegate) => oldDelegate.color != color;
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
@@ -326,7 +349,7 @@ class _SearchBarDelegate extends SliverPersistentHeaderDelegate {
     // invalid ("layoutExtent exceeds paintExtent").
     return Container(
       height: _height,
-      color: c.bg,
+      color: color,
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
       child: Semantics(
         button: true,
