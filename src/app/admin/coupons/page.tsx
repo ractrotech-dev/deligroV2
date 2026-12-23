@@ -146,10 +146,11 @@ function CouponCard({ promotion: p }: Readonly<{ promotion: Promotion }>) {
             {p.code}
           </h2>
           <p className="mt-0.5 truncate text-xs text-muted">
-            {p.label ?? offerBadgeText(p)}
+            {offerBadgeText(p)}
             {" · "}
             {p.restaurantName ?? "Every shop"}
           </p>
+          {p.label ? <p className="mt-0.5 truncate text-xs text-muted" title={p.label}>{p.label}</p> : null}
         </div>
         <StatusText tone={status.tone} className="shrink-0">
           {status.label}
@@ -157,7 +158,7 @@ function CouponCard({ promotion: p }: Readonly<{ promotion: Promotion }>) {
       </div>
 
       <dl className="grid gap-2 grid-cols-4">
-        <CouponFigure label="Takes off" value={offerBadgeText(p)} />
+        <CouponFigure label="Takes off" value={p.kind === "percent" ? `${p.value}%` : formatINR(p.value)} />
         <CouponFigure
           label="Claimed"
           value={

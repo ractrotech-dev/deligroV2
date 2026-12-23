@@ -59,8 +59,8 @@ export function LiveOrderCard({
     headline = "Delayed";
     caption = "We're looking into this order";
   } else if (unmeasured) {
-    headline = "On its way";
-    caption = "We can't estimate this one";
+    headline = step.title;
+    caption = "No time estimate for this one";
   } else if (minutes !== null) {
     headline =
       minutes > 0
@@ -71,7 +71,7 @@ export function LiveOrderCard({
     headline = `~${order.etaMinutes} min`;
     caption = "Estimated arrival";
   } else {
-    headline = "On its way";
+    headline = step.title;
     caption = "Tracking live";
   }
 

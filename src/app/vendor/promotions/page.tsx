@@ -160,8 +160,9 @@ export default async function VendorPromotionsPage() {
                       {p.code}
                     </h2>
                     <p className="mt-0.5 truncate text-xs text-muted">
-                      {p.label ?? offerBadgeText(p)}
+                      {offerBadgeText(p)}
                     </p>
+                    {p.label ? <p className="mt-0.5 truncate text-xs text-muted" title={p.label}>{p.label}</p> : null}
                   </div>
                   <StatusText tone={status.tone} className="shrink-0">
                     {status.label}
@@ -169,7 +170,7 @@ export default async function VendorPromotionsPage() {
                 </div>
 
                 <dl className="grid grid-cols-3 gap-2">
-                  <Figure label="Takes off" value={offerBadgeText(p)} />
+                  <Figure label="Takes off" value={p.kind === "percent" ? `${p.value}%` : formatINR(p.value)} />
                   <Figure
                     label="Claimed"
                     value={

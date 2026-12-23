@@ -65,7 +65,7 @@ export function ReportFilters({
       className="flex flex-col gap-2.5 print:hidden"
       data-pending={pending ? "true" : undefined}
     >
-      <nav className="c-tabs no-scrollbar" aria-label="Report">
+      <nav className="c-tabs no-scrollbar flex-wrap" aria-label="Report">
         {REPORT_KINDS.map((r) => (
           <button
             key={r.value}

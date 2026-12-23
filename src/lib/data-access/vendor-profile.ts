@@ -1,5 +1,7 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { readAllRows } from "@/lib/data-access/read-all";
+import { shopValue } from "@/lib/data-access/vendor-earnings";
 import {
   listOwnedRestaurants,
   resolveVendorRestaurant,
@@ -211,11 +213,16 @@ export async function getVendorProfileSummary(): Promise<VendorProfileSummary | 
         .select("id", { count: "exact", head: true })
         .eq("restaurant_id", active.id)
         .eq("status", "cancelled"),
-      supabase
-        .from("orders")
-        .select("total")
-        .eq("restaurant_id", active.id)
-        .eq("status", "delivered"),
+      // Paged: past 1,000 orders a plain read stops, and lifetime sales with it.
+      readAllRows((from, to) =>
+        supabase
+          .from("orders")
+          .select("total, discount, discount_funded_by")
+          .eq("restaurant_id", active.id)
+          .eq("status", "delivered")
+          .order("id")
+          .range(from, to)
+      ),
     ]);
 
     stats = {
@@ -226,7 +233,7 @@ export async function getVendorProfileSummary(): Promise<VendorProfileSummary | 
       deliveredOrders: deliveredOrders ?? 0,
       cancelledOrders: cancelledOrders ?? 0,
       lifetimeRevenue: (deliveredTotals ?? []).reduce(
-        (s, o) => s + Number(o.total),
+        (s, o) => s + shopValue(o),
         0
       ),
     };

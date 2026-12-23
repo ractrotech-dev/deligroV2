@@ -187,7 +187,7 @@ export function MetricRow({
             <div className="min-w-0">
               <p className="c-metric-value truncate">{m.value}</p>
               {m.note ? (
-                <p className="mt-1.5 truncate text-[11.5px] text-muted">
+                <p className="mt-1.5 line-clamp-2 text-[11.5px] leading-snug text-muted">
                   {m.note}
                 </p>
               ) : null}

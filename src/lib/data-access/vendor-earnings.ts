@@ -149,7 +149,7 @@ async function couponColumnsAvailable(
  * On a database before 0031 both fields are absent, `discount` reads 0, and
  * this is `total` — exactly what it was.
  */
-function shopValue(row: OrderRow): number {
+export function shopValue(row: Pick<OrderRow, "total" | "discount" | "discount_funded_by">): number {
   // Only a discount recorded as Deligro's is added back. A null funder (orders
   // before 0041) is the shop's, as on the settlement (platformFundedDiscount in
   // lib/settlements/math.ts): reading null as Deligro's showed those orders

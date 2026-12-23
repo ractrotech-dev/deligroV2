@@ -173,7 +173,7 @@ export function CashReceivedForm({
             disabled={busy}
           />
         </label>
-        <button type="button" disabled={busy || !ready} onClick={save} className="c-btn-affirm disabled:opacity-50">
+        <button type="button" disabled={busy || !ready} onClick={save} className="c-btn c-btn-outline min-h-9 disabled:opacity-50">
           Record cash received
         </button>
       </div>

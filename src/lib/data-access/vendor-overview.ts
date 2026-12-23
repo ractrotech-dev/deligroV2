@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { readAllRows } from "@/lib/data-access/read-all";
+import { shopValue } from "@/lib/data-access/vendor-earnings";
 import {
   addIstDays,
   startOfIstDay,
@@ -323,7 +324,7 @@ export async function getVendorOverviewSummary(
       supabase
         .from("orders")
         .select(
-          "id, customer_id, total, status, created_at, order_items(name, qty, price), customer:profiles!orders_customer_id_fkey(full_name)"
+          "id, customer_id, total, discount, discount_funded_by, status, created_at, order_items(name, qty, price), customer:profiles!orders_customer_id_fkey(full_name)"
         )
         .eq("restaurant_id", restaurantId)
         .gte("created_at", lastMonthStart.toISOString())
@@ -377,7 +378,8 @@ export async function getVendorOverviewSummary(
 
   for (const row of rows) {
     const created = new Date(row.created_at);
-    const total = Number(row.total) || 0;
+    // The same measure as Earnings: Deligro's own discounts are not the shop's loss.
+    const total = shopValue(row);
     const countsAsOrder = row.status !== "cancelled";
 
     tallyPeriods(tally, row.status, created, total, windows);

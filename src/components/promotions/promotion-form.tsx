@@ -201,7 +201,7 @@ export function PromotionForm({
 
           {kind === "percent" ? (
             <label className="block space-y-1.5">
-              <span className={labelCls}>Cap in rupees</span>
+              <span className={`block ${labelCls}`}>Cap in rupees</span>
               <input
                 name="maxDiscount"
                 type="number"

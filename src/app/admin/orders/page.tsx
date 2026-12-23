@@ -309,7 +309,7 @@ function renderOrders(
   const orderCol: Column<AdminOrderListRow> = {
     key: "code",
     header: "Order",
-    width: "w-[150px]",
+    width: "w-[118px]",
     cell: (o) => (
       <div className="min-w-0">
         <p className="text-data text-[13px] font-semibold text-ink">{o.code}</p>
@@ -322,7 +322,7 @@ function renderOrders(
   const stageCol: Column<AdminOrderListRow> = {
     key: "status",
     header: "Stage",
-    width: "w-[160px]",
+    width: "w-[140px]",
     cell: (o) => (
       <span className="inline-flex flex-col gap-0.5">
         {o.id && DB_STATUS[o.status] && isSupabaseConfigured ? (
@@ -342,7 +342,7 @@ function renderOrders(
     key: "total",
     header: "Total",
     align: "right",
-    width: "w-[96px]",
+    width: "w-[80px]",
     cell: (o) => (
       <span className="text-data text-[13.5px] font-semibold">{formatINR(o.total)}</span>
     ),
@@ -374,13 +374,13 @@ function renderOrders(
         {
           key: "customer",
           header: "Customer",
-          width: "w-[170px]",
+          width: "w-[140px]",
           cell: (o) => twoLines(o.customer, o.customerPhone),
         },
         {
           key: "address",
           header: "Deliver to",
-          width: "w-[220px]",
+          width: "w-[168px]",
           cell: (o) =>
             o.address ? (
               <p className="line-clamp-2 text-[12.5px] leading-snug text-ink" title={o.address}>
@@ -393,13 +393,13 @@ function renderOrders(
         {
           key: "restaurant",
           header: "Shop",
-          width: "w-[160px]",
+          width: "w-[128px]",
           cell: (o) => twoLines(o.restaurant),
         },
         {
           key: "rider",
           header: "Rider",
-          width: "w-[150px]",
+          width: "w-[120px]",
           cell: (o) =>
             o.rider ? (
               twoLines(o.rider, o.riderPhone)
@@ -412,7 +412,7 @@ function renderOrders(
         {
           key: "items",
           header: "Items",
-          width: "w-[200px]",
+          width: "w-[150px]",
           cell: (o) => <ItemsCell items={o.items} count={o.itemCount} />,
         },
         {
@@ -420,7 +420,7 @@ function renderOrders(
           // person, so it is stated in the warning tone under the method.
           key: "payment",
           header: "Payment",
-          width: "w-[120px]",
+          width: "w-[100px]",
           cell: (o) =>
             o.paymentMethod ? (
               <div className="min-w-0">
@@ -563,7 +563,7 @@ function renderOrders(
             rowTone={(o) => ((o.lateByMinutes ?? 0) > 0 ? "alert" : null)}
             // Wide enough that the dish names are not the first thing squeezed,
             // which would defeat the point of showing them.
-            minWidth={opened ? 520 : 1500}
+            minWidth={opened ? 520 : 1150}
             footer={
               <TableFooter
                 page={view.page}

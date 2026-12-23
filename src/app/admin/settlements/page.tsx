@@ -185,6 +185,8 @@ export default async function AdminSettlementsPage({
   const floor = queue.truncated ? "+" : "";
   const waitingOrders = shops.reduce((sum, r) => sum + r.orderCount, 0);
   const toSendTotal = toPay.reduce((sum, r) => sum + r.netPayable, 0);
+  // Started but not finished (waiting for a second admin): not paid yet, still owed.
+  const unfinishedTotal = shops.reduce((sum, r) => sum + Math.max(0, r.openDraftAmount), 0);
   const cards: MetricItem[] = [
     {
       label: "Shops with orders",
@@ -203,7 +205,7 @@ export default async function AdminSettlementsPage({
     },
     {
       label: "Total settlement",
-      value: `${formatINR(queue.paidTotal + toSendTotal)}${floor}`,
+      value: `${formatINR(queue.paidTotal + toSendTotal + unfinishedTotal)}${floor}`,
       note: "paid so far plus still to send",
     },
     {

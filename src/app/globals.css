@@ -1819,6 +1819,13 @@ input:focus-visible + .c-switch {
   padding: 6px 10px;
   font-size: 13px;
 }
+/* A list, a date and a box side by side share one height. */
+.console-theme :is(select, button, input:not([type="checkbox"], [type="radio"], [type="file"])).ui-field {
+  min-height: 36px;
+}
+.console-theme .c-form :is(select, button, input).ui-field {
+  min-height: 0;
+}
 .console-theme .ui-field:focus {
   border-color: var(--accent);
   box-shadow: none;

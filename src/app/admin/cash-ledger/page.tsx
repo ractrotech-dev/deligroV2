@@ -714,7 +714,7 @@ export default async function AdminCashLedgerPage({
       >
         {walletSummary ? (
           <FigureRow>
-            <Figure label="Held for customers" value={formatINR(walletSummary.held)} note={`${walletSummary.customers} customers with points`} />
+            <Figure label="Held for customers" value={formatINR(walletSummary.held)} note={`${walletSummary.customers} ${walletSummary.customers === 1 ? "customer" : "customers"} with points`} />
             <Figure label="Added this month" value={formatINR(walletSummary.addedThisMonth)} note="Change added by riders" />
             <Figure label="Used this month" value={formatINR(walletSummary.usedThisMonth)} note="On orders, less anything returned" />
           </FigureRow>
@@ -888,7 +888,7 @@ export default async function AdminCashLedgerPage({
       <Section
         title="Rider cash disputes"
         meta={disputes.state === "ok" ? `${disputes.rows.filter((d) => d.status === "open").length} open` : undefined}
-        description="Days a rider says are wrong. Managers resolve them on /manager/cash."
+        description="Days a rider says are wrong. Managers sort them out in the Manager app, under Cash."
       >
         <DataTable
           caption="Rider cash disputes"

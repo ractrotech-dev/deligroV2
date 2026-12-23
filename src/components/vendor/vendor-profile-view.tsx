@@ -26,7 +26,7 @@ import { LivePulse } from "@/components/vendor/vendor-ui";
 import { RestaurantOpenToggle } from "@/components/vendor/restaurant-open-toggle";
 import { RestaurantSwitcher } from "@/components/vendor/restaurant-switcher";
 import { VendorStoreEditSheet } from "@/components/vendor/vendor-store-edit-sheet";
-import { formatINR } from "@/lib/utils/format";
+import { formatINR, isRated } from "@/lib/utils/format";
 import type { StoreStatusText } from "@/components/vendor/store-status";
 import type { VendorProfileSummary } from "@/lib/data-access/vendor-profile";
 
@@ -286,7 +286,7 @@ export function VendorProfileView({
                 ? [
                     {
                       label: "Rating",
-                      value: r.rating.toFixed(1),
+                      value: isRated(r.rating, r.ratingCount) ? r.rating.toFixed(1) : "None yet",
                       hint: `${r.ratingCount} ratings · ${r.reviewCount} reviews`,
                     },
                   ]
@@ -356,7 +356,7 @@ export function VendorProfileView({
                   value={
                     <span className="inline-flex items-center gap-1.5">
                       <Star className="size-3.5 fill-accent text-accent" />
-                      {r.rating.toFixed(1)}
+                      {isRated(r.rating, r.ratingCount) ? r.rating.toFixed(1) : "None yet"}
                       <span className="font-normal text-muted">
                         ({r.ratingCount})
                       </span>

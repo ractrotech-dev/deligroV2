@@ -434,7 +434,7 @@ export function VendorEarningsCharts({
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart
                   data={stats.series}
-                  margin={{ top: 8, right: 8, left: -8, bottom: 0 }}
+                  margin={{ top: 8, right: 8, left: 2, bottom: 0 }}
                 >
                   <defs>
                     <linearGradient
@@ -470,7 +470,7 @@ export function VendorEarningsCharts({
                     tickLine={false}
                     width={40}
                     tickFormatter={(v) =>
-                      v >= 1000 ? `${Math.round(v / 1000)}k` : String(v)
+                      v >= 1000 ? `${Math.round(v / 100) / 10}k` : String(v)
                     }
                   />
                   <Tooltip

@@ -24,7 +24,7 @@ export function AccountActions({
         <label className="font-semibold text-ink" htmlFor="account-action">
           Change account
         </label>
-        <select id="account-action" name="action" className="c-field" defaultValue={options[0]}>
+        <select id="account-action" name="action" className="c-field c-field-wide max-w-[260px]" defaultValue={options[0]}>
           {options.map((o) => (
             <option key={o} value={o}>
               {o === "suspend" ? "Suspend (no sign-in, no orders)" : o === "restrict" ? "Restrict (no orders)" : "Reactivate"}

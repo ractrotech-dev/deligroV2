@@ -1047,6 +1047,34 @@ export async function createOrder(
   return created;
 }
 
+/**
+ * A shop that is switched off is hidden from customers, and its name went with it:
+ * past orders and receipts read "Restaurant". These are orders the caller may
+ * already see, so only the name and picture are filled in, never a link to the shop.
+ */
+async function withHiddenShopNames(orders: Order[]): Promise<Order[]> {
+  const missing = [
+    ...new Set(orders.filter((o) => !o.restaurants && o.restaurant_id).map((o) => o.restaurant_id as string)),
+  ];
+  if (!missing.length) return orders;
+  try {
+    const { data, error } = await createAdminClient()
+      .from("restaurants")
+      .select("id, name, image_url, accent_tint")
+      .in("id", missing);
+    if (error || !data) return orders;
+    const byId = new Map(data.map((r) => [r.id as string, r]));
+    return orders.map((o) => {
+      const r = o.restaurants ? undefined : byId.get(o.restaurant_id as string);
+      return r
+        ? ({ ...o, restaurants: { slug: "", name: r.name, image_url: r.image_url, accent_tint: r.accent_tint } } as unknown as Order)
+        : o;
+    });
+  } catch {
+    return orders;
+  }
+}
+
 /** One order by id, or null if it doesn't exist OR isn't visible to the caller. */
 export async function getOrderById(id: string): Promise<Order | null> {
   const supabase = await createClient();
@@ -1063,7 +1091,7 @@ export async function getOrderById(id: string): Promise<Order | null> {
   const row = data;
   const restaurants = row.restaurants;
   const restaurant = Array.isArray(restaurants) ? restaurants[0] : restaurants;
-  return { ...row, restaurants: restaurant ?? null } as Order;
+  return (await withHiddenShopNames([{ ...row, restaurants: restaurant ?? null } as Order]))[0];
 }
 
 /**
@@ -1149,12 +1177,12 @@ export async function listMyOrders(
     return query.limit(limit).overrideTypes<Record<string, unknown>[]>();
   });
 
-  return (data ?? []).map((row) => {
+  return withHiddenShopNames((data ?? []).map((row) => {
     const record = row as Record<string, unknown>;
     const restaurants = record.restaurants;
     const restaurant = Array.isArray(restaurants)
       ? restaurants[0]
       : restaurants;
     return { ...record, restaurants: restaurant ?? null } as Order;
-  });
+  }));
 }

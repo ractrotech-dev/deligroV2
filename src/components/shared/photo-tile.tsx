@@ -2,6 +2,22 @@ import Image from "next/image";
 import { cn } from "@/lib/utils/cn";
 
 /**
+ * Only pictures the image optimiser accepts (`images.remotePatterns` in
+ * next.config.ts). A menu file can carry a link to any website; those are refused,
+ * so they show the plain tile rather than a broken picture.
+ */
+function canShow(src: string): boolean {
+  if (src.startsWith("data:") || src.startsWith("blob:")) return true;
+  if (src.startsWith("/") && !src.startsWith("//")) return true;
+  try {
+    const { protocol, hostname } = new URL(src);
+    return protocol === "https:" && (hostname.endsWith(".supabase.co") || hostname === "images.unsplash.com");
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Food photography — "photography is the color". When `src` is set the real
  * image carries the warmth; the gradient `tint` stays underneath as the
  * backdrop while the photo loads (or if it ever fails to).
@@ -37,7 +53,7 @@ export function PhotoTile({
       className={cn("relative overflow-hidden", className)}
       style={{ background: tint }}
     >
-      {src ? (
+      {src && canShow(src) ? (
         <Image
           src={src}
           alt={alt ?? ""}

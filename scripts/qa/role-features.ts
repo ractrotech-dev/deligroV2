@@ -226,7 +226,7 @@ check("both profile routes check the customer switch",
 check("/api/me sends the switches, to a guest too",
   /role: null, features/.test(src("src/app/api/me/route.ts")) && /accountStatus, features/.test(src("src/app/api/me/route.ts")));
 check("the app re-reads them on resume",
-  /AppLifecycleState\.resumed\) _reloadFeatures/.test(src("apps/customer/lib/app.dart")));
+  /AppLifecycleState\.resumed\)[\s\S]{0,40}_reloadFeatures\(\)/.test(src("apps/customer/lib/app.dart")));
 check("createOrder refuses, after the replay check and before anything is written", (() => {
   const s = src("src/lib/data-access/orders.ts");
   const replay = s.indexOf("A replay of an already-placed order");
@@ -281,7 +281,7 @@ check("...and in the Partner app", /state\.canEdit && state\.canOpenClose/.test(
 check("vendor.reject_orders reads the order's own shop", /isFeatureOn\("vendor\.reject_orders", shopId\)/.test(src("src/app/api/orders/[id]/status/route.ts")));
 check("vendor.menu_edit also stops a sheet", src("src/app/api/vendor/menu/bulk/route.ts").includes('"vendor.menu_edit"'));
 check("vendor.earnings zeroes the dashboard's sales", /opts\.includeMoney \? sales/.test(src("src/lib/data-access/vendor-dashboard.ts")));
-check("...and the Partner app hides the tiles", src("apps/vendor/lib/features/home/home_screen.dart").includes("if (earningsOn) _Tile("));
+check("...and the Partner app hides the tiles", /if \(earningsOn\)\s*_Tile\(/.test(src("apps/vendor/lib/features/home/home_screen.dart")));
 check("vendor.reports hides the website's charts and export", src("src/components/vendor/vendor-earnings-charts.tsx").includes('useFeature("vendor.reports")'));
 check("manager.call_customer strips the rider's number: live", /canCall \? r : \{ \.\.\.r, phone: null \}/.test(src("src/app/api/manager/live/route.ts")));
 check("...order detail", /manager\.call_customer"\] !== true[\s\S]{0,120}phone: null/.test(src("src/lib/ops/order-detail.ts")));

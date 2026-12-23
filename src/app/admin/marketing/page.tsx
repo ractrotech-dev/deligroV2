@@ -61,7 +61,7 @@ export default async function AdminMarketingPage({ searchParams }: Readonly<{ se
         active={status ? `/admin/marketing?status=${status}` : "/admin/marketing"}
         items={[
           { href: "/admin/marketing", label: "All" },
-          ...MARKETING_STATUSES.map((s) => ({ href: `/admin/marketing?status=${s}`, label: s.replace("_", " ") })),
+          ...MARKETING_STATUSES.map((s) => ({ href: `/admin/marketing?status=${s}`, label: s.charAt(0).toUpperCase() + s.slice(1).replace("_", " ") })),
         ]}
       />
       {requests.length === 0 ? (

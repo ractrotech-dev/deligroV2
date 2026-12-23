@@ -152,7 +152,7 @@ export function OrderCard({ order }: Readonly<{ order: UiOrder }>) {
       {/* Labelled, not a bare glyph. "Order it again" is the single most
           repeated thing anyone does on this screen and it was an unnamed circle
           that also happens to replace whatever is in the basket. */}
-      {canReorder ? (
+      {canReorder && order.restaurantSlug ? (
       <button
         onClick={handleReorder}
         disabled={reordering}

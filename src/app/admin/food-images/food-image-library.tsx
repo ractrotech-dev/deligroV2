@@ -68,7 +68,7 @@ export function FoodImageLibrary({
           name="q"
           defaultValue={query}
           placeholder="Search photos — “biryani” shows every kind"
-          className={`${fieldCls} pl-9`}
+          className={`${fieldCls} pl-9!`}
         />
       </form>
 

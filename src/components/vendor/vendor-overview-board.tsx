@@ -123,7 +123,7 @@ function OrdersAreaChart({
   return (
     <div className="h-56 w-full">
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={data} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
+        <AreaChart data={data} margin={{ top: 8, right: 8, left: -4, bottom: 0 }}>
           <defs>
             <linearGradient id={`ordersFill-${gid}`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={C.blue} stopOpacity={0.45} />
@@ -177,7 +177,7 @@ function RevenueLineChart({
   return (
     <div className="h-56 w-full">
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={data} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
+        <LineChart data={data} margin={{ top: 8, right: 8, left: 2, bottom: 0 }}>
           <CartesianGrid stroke={C.line} strokeDasharray="3 6" vertical={false} />
           <XAxis
             dataKey="day"
@@ -189,9 +189,9 @@ function RevenueLineChart({
             tick={{ fill: C.muted, fontSize: 11 }}
             axisLine={false}
             tickLine={false}
-            width={44}
+            width={32}
             tickFormatter={(v) =>
-              v >= 1000 ? `${Math.round(v / 1000)}k` : String(v)
+              v >= 1000 ? `${Math.round(v / 100) / 10}k` : String(v)
             }
           />
           <Tooltip
@@ -224,9 +224,10 @@ function TrendAreaChart({
   if (!hasData) return <ChartEmpty label="Not enough history yet" />;
 
   return (
-    <div className="h-56 w-full">
+    <div className="w-full">
+      <div className="h-56">
       <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart data={data} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
+        <ComposedChart data={data} margin={{ top: 8, right: 8, left: -4, bottom: 0 }}>
           <defs>
             <linearGradient id={`trendFill-${gid}`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={C.accent} stopOpacity={0.4} />
@@ -240,13 +241,17 @@ function TrendAreaChart({
             axisLine={false}
             tickLine={false}
           />
+          {/* Orders on the scale at the left. Rupees run in the hundreds and
+              thousands, so they get a scale of their own or orders lie flat at 0. */}
           <YAxis
+            yAxisId="orders"
             allowDecimals={false}
             tick={{ fill: C.muted, fontSize: 11 }}
             axisLine={false}
             tickLine={false}
             width={32}
           />
+          <YAxis yAxisId="revenue" orientation="right" hide />
           <Tooltip
             content={
               <ChartTooltipBox
@@ -257,6 +262,7 @@ function TrendAreaChart({
             }
           />
           <Area
+            yAxisId="orders"
             type="monotone"
             dataKey="orders"
             name="Orders"
@@ -265,6 +271,7 @@ function TrendAreaChart({
             fill={`url(#trendFill-${gid})`}
           />
           <Line
+            yAxisId="revenue"
             type="monotone"
             dataKey="revenue"
             name="Revenue"
@@ -275,6 +282,7 @@ function TrendAreaChart({
           />
         </ComposedChart>
       </ResponsiveContainer>
+      </div>
       <p className="mt-1 text-center text-[11px] text-muted">
         Solid = orders · dashed = revenue
       </p>

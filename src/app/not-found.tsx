@@ -1,6 +1,5 @@
-import Link from "next/link";
-import { SearchX } from "lucide-react";
 import { NotFoundReporter } from "@/components/providers/not-found-reporter";
+import { NotFoundMessage } from "@/components/shared/not-found-message";
 
 /**
  * The app-wide 404, rendered whenever a page calls `notFound()` or a URL
@@ -18,24 +17,7 @@ export default function NotFound() {
       <NotFoundReporter />
       <div className="app-shell customer-app">
         <div className="app-scroll no-scrollbar grid place-items-center px-6 py-16 text-center">
-          <div>
-            <span className="mx-auto mb-4 grid size-14 place-items-center rounded-2xl bg-surface-2 text-muted">
-              <SearchX className="size-7" />
-            </span>
-            <h1 className="text-xl font-extrabold tracking-tight">
-              Not found
-            </h1>
-            <p className="mx-auto mt-1.5 max-w-xs text-sm text-muted">
-              This page doesn&rsquo;t exist, or whatever it pointed at has been
-              removed.
-            </p>
-            <Link
-              href="/"
-              className="press mt-5 inline-flex h-11 items-center justify-center rounded-full bg-accent px-5 text-sm font-semibold text-[var(--on-accent)]"
-            >
-              Go home
-            </Link>
-          </div>
+          <NotFoundMessage />
         </div>
       </div>
     </div>

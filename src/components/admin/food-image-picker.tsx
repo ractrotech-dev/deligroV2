@@ -152,7 +152,7 @@ export function FoodImagePicker({
           <label className="relative block">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
             <input
-              className={`${fieldCls} pl-9`}
+              className={`${fieldCls} pl-9!`}
               placeholder={`Search photos — try “${firstWord(dishName) || "biryani"}”`}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
