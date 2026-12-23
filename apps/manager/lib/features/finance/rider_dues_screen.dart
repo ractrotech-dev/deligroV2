@@ -6,6 +6,7 @@ import '../../core/format.dart';
 import '../../models/finance.dart';
 import '../../state/finance.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/zone_picker.dart';
 import '../orders/order_labels.dart' show StatusText;
 import 'finance_list.dart';
@@ -30,7 +31,7 @@ class _RiderDuesScreenState extends ConsumerState<RiderDuesScreen> {
     return Scaffold(
       backgroundColor: c.bg,
       appBar: AppBar(
-        title: const Text('Rider payouts due'),
+        title: const OneLine('Rider payouts due'),
         backgroundColor: c.bg,
         actions: const [Padding(padding: EdgeInsets.only(right: 12), child: ZonePickerChip())],
       ),
@@ -53,7 +54,7 @@ class _RiderDuesScreenState extends ConsumerState<RiderDuesScreen> {
             ),
           ),
           if (data != null)
-            TotalsLine(text: '${count(data.counts.count)} riders · ${rupeesFlex(data.counts.payable)} due'),
+            TotalsLine(text: '${counted(data.counts.count, 'rider')} · ${rupeesFlex(data.counts.payable)} due'),
         ],
         itemBuilder: (context, d) => _RiderDueRow(due: d),
       ),
@@ -75,11 +76,9 @@ class _RiderDueRow extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(child: Text(d.rider.label, style: TextStyle(fontWeight: FontWeight.w800, color: c.ink, fontSize: 15))),
-              Text(rupeesFlex(d.unpaid), style: dataStyle(context, size: 16, weight: FontWeight.w800)),
-            ],
+          AmountLine(
+            Text(d.rider.label, style: TextStyle(fontWeight: FontWeight.w800, color: c.ink, fontSize: 15)),
+            Text(rupeesFlex(d.unpaid), style: dataStyle(context, size: 16, weight: FontWeight.w800)),
           ),
           const SizedBox(height: 3),
           if (d.oldestUnpaidOn != null)

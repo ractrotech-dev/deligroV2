@@ -1,3 +1,4 @@
+import 'package:deligro_motion/deligro_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,6 +10,7 @@ import '../../models/growth.dart';
 import '../../state/growth.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/form_bits.dart';
 
 /// Offers (requirements §9): the shop's own promo codes — live, scheduled,
@@ -31,7 +33,7 @@ class OffersScreen extends ConsumerWidget {
       body: switch (async) {
         AsyncData(:final value) => RefreshIndicator(
           onRefresh: () => ref.refresh(offersProvider.future),
-          child: _Body(state: value),
+          child: FadeRise(child: _Body(state: value)),
         ),
         AsyncError(:final error) => LoadFailed(error: error, onRetry: () => ref.invalidate(offersProvider)),
         _ => const Center(child: CircularProgressIndicator()),
@@ -58,14 +60,17 @@ class _Body extends ConsumerWidget {
       children: [
         const SizedBox(height: 8),
         Panel(
-          child: TwoUp(
-            children: [
-              _Stat('Orders with your offers', '$orders'),
-              _Stat('Sales from them', rupees(sales)),
-              _Stat('Discount you gave', rupees(given)),
-              _Stat('Cost to your earnings', rupees(state.own.fold(0, (s, o) => s + o.impact.earningsCost))),
-              _Stat('Live now', '${state.own.where((o) => o.status == 'live').length}'),
-            ],
+          child: Builder(
+            builder: (context) {
+              final stats = [
+                _Stat('Orders with your offers', '$orders'),
+                _Stat('Sales from them', rupees(sales)),
+                _Stat('Discount you gave', rupees(given)),
+                _Stat('Cost to your earnings', rupees(state.own.fold(0, (s, o) => s + o.impact.earningsCost))),
+                _Stat('Live now', '${state.own.where((o) => o.status == 'live').length}'),
+              ];
+              return tightWidth(context) ? Column(spacing: 8, children: stats) : TwoUp(children: stats);
+            },
           ),
         ),
         SectionHeading('Your offers'),
@@ -90,11 +95,11 @@ class _Body extends ConsumerWidget {
         // A marketing request: only while the shop's Marketing switch is on.
         if (ref.watch(vendorMeProvider).value?.can(marketingFeature) ?? true)
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
             child: OutlinedButton.icon(
               onPressed: () => context.push('/more/marketing/new?kind=discount_offer'),
               icon: const Icon(Icons.campaign_outlined),
-              label: const Text('Ask Deligro for a bigger campaign'),
+              label: const OneLine('Ask Deligro for a bigger campaign'),
             ),
           ),
       ],
@@ -108,12 +113,21 @@ class _Stat extends StatelessWidget {
   final String value;
 
   @override
-  Widget build(BuildContext context) => Column(
+  Widget build(BuildContext context) => tightWidth(context) ? _row(context) : _stack(context);
+
+  /// Short of room: one figure to a line, its name in full.
+  Widget _row(BuildContext context) => AmountLine(
+    Text(label, style: TextStyle(color: context.colors.muted, fontSize: 12.5)),
+    Text(value, style: dataStyle(context, size: 15, weight: FontWeight.w800)),
+    crossAxisAlignment: CrossAxisAlignment.center,
+  );
+
+  Widget _stack(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(label, style: TextStyle(color: context.colors.muted, fontSize: 12.5)),
+      OneLine(label, style: TextStyle(color: context.colors.muted, fontSize: 12.5)),
       const SizedBox(height: 2),
-      Text(value, style: dataStyle(context, size: 17, weight: FontWeight.w800)),
+      OneLine(value, style: dataStyle(context, size: 17, weight: FontWeight.w800)),
     ],
   );
 }
@@ -158,10 +172,13 @@ class _OfferTile extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    // A long code sends its status to the next line.
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Text(o.code, style: dataStyle(context, size: 15, weight: FontWeight.w800)),
-                        const SizedBox(width: 8),
+                        OneLine(o.code, style: dataStyle(context, size: 15, weight: FontWeight.w800)),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                           decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(99)),
@@ -229,7 +246,9 @@ class _PlatformTile extends StatelessWidget {
           children: [
             Row(
               children: [
-                Text(o.code, style: dataStyle(context, size: 15, weight: FontWeight.w800)),
+                Flexible(
+                  child: OneLine(o.code, style: dataStyle(context, size: 15, weight: FontWeight.w800)),
+                ),
                 const SizedBox(width: 8),
                 Text(
                   p.shopOnly ? 'Only at your shop' : 'Every shop',

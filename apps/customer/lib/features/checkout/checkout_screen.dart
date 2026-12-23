@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:deligro_motion/deligro_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -11,6 +12,7 @@ import '../../core/api.dart';
 import '../../core/customer_features.dart';
 import '../../core/errors.dart';
 import '../../core/format.dart';
+import '../../core/options.dart';
 import '../../core/pricing.dart';
 import '../../data/checkout_repository.dart';
 import '../../models/address.dart';
@@ -158,6 +160,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   _Coupon? _coupon;
   bool _couponBusy = false;
   String? _couponError;
+
+  /// The last code that was turned down. Placing the order asks about it only once.
+  String? _couponRefused;
 
   // ---- payment rules ----
   PaymentRules? _rules;
@@ -376,6 +381,19 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     return couponError(reason);
   }
 
+  /// "Place order" with a code typed in but never applied. The code is applied
+  /// first and the order waits, so nobody pays full price for a missed button.
+  Future<void> _applyBeforePlacing(String slug, int subtotal) async {
+    await _applyCoupon(slug, subtotal);
+    if (!mounted) return;
+    showSnack(
+      context,
+      _coupon != null
+          ? 'Your code is applied. Check the new total, then place the order.'
+          : '${_couponError ?? 'That code didn\'t work.'} You can still order without it.',
+    );
+  }
+
   Future<void> _applyCoupon(String slug, int subtotal) async {
     final code = _couponCtrl.text.trim().toUpperCase();
     if (code.isEmpty || _couponBusy) return;
@@ -385,9 +403,12 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       _couponError = null;
     });
     try {
-      // The basket too (0161): a code limited to some dishes previews exactly
-      // what the bill will take off.
-      final basket = [for (final l in ref.read(cartProvider).lines) (menuItemId: l.itemId, qty: l.qty)];
+      // The basket too (0161), with the chosen sizes and add-ons: the preview is
+      // exactly what the bill will take off.
+      final basket = [
+        for (final l in ref.read(cartProvider).lines)
+          (menuItemId: l.itemId, qty: l.qty, variantId: l.variantId, addonIds: l.addonIds),
+      ];
       final r = await ref.read(checkoutRepoProvider).validateCoupon(code, subtotal, slug, items: basket);
       if (!mounted) return;
       final cart = ref.read(cartProvider);
@@ -402,8 +423,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       setState(() => _couponError = _couponReasons.contains(e.code)
           ? _couponMessage(e.code, e.body['minOrder'])
           : e.friendly);
+      _couponRefused = code;
     } catch (_) {
       if (mounted) setState(() => _couponError = 'Couldn\'t check that code. Try again.');
+      _couponRefused = code;
     } finally {
       if (mounted) setState(() => _couponBusy = false);
     }
@@ -562,6 +585,31 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     return go == true;
   }
 
+  /// The unit prices that came with `total_changed`, put on the basket so the bill
+  /// on the page is the one being asked about. An applied code stays, at the
+  /// discount the server has just worked out.
+  void _refreshPrices(Object? lines, num? discount) {
+    if (lines is! List) return;
+    final prices = <String, int>{
+      for (final l in lines)
+        if (l is Map && l['itemId'] is String && l['price'] is num)
+          lineKey(
+            l['itemId'] as String,
+            OptionChoice(
+              variantId: l['variantId'] as String?,
+              addonIds: [for (final a in (l['addonIds'] as List? ?? const [])) '$a'],
+            ),
+          ): (l['price'] as num).round(),
+    };
+    final cart = ref.read(cartProvider);
+    final subtotal = cart.lines.fold(0, (s, l) => s + l.qty * (prices[l.key] ?? l.price));
+    final code = _coupon;
+    setState(() {
+      if (code != null && discount != null) _coupon = _Coupon(code.code, discount.round(), subtotal, code.slug);
+    });
+    if (subtotal != cart.subtotal) ref.read(cartProvider.notifier).reprice(prices);
+  }
+
   Future<void> _place({
     required CartState cart,
     required SavedAddress address,
@@ -606,6 +654,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       }
       if (e.code == 'total_changed' && e.body['bill'] is Map) {
         final bill = Map<String, dynamic>.from(e.body['bill'] as Map);
+        _refreshPrices(e.body['lines'], bill['discount'] as num?);
         if (!await _confirmNewTotal(shownTotal, bill) || !mounted) return;
         return _place(
           cart: cart,
@@ -758,6 +807,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     final subtotal = cart.subtotal;
     final coupon = canUseCode && _coupon != null && _coupon!.pricedAt == subtotal && _coupon!.slug == slug ? _coupon : null;
     final discount = coupon?.discount ?? 0;
+    final typed = _couponCtrl.text.trim().toUpperCase();
+    final typedCode = canUseCode && coupon == null && typed.isNotEmpty && typed != _couponRefused;
     final charges = computeCharges(settings.charges, subtotal, tip: canTip ? _tip : 0, discount: discount);
     final total = charges.total;
 
@@ -825,6 +876,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     } else if (areaPending) {
       blockLabel = 'Checking delivery area…';
     }
+    if (blockReason == null && blockLabel == null && _couponBusy) blockLabel = 'Checking your code…';
     final blocked = blockReason != null || blockLabel != null;
     final busy = _phase != _Phase.ready;
 
@@ -870,13 +922,14 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               _section(
                 title: 'Your order',
                 trailing: TextButton.icon(
+                  style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12)),
                   onPressed: busy ? null : () => context.push('/restaurant/$slug'),
                   icon: const Icon(Icons.add_rounded, size: 18),
                   label: const Text('Add more items'),
                 ),
                 child: Column(
                   children: [
-                    for (final l in cart.lines) _LineRow(line: l, enabled: !busy),
+                    for (final l in cart.lines) CartLineRow(line: l, enabled: !busy),
                   ],
                 ),
               ),
@@ -910,39 +963,41 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                 const SizedBox(height: 12),
               ],
               Panel(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text('Bill details', style: Theme.of(context).textTheme.titleMedium),
-                    const SizedBox(height: 10),
-                    BillRow('Subtotal', rupees(charges.subtotal)),
-                    BillRow(
-                      'Delivery',
-                      charges.deliveryFee == 0 ? 'Free' : rupees(charges.deliveryFee),
-                      highlight: charges.deliveryFee == 0,
-                    ),
-                    BillRow('Taxes', rupees(charges.taxes)),
-                    if (charges.tip > 0) BillRow('Courier tip', rupees(charges.tip)),
-                    if (discount > 0)
-                      BillRow('Discount · ${coupon!.code}', rupees(discount), negative: true),
-                    if (settings.charges.freeDeliveryThreshold > 0 && charges.deliveryFee > 0)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Text(
-                          'Add ${rupees(settings.charges.freeDeliveryThreshold - subtotal)} more for free delivery',
-                          style: TextStyle(color: c.green, fontWeight: FontWeight.w700, fontSize: 13),
-                        ),
+                child: SoftReveal(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text('Bill details', style: Theme.of(context).textTheme.titleMedium),
+                      const SizedBox(height: 10),
+                      BillRow('Subtotal', rupees(charges.subtotal)),
+                      BillRow(
+                        'Delivery',
+                        charges.deliveryFee == 0 ? 'Free' : rupees(charges.deliveryFee),
+                        highlight: charges.deliveryFee == 0,
                       ),
-                    const Divider(height: 22),
-                    BillRow('Total', rupees(total), bold: true),
-                    if (pointsUsed > 0) ...[
-                      BillRow('Paid with points', rupees(pointsUsed), negative: true),
-                      BillRow('Cash to pay', rupees(cashDue), bold: true),
+                      BillRow('Taxes', rupees(charges.taxes)),
+                      if (charges.tip > 0) BillRow('Courier tip', rupees(charges.tip)),
+                      if (discount > 0)
+                        BillRow('Discount · ${coupon!.code}', rupees(discount), negative: true),
+                      if (settings.charges.freeDeliveryThreshold > 0 && charges.deliveryFee > 0)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text(
+                            'Add ${rupees(settings.charges.freeDeliveryThreshold - subtotal)} more for free delivery',
+                            style: TextStyle(color: c.green, fontWeight: FontWeight.w700, fontSize: 13),
+                          ),
+                        ),
+                      const Divider(height: 22),
+                      BillRow('Total', rupees(total), bold: true),
+                      if (pointsUsed > 0) ...[
+                        BillRow('Paid with points', rupees(pointsUsed), negative: true),
+                        BillRow('Cash to pay', rupees(cashDue), bold: true),
+                      ],
+                      const SizedBox(height: 8),
+                      Text('Final amount confirmed when you place the order.',
+                          style: TextStyle(color: c.muted, fontSize: 12.5)),
                     ],
-                    const SizedBox(height: 8),
-                    Text('Final amount confirmed when you place the order.',
-                        style: TextStyle(color: c.muted, fontSize: 12.5)),
-                  ],
+                  ),
                 ),
               ),
             ],
@@ -959,20 +1014,23 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           addressLabel: selected?.label,
           onPlace: blocked || busy || selected == null
               ? null
-              : () => _place(
-                    cart: cart,
-                    address: selected,
-                    payOnline: payOnline,
-                    shownTotal: total,
-                    walletPoints: payOnline ? 0 : pointsUsed,
-                  ),
+              : typedCode
+                  ? () => _applyBeforePlacing(slug, subtotal)
+                  : () => _place(
+                        cart: cart,
+                        address: selected,
+                        payOnline: payOnline,
+                        shownTotal: total,
+                        walletPoints: payOnline ? 0 : pointsUsed,
+                      ),
         ),
       ),
     );
   }
 
   Widget _section({required String title, Widget? trailing, required Widget child}) => Panel(
-        padding: const EdgeInsets.fromLTRB(16, 8, 8, 14),
+        // The button's own 12 px padding puts its words on the same right edge as the rest.
+        padding: const EdgeInsets.fromLTRB(16, 8, 4, 14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -980,12 +1038,18 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               height: 48,
               child: Row(
                 children: [
-                  Expanded(child: Text(title, style: Theme.of(context).textTheme.titleMedium)),
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+                    ),
+                  ),
                   ?trailing,
                 ],
               ),
             ),
-            Padding(padding: const EdgeInsets.only(right: 8), child: child),
+            Padding(padding: const EdgeInsets.only(right: 12), child: child),
           ],
         ),
       );
@@ -1113,9 +1177,12 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             onAction: busy ? null : () => _setPin(selected),
           )
         else
-          Align(
+          // Under the address, not under its icon.
+          Container(
             alignment: Alignment.centerLeft,
+            padding: const EdgeInsets.only(left: 40),
             child: TextButton.icon(
+              style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12)),
               onPressed: busy || _pinBusy ? null : () => _setPin(selected),
               icon: _pinBusy
                   ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
@@ -1170,7 +1237,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               Container(
                 width: 52,
                 height: 52,
-                decoration: BoxDecoration(color: c.accentSoft, borderRadius: BorderRadius.circular(16)),
+                decoration: BoxDecoration(color: c.accentSoft, borderRadius: BorderRadius.circular(radiusBlock)),
                 child: Icon(Icons.pedal_bike_rounded, size: 28, color: c.accentInk),
               ),
               const SizedBox(width: 14),
@@ -1188,15 +1255,16 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           ),
           const SizedBox(height: 14),
           Wrap(
+            // No run spacing: the chips' 48 px touch height already leaves a gap.
             spacing: 8,
-            runSpacing: 8,
             children: [
               for (final t in tipOptions)
                 ChoiceChip(
                   showCheckmark: false,
+                  labelPadding: const EdgeInsets.symmetric(horizontal: 4),
                   materialTapTargetSize: MaterialTapTargetSize.padded,
                   label: ConstrainedBox(
-                    constraints: const BoxConstraints(minWidth: 52),
+                    constraints: const BoxConstraints(minWidth: 36),
                     child: Text(t == 0 ? 'No tip' : rupees(t), textAlign: TextAlign.center),
                   ),
                   selected: _tip == t,
@@ -1212,81 +1280,83 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   Widget _couponSection(String slug, int subtotal, _Coupon? coupon, bool busy) {
     final c = context.colors;
     return Panel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text('Have a code?', style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 10),
-          if (coupon != null)
-            Container(
-              padding: const EdgeInsets.fromLTRB(14, 8, 4, 8),
-              decoration: BoxDecoration(color: c.greenSoft, borderRadius: BorderRadius.circular(12)),
-              child: Row(
+      child: SoftReveal(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Have a code?', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 10),
+            if (coupon != null)
+              Container(
+                padding: const EdgeInsets.fromLTRB(14, 8, 4, 8),
+                decoration: BoxDecoration(color: c.greenSoft, borderRadius: BorderRadius.circular(12)),
+                child: Row(
+                  children: [
+                    Icon(Icons.local_offer_rounded, color: c.green, size: 20),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(coupon.code,
+                              style: dataStyle(context, size: 14, weight: FontWeight.w800).copyWith(color: c.green)),
+                          Text('${rupees(coupon.discount)} off your food',
+                              style: TextStyle(fontSize: 12.5, color: c.muted)),
+                        ],
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: busy
+                          ? null
+                          : () => setState(() {
+                                _coupon = null;
+                                _couponError = null;
+                              }),
+                      child: const Text('Remove'),
+                    ),
+                  ],
+                ),
+              )
+            else
+              Row(
                 children: [
-                  Icon(Icons.local_offer_rounded, color: c.green, size: 20),
-                  const SizedBox(width: 10),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(coupon.code,
-                            style: dataStyle(context, size: 14, weight: FontWeight.w800).copyWith(color: c.green)),
-                        Text('${rupees(coupon.discount)} off your food',
-                            style: TextStyle(fontSize: 12.5, color: c.muted)),
-                      ],
+                    child: TextField(
+                      controller: _couponCtrl,
+                      enabled: !busy,
+                      textCapitalization: TextCapitalization.characters,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => _applyCoupon(slug, subtotal),
+                      style: dataStyle(context, size: 15, weight: FontWeight.w600),
+                      decoration: InputDecoration(
+                        hintText: 'Promo code',
+                        fillColor: c.surface2,
+                        isDense: true,
+                      ),
                     ),
                   ),
-                  TextButton(
-                    onPressed: busy
-                        ? null
-                        : () => setState(() {
-                              _coupon = null;
-                              _couponError = null;
-                            }),
-                    child: const Text('Remove'),
+                  const SizedBox(width: 10),
+                  SizedBox(
+                    height: 48,
+                    child: OutlinedButton(
+                      onPressed: busy || _couponBusy || _couponCtrl.text.trim().isEmpty
+                          ? null
+                          : () => _applyCoupon(slug, subtotal),
+                      child: _couponBusy
+                          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Text('Apply'),
+                    ),
                   ),
                 ],
               ),
-            )
-          else
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _couponCtrl,
-                    enabled: !busy,
-                    textCapitalization: TextCapitalization.characters,
-                    autocorrect: false,
-                    enableSuggestions: false,
-                    textInputAction: TextInputAction.done,
-                    onSubmitted: (_) => _applyCoupon(slug, subtotal),
-                    style: dataStyle(context, size: 15, weight: FontWeight.w600),
-                    decoration: InputDecoration(
-                      hintText: 'Promo code',
-                      fillColor: c.surface2,
-                      isDense: true,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                SizedBox(
-                  height: 48,
-                  child: OutlinedButton(
-                    onPressed: busy || _couponBusy || _couponCtrl.text.trim().isEmpty
-                        ? null
-                        : () => _applyCoupon(slug, subtotal),
-                    child: _couponBusy
-                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Text('Apply'),
-                  ),
-                ),
-              ],
-            ),
-          if (_couponError != null) ...[
-            const SizedBox(height: 8),
-            Text(_couponError!, style: TextStyle(color: c.deal, fontWeight: FontWeight.w600, fontSize: 13.5)),
+            if (_couponError != null) ...[
+              const SizedBox(height: 8),
+              Text(_couponError!, style: TextStyle(color: c.deal, fontWeight: FontWeight.w600, fontSize: 13.5)),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -1343,52 +1413,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
 // ------------------------------------------------------------------ widgets
 
-class _LineRow extends ConsumerWidget {
-  const _LineRow({required this.line, required this.enabled});
-  final CartLine line;
-  final bool enabled;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.colors;
-    final cart = ref.read(cartProvider.notifier);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 7),
-      child: Row(
-        children: [
-          VegMark(line.veg),
-          if (line.veg != null) const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(line.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                if (line.options.isNotEmpty) Text(line.options, style: TextStyle(color: c.muted, fontSize: 12.5)),
-                Text(rupees(line.price), style: dataStyle(context, size: 12.5, weight: FontWeight.w500).copyWith(color: c.muted)),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          IgnorePointer(
-            ignoring: !enabled,
-            child: QtyStepper(
-              compact: true,
-              qty: line.qty,
-              onAdd: () => cart.increment(line.key),
-              onRemove: () => cart.decrement(line.key),
-            ),
-          ),
-          SizedBox(
-            width: 66,
-            child: Text(rupees(line.price * line.qty),
-                textAlign: TextAlign.right, style: dataStyle(context, weight: FontWeight.w700)),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 enum _Tone { good, bad }
 
 class _Notice extends StatelessWidget {
@@ -1436,7 +1460,7 @@ class _Notice extends StatelessWidget {
                       style: FilledButton.styleFrom(
                         minimumSize: const Size(44, 44),
                         padding: const EdgeInsets.symmetric(horizontal: 16),
-                        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+                        textStyle: interStyle(fontSize: 14, fontWeight: FontWeight.w800),
                       ),
                       icon: const Icon(Icons.add_location_alt_rounded, size: 18),
                       label: Text(action!),
@@ -1655,6 +1679,7 @@ class _Dock extends StatelessWidget {
                           style: TextStyle(color: c.muted, fontSize: 13),
                         ),
                       ),
+                      const SizedBox(width: 12),
                       Text('To pay ', style: TextStyle(color: c.muted, fontSize: 13)),
                       Text(rupees(total), style: dataStyle(context, size: 15, weight: FontWeight.w800)),
                     ],
@@ -1662,7 +1687,6 @@ class _Dock extends StatelessWidget {
                 ),
               FilledButton(
                 onPressed: working ? null : onPlace,
-                style: FilledButton.styleFrom(shape: const StadiumBorder()),
                 child: label,
               ),
             ],
@@ -1773,7 +1797,7 @@ class _DetailsSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      padding: EdgeInsets.only(bottom: sheetInset(context)),
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         child: Column(

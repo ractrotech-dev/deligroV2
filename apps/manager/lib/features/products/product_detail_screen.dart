@@ -12,6 +12,8 @@ import '../../state/products.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/chart_axis.dart';
+import '../../widgets/fit.dart';
 import '../orders/order_labels.dart' show StatusText;
 import '../orders/reason_dialog.dart';
 import '../vendors/vendor_tabs.dart' show FactRow, Figure, InfoSection;
@@ -218,9 +220,7 @@ class _Detail extends ConsumerWidget {
         if (i.approvalStatus == ApprovalStatus.rejected)
           _notice(c, p.approvalNote ?? 'Rejected by Deligro.', c.deal, c.dealSoft),
         const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        ButtonGrid(
           children: [
             if (al.approve)
               FilledButton(
@@ -414,11 +414,11 @@ class _DailyBars extends StatelessWidget {
             sideTitles: SideTitles(
               showTitles: true,
               reservedSize: 20,
-              getTitlesWidget: (v, _) {
+              getTitlesWidget: (v, meta) {
                 final i = v.toInt();
                 if (i < 0 || i >= daily.length || (daily.length > 10 && i % 5 != 0)) return const SizedBox.shrink();
                 final d = DateTime.tryParse(daily[i].date);
-                return Text(d == null ? '' : DateFormat('d MMM').format(d), style: TextStyle(fontSize: 10, color: c.muted));
+                return ChartDay(d == null ? '' : DateFormat('d MMM').format(d), meta);
               },
             ),
           ),

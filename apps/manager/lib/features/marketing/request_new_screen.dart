@@ -1,3 +1,4 @@
+import 'package:deligro_motion/deligro_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +11,7 @@ import '../../state/marketing.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/fit.dart';
 import 'form_bits.dart';
 import 'marketing_labels.dart';
 
@@ -50,12 +52,12 @@ class _RequestNewScreenState extends ConsumerState<RequestNewScreen> {
     final c = context.colors;
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: const Text('Record a request'), backgroundColor: c.bg),
+      appBar: AppBar(title: const OneLine('Record a request'), backgroundColor: c.bg),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
         children: [
           Text('For a vendor who asked by phone or in person. It is reviewed like any other request.', style: TextStyle(color: c.muted)),
-          FormSection(title: 'Vendor', children: [
+          FormSection(title: 'Vendor', gap: 12, children: [
             PickedRow(
               key: const Key('new-request-vendor'),
               label: 'Shop',
@@ -67,8 +69,8 @@ class _RequestNewScreenState extends ConsumerState<RequestNewScreen> {
               },
             ),
           ]),
-          FormSection(title: 'What they want', children: [
-            Wrap(spacing: 8, runSpacing: 8, children: [
+          FormSection(title: 'What they want', gap: 12, children: [
+            Wrap(spacing: 8, children: [
               for (final t in MarketingType.pickable)
                 ChoiceChip(
                   key: Key('new-request-type-${t.wire}'),
@@ -77,7 +79,6 @@ class _RequestNewScreenState extends ConsumerState<RequestNewScreen> {
                   onSelected: (_) => setState(() => _type = t),
                 ),
             ]),
-            const SizedBox(height: 8),
             TextField(
               key: const Key('new-request-title'),
               controller: _title,
@@ -104,9 +105,8 @@ class _RequestNewScreenState extends ConsumerState<RequestNewScreen> {
                       },
               ),
           ]),
-          FormSection(title: 'Preferred dates and budget (optional)', children: [
+          FormSection(title: 'Preferred dates and budget (optional)', gap: 12, children: [
             IstDateTimeField(label: 'From', value: _start, onChanged: (d) => setState(() => _start = d)),
-            const SizedBox(height: 10),
             IstDateTimeField(label: 'To', value: _end, endOfDay: true, errorText: _errors['preferredEnd'], onChanged: (d) => setState(() => _end = d)),
             IntField(label: 'Budget', prefix: '₹ ', value: _budget, onChanged: (n) => _budget = n),
           ]),
@@ -115,11 +115,11 @@ class _RequestNewScreenState extends ConsumerState<RequestNewScreen> {
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: FilledButton(
+          child: PressScale(child: FilledButton(
             key: const Key('new-request-save'),
             onPressed: _busy ? null : _save,
             child: Text(_busy ? 'Saving…' : 'Save request'),
-          ),
+          )),
         ),
       ),
     );

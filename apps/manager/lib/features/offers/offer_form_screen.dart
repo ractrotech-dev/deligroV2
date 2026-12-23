@@ -1,3 +1,4 @@
+import 'package:deligro_motion/deligro_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,6 +10,7 @@ import '../../state/offers.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/zone_picker.dart';
 import '../orders/reason_dialog.dart';
 import 'offer_fields.dart';
@@ -62,7 +64,7 @@ class _OfferFormScreenState extends ConsumerState<OfferFormScreen> {
     final c = context.colors;
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: Text(_editing ? 'Edit ${widget.edit!.code}' : 'New offer'), backgroundColor: c.bg),
+      appBar: AppBar(title: OneLine(_editing ? 'Edit ${widget.edit!.code}' : 'New offer'), backgroundColor: c.bg),
       body: ListView(
         key: const Key('offer-form'),
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 140),
@@ -103,11 +105,11 @@ class _OfferFormScreenState extends ConsumerState<OfferFormScreen> {
                   decoration: BoxDecoration(color: c.dealSoft, borderRadius: BorderRadius.circular(radiusBlock)),
                   child: Text(_refusal!, style: TextStyle(color: c.deal, fontWeight: FontWeight.w600)),
                 ),
-              FilledButton(
+              PressScale(child: FilledButton(
                 key: const Key('offer-save'),
                 onPressed: _busy ? null : _save,
                 child: Text(_busy ? 'Saving…' : (_editing ? 'Save changes' : 'Create offer')),
-              ),
+              )),
             ],
           ),
         ),

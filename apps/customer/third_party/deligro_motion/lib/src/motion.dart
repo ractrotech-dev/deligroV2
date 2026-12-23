@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 /// The one set of timings. Fast enough that nobody waits for them.
@@ -85,6 +86,7 @@ class PressScale extends StatefulWidget {
 
 class _PressScaleState extends State<PressScale> {
   bool _down = false;
+  Offset _start = Offset.zero;
 
   void _set(bool v) {
     if (_down != v) setState(() => _down = v);
@@ -94,7 +96,14 @@ class _PressScaleState extends State<PressScale> {
   Widget build(BuildContext context) {
     if (!widget.enabled || Motion.off(context)) return widget.child;
     return Listener(
-      onPointerDown: (_) => _set(true),
+      onPointerDown: (e) {
+        _start = e.position;
+        _set(true);
+      },
+      // The finger is scrolling, not pressing.
+      onPointerMove: (e) {
+        if ((e.position - _start).distance > kTouchSlop) _set(false);
+      },
       onPointerUp: (_) => _set(false),
       onPointerCancel: (_) => _set(false),
       child: AnimatedScale(

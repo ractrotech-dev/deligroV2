@@ -1,3 +1,4 @@
+import 'package:deligro_motion/deligro_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -18,7 +19,8 @@ class AsyncView<T> extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return value.when(
       skipLoadingOnRefresh: true,
-      data: builder,
+      // A fade only: what loads here can hold payment buttons, which must not move.
+      data: (d) => FadeRise(rise: 0, child: builder(d)),
       loading: () => const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator())),
       error: (e, _) {
         if (e is ApiException && e.unauthorized) {

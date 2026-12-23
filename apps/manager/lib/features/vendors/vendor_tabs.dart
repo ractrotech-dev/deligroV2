@@ -16,6 +16,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
 import '../../widgets/contact_buttons.dart';
 import '../../widgets/document_picker.dart';
+import '../../widgets/fit.dart';
 import '../orders/order_mini_map.dart';
 import '../orders/reason_dialog.dart';
 import '../support/ticket_labels.dart';
@@ -69,25 +70,24 @@ class FactRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final style = mono
+        ? dataStyle(context, size: 13.5)
+        : TextStyle(color: c.ink, fontSize: 13.5, fontWeight: FontWeight.w600);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 150,
+            width: tightWidth(context) ? 124 : 150,
             child: Padding(
               padding: const EdgeInsets.only(right: 10),
               child: Text(label, style: TextStyle(color: c.muted, fontSize: 13.5)),
             ),
           ),
           Expanded(
-            child: Text(
-              value,
-              style: mono
-                  ? dataStyle(context, size: 13.5)
-                  : TextStyle(color: c.ink, fontSize: 13.5, fontWeight: FontWeight.w600),
-            ),
+            // One word — a phone number, an email — never breaks in two.
+            child: value.contains(' ') ? Text(value, style: style) : OneLine(value, style: style),
           ),
         ],
       ),
@@ -645,7 +645,7 @@ class VendorFinanceTab extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('${s.periodStart ?? '?'} – ${s.periodEnd ?? '?'}', style: dataStyle(context, size: 13)),
+                          Text(periodDays(s.periodStart, s.periodEnd), style: dataStyle(context, size: 13)),
                           const SizedBox(height: 2),
                           Text(
                             s.status == 'paid'

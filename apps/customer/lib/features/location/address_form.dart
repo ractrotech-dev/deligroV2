@@ -1,3 +1,4 @@
+import 'package:deligro_motion/deligro_motion.dart' show sheetInset;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -149,7 +150,7 @@ class _AddAddressSheetState extends ConsumerState<_AddAddressSheet> {
     final c = context.colors;
     final addressBookOn = ref.watch(customerFeaturesProvider).can(savedAddressesFeature);
     final line = _line;
-    final inset = MediaQuery.viewInsetsOf(context).bottom;
+    final inset = sheetInset(context);
     return Padding(
       padding: EdgeInsets.only(bottom: inset),
       child: SingleChildScrollView(
@@ -169,11 +170,11 @@ class _AddAddressSheetState extends ConsumerState<_AddAddressSheet> {
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
-              runSpacing: 8,
               children: [
                 for (final l in _presetLabels)
                   ChoiceChip(
                     label: Text(l),
+                    labelPadding: const EdgeInsets.symmetric(horizontal: 6),
                     selected: !_customLabel && _label == l,
                     showCheckmark: false,
                     onSelected: (_) => setState(() {
@@ -184,6 +185,7 @@ class _AddAddressSheetState extends ConsumerState<_AddAddressSheet> {
                 ChoiceChip(
                   avatar: Icon(Icons.edit_rounded, size: 16, color: c.muted),
                   label: const Text('Custom'),
+                  labelPadding: const EdgeInsets.symmetric(horizontal: 6),
                   selected: _customLabel,
                   showCheckmark: false,
                   onSelected: (_) => setState(() => _customLabel = true),
@@ -304,13 +306,14 @@ class _PinButton extends StatelessWidget {
                       pinned
                           ? (where ?? 'Location set')
                           : 'Helps the courier find your door',
-                      maxLines: 1,
+                      maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 13, color: c.muted),
                     ),
                   ],
                 ),
               ),
+              const SizedBox(width: 10),
               Text(pinned ? 'Move' : 'Open map',
                   style: TextStyle(fontWeight: FontWeight.w800, color: pinned ? c.green : c.accentInk)),
             ],

@@ -13,6 +13,7 @@ import '../../state/offers.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/chart_axis.dart';
 import '../marketing/form_bits.dart';
 import '../orders/order_labels.dart' show StatusText;
 import '../orders/reason_dialog.dart';
@@ -58,14 +59,15 @@ class _OfferDetailScreenState extends ConsumerState<OfferDetailScreen> {
     Widget fact(String label, String value) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 5),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            SizedBox(width: 130, child: Text(label, style: TextStyle(color: c.muted, fontSize: 13.5))),
+            SizedBox(width: 118, child: Text(label, style: TextStyle(color: c.muted, fontSize: 13.5))),
+            const SizedBox(width: 10),
             Expanded(child: Text(value, style: TextStyle(color: c.ink, fontSize: 14))),
           ]),
         );
     Widget fig(String key, String value, String label) => SizedBox(
-          width: 140,
+          width: 130,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(value, key: Key(key), style: dataStyle(context, size: 17, weight: FontWeight.w700)),
+            FittedBox(fit: BoxFit.scaleDown, child: Text(value, key: Key(key), style: dataStyle(context, size: 17, weight: FontWeight.w700))),
             const SizedBox(height: 2),
             Text(label, style: TextStyle(fontSize: 12, color: c.muted)),
           ]),
@@ -147,9 +149,16 @@ class _OfferDetailScreenState extends ConsumerState<OfferDetailScreen> {
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Row(children: [
                     Expanded(child: Text(v.vendor.name, style: TextStyle(color: c.ink))),
-                    Text('${count(v.redemptions)} uses', style: dataStyle(context, size: 12.5)),
+                    Text('${count(v.redemptions)} ${v.redemptions == 1 ? 'use' : 'uses'}', style: dataStyle(context, size: 12.5)),
                     const SizedBox(width: 14),
-                    SizedBox(width: 80, child: Text(rupees(v.discountGiven), textAlign: TextAlign.right, style: dataStyle(context, size: 12.5))),
+                    SizedBox(
+                      width: 80,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Text(rupees(v.discountGiven), style: dataStyle(context, size: 12.5)),
+                      ),
+                    ),
                   ]),
                 ),
             ],
@@ -285,16 +294,16 @@ class _UsageChart extends StatelessWidget {
         titlesData: FlTitlesData(
           topTitles: const AxisTitles(),
           rightTitles: const AxisTitles(),
-          leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 32, getTitlesWidget: (v, m) => v == m.max ? const SizedBox.shrink() : Text('${v.round()}', style: TextStyle(fontSize: 10, color: c.muted)))),
+          leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 32, getTitlesWidget: (v, m) => v == m.max ? const SizedBox.shrink() : ChartFigure('${v.round()}'))),
           bottomTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              getTitlesWidget: (v, _) {
+              getTitlesWidget: (v, meta) {
                 final i = v.round();
                 final step = (days.length / 4).ceil().clamp(1, 1 << 20);
                 if (i < 0 || i >= days.length || i % step != 0) return const SizedBox.shrink();
                 final d = DateTime.tryParse(days[i].date);
-                return Padding(padding: const EdgeInsets.only(top: 6), child: Text(d == null ? days[i].date : DateFormat('d MMM').format(d), style: TextStyle(fontSize: 10, color: c.muted)));
+                return ChartDay(d == null ? days[i].date : DateFormat('d MMM').format(d), meta);
               },
             ),
           ),

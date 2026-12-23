@@ -81,6 +81,9 @@ class ScaleWorld {
   /// the delivery needs no proof photo: "Delivered" is live from the start.
   bool approvals = false;
 
+  /// The customer may have their change put in the wallet.
+  bool walletChange = false;
+
   /// The rider has no emergency contact saved.
   bool noContact = false;
 
@@ -142,6 +145,9 @@ class ScaleJobs implements JobsRepository {
             'createdAt': _iso(w.now),
           },
       ];
+    }
+    if (active != null && w.walletChange) {
+      (active['payment'] as Map)['walletChange'] = {'allowed': true, 'maxPerOrder': 100};
     }
     if (w.long) {
       // An extra held offer, cash to collect, a long instruction.
@@ -789,7 +795,7 @@ class ScaleSupport implements SupportRepository {
     w.check();
     if (w.empty) return const [];
     return [
-      if (w.long) const RecentOrder(orderId: 'f1000000-0000-4000-8000-000000000009', code: '#FX662012345', shop: longShop),
+      RecentOrder(orderId: 'f1000000-0000-4000-8000-000000000009', code: '#FX662012345', shop: w.long ? longShop : 'Bake House'),
       ...await _inner.recentOrders(),
     ];
   }

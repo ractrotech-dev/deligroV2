@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:deligro_motion/deligro_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -202,7 +203,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   const _BrandHeader(),
                   const SizedBox(height: 36),
                   AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 220),
+                    duration: Motion.off(context) ? Duration.zero : Motion.normal,
                     child: _codeStep ? _buildCodeStep(context) : _buildPhoneStep(context),
                   ),
                   if (!_codeStep) ...[
@@ -250,7 +251,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           children: [
             Container(
               height: 52,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: c.surface2,
@@ -277,9 +278,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   LengthLimitingTextInputFormatter(10),
                 ],
                 style: dataStyle(context, size: 17, weight: FontWeight.w700),
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   hintText: 'Mobile number',
+                  hintStyle: interStyle(fontSize: 15, fontWeight: FontWeight.w400, color: c.muted),
                   counterText: '',
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
                 ),
                 onSubmitted: (_) => _requestCode(),
               ),
@@ -396,7 +399,10 @@ class _BrandHeader extends StatelessWidget {
               BoxShadow(color: Color(0x59E69A02), blurRadius: 24, offset: Offset(0, 8)),
             ],
           ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(19),
           child: Image.asset('assets/brand/mark.png', width: 76, height: 76),
+          ),
         ),
         const SizedBox(height: 14),
         Semantics(
@@ -418,6 +424,7 @@ class _BrandHeader extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text('Order in minutes, across Bemetara',
+            textAlign: TextAlign.center,
             style: TextStyle(color: c.muted, fontSize: 14, fontWeight: FontWeight.w500)),
       ],
     );
@@ -446,7 +453,7 @@ class _CodeBoxes extends StatelessWidget {
                   final active = i == code.length || (i == _codeLen - 1 && code.length == _codeLen);
                   final filled = i < code.length;
                   return AnimatedContainer(
-                    duration: const Duration(milliseconds: 120),
+                    duration: Motion.off(context) ? Duration.zero : Motion.quick,
                     height: 54,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
@@ -568,7 +575,7 @@ class _Legal extends ConsumerWidget {
       foregroundColor: c.ink,
       minimumSize: const Size(48, 48),
       padding: const EdgeInsets.symmetric(horizontal: 8),
-      textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+      textStyle: interStyle(fontSize: 13, fontWeight: FontWeight.w700),
     );
     Widget link(Key key, String label, String url) => TextButton(
       key: key,

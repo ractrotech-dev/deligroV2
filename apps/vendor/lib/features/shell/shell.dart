@@ -120,27 +120,36 @@ class _PartnerShellState extends ConsumerState<PartnerShell> with WidgetsBinding
     final selected = shown.indexOf(shell.currentIndex);
     return Scaffold(
       body: shell,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: selected < 0 ? 0 : selected,
-        onDestinationSelected: (i) {
-          shell.goBranch(shown[i], initialLocation: shown[i] == shell.currentIndex);
-          ref.read(vendorMeProvider.notifier).refresh();
-        },
-        destinations: [
-          for (final i in shown)
-            if (i == partnerTabs.length - 1)
-              NavigationDestination(
-                icon: Badge(isLabelVisible: unread > 0, smallSize: 9, child: Icon(partnerTabs[i].icon)),
-                selectedIcon: Badge(isLabelVisible: unread > 0, smallSize: 9, child: Icon(partnerTabs[i].selectedIcon)),
-                label: partnerTabs[i].label,
-              )
-            else
-              NavigationDestination(
-                icon: Icon(partnerTabs[i].icon),
-                selectedIcon: Icon(partnerTabs[i].selectedIcon),
-                label: partnerTabs[i].label,
-              ),
-        ],
+      // Five labels share the width: with the phone's text any larger than this
+      // "Payments" would break in two and push its icon out of the bar.
+      bottomNavigationBar: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.1,
+        child: NavigationBar(
+          selectedIndex: selected < 0 ? 0 : selected,
+          onDestinationSelected: (i) {
+            shell.goBranch(shown[i], initialLocation: shown[i] == shell.currentIndex);
+            ref.read(vendorMeProvider.notifier).refresh();
+          },
+          destinations: [
+            for (final i in shown)
+              if (i == partnerTabs.length - 1)
+                NavigationDestination(
+                  icon: Badge(isLabelVisible: unread > 0, smallSize: 9, child: Icon(partnerTabs[i].icon)),
+                  selectedIcon: Badge(
+                    isLabelVisible: unread > 0,
+                    smallSize: 9,
+                    child: Icon(partnerTabs[i].selectedIcon),
+                  ),
+                  label: partnerTabs[i].label,
+                )
+              else
+                NavigationDestination(
+                  icon: Icon(partnerTabs[i].icon),
+                  selectedIcon: Icon(partnerTabs[i].selectedIcon),
+                  label: partnerTabs[i].label,
+                ),
+          ],
+        ),
       ),
     );
   }

@@ -381,6 +381,16 @@
       "group": "Finance"
     },
     {
+      "code": "settings.update",
+      "label": "Platform settings changed",
+      "group": "Finance"
+    },
+    {
+      "code": "settings.delivery_radius",
+      "label": "Delivery radius changed",
+      "group": "Finance"
+    },
+    {
       "code": "settings.single_admin_payments",
       "label": "Sole-admin payments switch changed",
       "group": "Finance"
@@ -584,6 +594,26 @@
       "code": "staff.zones_set",
       "label": "Staff zones changed",
       "group": "Access"
+    },
+    {
+      "code": "festival.create",
+      "label": "Festival theme added",
+      "group": "Marketing"
+    },
+    {
+      "code": "festival.update",
+      "label": "Festival theme changed",
+      "group": "Marketing"
+    },
+    {
+      "code": "festival.stop",
+      "label": "Festival theme stopped",
+      "group": "Marketing"
+    },
+    {
+      "code": "festival.delete",
+      "label": "Festival theme deleted",
+      "group": "Marketing"
     },
     {
       "code": "feature.switch_set",

@@ -44,28 +44,32 @@ class ShopSwitcher extends ConsumerWidget {
         onTap: () => showModalBottomSheet<void>(
           context: context,
           showDragHandle: true,
+          isScrollControlled: true,
+          // An owner's list of shops can be longer than the screen.
           builder: (sheet) => SafeArea(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                  child: Text('Your shops', style: Theme.of(context).textTheme.titleLarge),
-                ),
-                for (final s in me.shops)
-                  ListTile(
-                    leading: Icon(Icons.storefront_rounded, color: s.slug == shop.slug ? c.accent : c.muted),
-                    title: Text(s.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text(s.isOpen ? 'Open' : 'Closed'),
-                    trailing: s.slug == shop.slug ? Icon(Icons.check_rounded, color: c.accent) : null,
-                    onTap: () {
-                      Navigator.pop(sheet);
-                      if (s.slug != shop.slug) ref.read(activeShopSlugProvider.notifier).set(s.slug);
-                    },
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    child: Text('Your shops', style: Theme.of(context).textTheme.titleLarge),
                   ),
-                const SizedBox(height: 8),
-              ],
+                  for (final s in me.shops)
+                    ListTile(
+                      leading: Icon(Icons.storefront_rounded, color: s.slug == shop.slug ? c.accent : c.muted),
+                      title: Text(s.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                      subtitle: Text(s.isOpen ? 'Open' : 'Closed'),
+                      trailing: s.slug == shop.slug ? Icon(Icons.check_rounded, color: c.accent) : null,
+                      onTap: () {
+                        Navigator.pop(sheet);
+                        if (s.slug != shop.slug) ref.read(activeShopSlugProvider.notifier).set(s.slug);
+                      },
+                    ),
+                  const SizedBox(height: 8),
+                ],
+              ),
             ),
           ),
         ),

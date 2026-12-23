@@ -10,6 +10,7 @@ import '../../state/audit.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/fit.dart';
 import 'audit_log_screen.dart';
 
 /// One audit entry in full: what, who, when, where, why, and every field it
@@ -28,7 +29,7 @@ class AuditEntryScreen extends ConsumerWidget {
     final when = DateFormat('d MMM y, h:mm:ss a');
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: const Text('Audit entry'), backgroundColor: c.bg),
+      appBar: AppBar(title: const OneLine('Audit entry'), backgroundColor: c.bg),
       body: AsyncView(
         value: ref.watch(auditEntryProvider(entryId)),
         onRetry: () => ref.invalidate(auditEntryProvider(entryId)),

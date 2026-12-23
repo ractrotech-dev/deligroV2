@@ -201,7 +201,29 @@ class CatalogRepository {
         .contains('placements', [placement])
         .order('priority', ascending: false)
         .order('display_order');
-    return [for (final r in rows) PromoBanner.fromRow(r)];
+    return _withLiveShops([for (final r in rows) PromoBanner.fromRow(r)]);
+  }
+
+  /// Drops a banner whose shop has no page to open, as the website does
+  /// (withLiveShops in src/lib/data-access/banners.ts). It would promise an offer
+  /// and then lead to "not found". Also when the check itself fails.
+  Future<List<PromoBanner>> _withLiveShops(List<PromoBanner> banners) async {
+    final slugs = [
+      for (final b in banners)
+        if (b.shopSlug != null) b.shopSlug!,
+    ];
+    if (slugs.isEmpty) return banners;
+    Set<String> live;
+    try {
+      final rows = await _db.from('restaurants').select('slug').inFilter('slug', slugs).eq('approved', true);
+      live = {for (final r in rows) '${r['slug']}'};
+    } catch (_) {
+      live = const {};
+    }
+    return [
+      for (final b in banners)
+        if (b.shopSlug == null || live.contains(b.shopSlug)) b,
+    ];
   }
 
   /// Operator replacements for the category tile photos (migration 0037).

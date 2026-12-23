@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:deligro_motion/deligro_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -7,6 +8,7 @@ import '../../core/format.dart';
 import '../../models/menu.dart';
 import '../../state/menu.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/form_bits.dart';
 import 'options_editor.dart';
 import 'products_screen.dart';
@@ -247,11 +249,13 @@ class _EditorState extends ConsumerState<_Editor> {
           ? SafeArea(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                child: FilledButton(
-                  onPressed: _saving || _uploading ? null : _save,
-                  child: _saving
-                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                      : Text(o == null ? 'Add item' : 'Save changes'),
+                child: PressScale(
+                  child: FilledButton(
+                    onPressed: _saving || _uploading ? null : _save,
+                    child: _saving
+                        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                        : Text(o == null ? 'Add item' : 'Save changes'),
+                  ),
                 ),
               ),
             )
@@ -265,18 +269,21 @@ class _EditorState extends ConsumerState<_Editor> {
             children: [
               if (!canEdit)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  padding: const EdgeInsets.only(top: 8),
                   child: Panel(tint: c.surface2, child: Text('Deligro has made your menu read-only.')),
                 ),
               if (o != null && moderationNotice(o) != null)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  padding: const EdgeInsets.only(top: 8),
                   child: Panel(
                     tint: moderationNotice(o)!.serious ? c.dealSoft : c.surface2,
                     child: Text(
                       moderationNotice(o)!.long,
                       key: const Key('moderation-notice'),
-                      style: TextStyle(color: moderationNotice(o)!.serious ? c.deal : c.ink, fontWeight: FontWeight.w700),
+                      style: TextStyle(
+                        color: moderationNotice(o)!.serious ? c.deal : c.ink,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ),
@@ -299,7 +306,8 @@ class _EditorState extends ConsumerState<_Editor> {
               _photo(c),
               SectionHeading('Details'),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
+                // The floating label sits on the border, so it needs room under the heading.
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
                 child: Column(
                   children: [
                     TextFormField(
@@ -308,6 +316,7 @@ class _EditorState extends ConsumerState<_Editor> {
                       maxLength: 120,
                       validator: required,
                     ),
+                    const SizedBox(height: 8),
                     TextFormField(
                       controller: _price,
                       decoration: InputDecoration(
@@ -334,7 +343,7 @@ class _EditorState extends ConsumerState<_Editor> {
                         decoration: InputDecoration(labelText: 'Category'),
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 8),
                     SizedBox(
                       width: double.infinity,
                       child: SegmentedButton<bool>(
@@ -400,28 +409,20 @@ class _EditorState extends ConsumerState<_Editor> {
                       ),
                       if (_trackStock)
                         Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                child: TextFormField(
-                                  controller: _stock,
-                                  keyboardType: TextInputType.number,
-                                  decoration: InputDecoration(labelText: 'Units in stock'),
-                                  validator: wholeNumber,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: TextFormField(
-                                  controller: _lowAt,
-                                  keyboardType: TextInputType.number,
-                                  decoration: InputDecoration(labelText: 'Alert me at', helperText: 'Low-stock alert'),
-                                  validator: (v) => (v ?? '').trim().isEmpty ? null : wholeNumber(v),
-                                ),
-                              ),
-                            ],
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                          child: FieldPair(
+                            TextFormField(
+                              controller: _stock,
+                              keyboardType: TextInputType.number,
+                              decoration: InputDecoration(labelText: 'Units in stock'),
+                              validator: wholeNumber,
+                            ),
+                            TextFormField(
+                              controller: _lowAt,
+                              keyboardType: TextInputType.number,
+                              decoration: InputDecoration(labelText: 'Alert me at', helperText: 'Low-stock alert'),
+                              validator: (v) => (v ?? '').trim().isEmpty ? null : wholeNumber(v),
+                            ),
                           ),
                         ),
                     ],
@@ -504,10 +505,9 @@ class _EditorState extends ConsumerState<_Editor> {
             _dayList == null ? 'Every day' : 'Only on the days picked',
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
           Wrap(
             spacing: 6,
-            runSpacing: 6,
             children: [
               for (var i = 0; i < 7; i++)
                 FilterChip(
@@ -517,7 +517,7 @@ class _EditorState extends ConsumerState<_Editor> {
                 ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 4),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: Text('Only at certain times', style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -564,7 +564,7 @@ class _Stat extends StatelessWidget {
     children: [
       Text(label, style: TextStyle(color: context.colors.muted, fontSize: 12.5)),
       const SizedBox(height: 2),
-      Text(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+      OneLine(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
     ],
   );
 }

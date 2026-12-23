@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api.dart';
+import '../../core/format.dart';
 import '../../models/orders.dart';
 import '../../state/providers.dart';
 import 'order_labels.dart';
@@ -120,11 +121,17 @@ class OrderActionFlows {
     );
   }
 
-  Future<void> cancel() => _withText(
+  /// [cashRecorded]: cash the customer has already handed over. Cancelling is
+  /// still allowed, but only after being told it doesn't give that back.
+  Future<void> cancel({int cashRecorded = 0}) => _withText(
         title: 'Cancel order',
         picks: ReasonPicks.cancel,
         submitLabel: 'Cancel order',
         message: 'The customer and the shop are told.',
+        warning: cashRecorded > 0
+            ? 'The customer has already paid ${rupees(cashRecorded)} in cash. Cancelling does not give it back. '
+                'Mark the order delivered instead if the food arrived.'
+            : null,
         build: (r) => Cancel(reason: r),
         doneText: 'Order cancelled.',
       );
@@ -253,6 +260,7 @@ class OrderActionFlows {
     required String doneText,
     List<String> picks = const [],
     String? message,
+    String? warning,
     String submitLabel = 'Submit',
     String hint = 'Reason',
     int maxLength = 300,
@@ -267,6 +275,7 @@ class OrderActionFlows {
         title: title,
         quickPicks: picks,
         message: message,
+        warning: warning,
         submitLabel: submitLabel,
         hint: hint,
         maxLength: maxLength,
@@ -380,7 +389,8 @@ class OrderActionsBar extends StatelessWidget {
       if (a.escalate) outlined('escalate', Icons.priority_high, 'Escalate', flows.escalate),
       if (a.correct) outlined('correct', Icons.edit_note, 'Correct', () => flows.correct(order)),
       if (a.note) outlined('note', Icons.sticky_note_2_outlined, 'Add note', flows.note),
-      if (a.cancel) outlined('cancel', Icons.close, 'Cancel order', flows.cancel, danger: true),
+      if (a.cancel) outlined('cancel', Icons.close, 'Cancel order',
+            () => flows.cancel(cashRecorded: order.money.cashRecorded), danger: true),
     ];
     final alone = buttons.length.isOdd ? 1 : 0;
     return Column(

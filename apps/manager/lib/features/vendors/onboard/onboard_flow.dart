@@ -1,4 +1,5 @@
 import 'package:cross_file/cross_file.dart';
+import 'package:deligro_motion/deligro_motion.dart';
 import 'package:deligro_privacy/deligro_privacy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,6 +17,7 @@ import '../../../state/session.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/async_view.dart';
 import '../../../widgets/document_picker.dart';
+import '../../../widgets/fit.dart';
 import '../../orders/reason_dialog.dart' show confirm;
 import 'google_shop_sheet.dart';
 import 'map_pin_picker.dart';
@@ -342,7 +344,7 @@ class _OnboardFlowState extends ConsumerState<OnboardFlow> {
     if (_result != null) {
       return Scaffold(
         backgroundColor: c.bg,
-        appBar: AppBar(title: const Text('Vendor added'), backgroundColor: c.bg),
+        appBar: AppBar(title: const OneLine('Vendor added'), backgroundColor: c.bg),
         body: OnboardDone(
           result: _result!,
           shopName: _text['shopName']!.text,
@@ -357,7 +359,7 @@ class _OnboardFlowState extends ConsumerState<OnboardFlow> {
     return Scaffold(
       backgroundColor: c.bg,
       appBar: AppBar(
-        title: const Text('Add a vendor'),
+        title: const OneLine('Add a vendor'),
         backgroundColor: c.bg,
         actions: [TextButton(onPressed: _discard, child: const Text('Discard'))],
       ),
@@ -411,7 +413,7 @@ class _OnboardFlowState extends ConsumerState<OnboardFlow> {
                       label: Text(_submitting ? 'Adding…' : 'Add vendor'),
                     )
                   else
-                    FilledButton(
+                    PressScale(child: FilledButton(
                       key: const Key('onboard-next'),
                       onPressed: err == null
                           ? () {
@@ -422,7 +424,7 @@ class _OnboardFlowState extends ConsumerState<OnboardFlow> {
                             }
                           : null,
                       child: const Text('Next'),
-                    ),
+                    )),
                 ],
               ),
             ),
@@ -590,7 +592,7 @@ class _OnboardFlowState extends ConsumerState<OnboardFlow> {
               key: const Key('onboard-opening'),
               onPressed: () => _pickTime(true),
               icon: const Icon(Icons.wb_sunny_outlined, size: 18),
-              label: Text(d.openingTime == null ? 'Opens at' : 'Opens ${d.openingTime}'),
+              label: OneLine(d.openingTime == null ? 'Opens at' : 'Opens ${d.openingTime}'),
             ),
           ),
           const SizedBox(width: 8),
@@ -599,7 +601,7 @@ class _OnboardFlowState extends ConsumerState<OnboardFlow> {
               key: const Key('onboard-closing'),
               onPressed: () => _pickTime(false),
               icon: const Icon(Icons.nightlight_outlined, size: 18),
-              label: Text(d.closingTime == null ? 'Closes at' : 'Closes ${d.closingTime}'),
+              label: OneLine(d.closingTime == null ? 'Closes at' : 'Closes ${d.closingTime}'),
             ),
           ),
         ],
@@ -611,7 +613,6 @@ class _OnboardFlowState extends ConsumerState<OnboardFlow> {
       const SizedBox(height: 8),
       Wrap(
         spacing: 6,
-        runSpacing: 6,
         children: [
           for (final w in _weekdays)
             FilterChip(

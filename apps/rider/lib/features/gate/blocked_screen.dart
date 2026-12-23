@@ -110,7 +110,7 @@ class _BlockedScreenState extends ConsumerState<BlockedScreen> {
             key: const Key('blocked-documents'),
             onPressed: () => context.push(blockedDocumentsPath),
             icon: const Icon(Icons.upload_file_rounded),
-            label: const Text('Send documents again'),
+            label: const Text('Send documents again', textAlign: TextAlign.center),
           ),
         OutlinedButton(
           key: const Key('blocked-check-again'),

@@ -1,3 +1,4 @@
+import 'package:deligro_motion/deligro_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +11,7 @@ import '../../state/location.dart';
 import '../../state/providers.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/entrance.dart';
 import '../../widgets/restaurant_card.dart';
 
 /// Categories that open their own screen rather than a filtered list, so an
@@ -122,7 +124,7 @@ class _StoresScreenState extends ConsumerState<StoresScreen> {
         final inActive = active == null ? '' : 'in ${active.label.toLowerCase()} ';
         if (openNow.isNotEmpty) {
           slivers.add(SliverToBoxAdapter(child: _CountTitle(active?.label ?? 'Open now', openNow.length)));
-          slivers.add(_cards(openNow));
+          slivers.add(_cards('open', openNow));
         } else {
           slivers.add(SliverToBoxAdapter(
             child: Container(
@@ -130,7 +132,7 @@ class _StoresScreenState extends ConsumerState<StoresScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
                 color: context.colors.surface2,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(radiusBlock),
               ),
               child: Text(
                 'Nothing ${inActive}is open right now. The kitchens below are closed — '
@@ -142,7 +144,7 @@ class _StoresScreenState extends ConsumerState<StoresScreen> {
         }
         if (closed.isNotEmpty) {
           slivers.add(SliverToBoxAdapter(child: _CountTitle('Closed right now', closed.length, muted: true)));
-          slivers.add(_cards(closed));
+          slivers.add(_cards('closed', closed));
         }
       }
       slivers.add(const SliverToBoxAdapter(child: SizedBox(height: 24)));
@@ -159,12 +161,15 @@ class _StoresScreenState extends ConsumerState<StoresScreen> {
     );
   }
 
-  Widget _cards(List<Restaurant> shops) => SliverPadding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        sliver: SliverList.separated(
-          itemCount: shops.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 20),
-          itemBuilder: (_, i) => RestaurantCard(restaurant: shops[i]),
+  Widget _cards(String key, List<Restaurant> shops) => Entrance(
+        key: ValueKey(key),
+        child: SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          sliver: SliverList.separated(
+            itemCount: shops.length,
+            separatorBuilder: (_, _) => const SizedBox(height: 20),
+            itemBuilder: (_, i) => EntranceItem(index: i, child: RestaurantCard(restaurant: shops[i])),
+          ),
         ),
       );
 }
@@ -219,8 +224,10 @@ class _StoreCategoryStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    // Photo + gap + two label lines, so large system text doesn't clip.
+    final labelLine = MediaQuery.textScalerOf(context).scale(12) * 1.2;
     return SizedBox(
-      height: 118,
+      height: 72 + 6 + labelLine * 2 + 8,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -234,6 +241,8 @@ class _StoreCategoryStrip extends StatelessWidget {
             selected: on,
             label: cat.label,
             excludeSemantics: true,
+            child: PressScale(
+              scale: .94,
             child: InkWell(
               borderRadius: BorderRadius.circular(radiusBlock),
               onTap: () => onSelect(cat.id),
@@ -244,9 +253,7 @@ class _StoreCategoryStrip extends StatelessWidget {
                   child: Column(
                     children: [
                       AnimatedContainer(
-                        duration: (MediaQuery.maybeDisableAnimationsOf(context) ?? false)
-                            ? Duration.zero
-                            : const Duration(milliseconds: 180),
+                        duration: Motion.off(context) ? Duration.zero : Motion.normal,
                         width: 72,
                         height: 72,
                         padding: const EdgeInsets.all(3),
@@ -259,7 +266,7 @@ class _StoreCategoryStrip extends StatelessWidget {
                           radius: 36,
                           fallback: Icon(Icons.storefront_rounded, size: 26, color: c.muted),
                         ),
-                      ),
+                        ),
                       const SizedBox(height: 6),
                       Text(
                         cat.label,
@@ -278,6 +285,7 @@ class _StoreCategoryStrip extends StatelessWidget {
                 ),
               ),
             ),
+            ),
           );
         },
       ),
@@ -289,6 +297,9 @@ class _StoreCategoryStrip extends StatelessWidget {
 // the accent's dark ink: white on this amber is about 2:1.
 const _heroTint = 'linear-gradient(150deg,#f2a71b,#e59a01,#d98600)';
 const _waGreen = Color(0xFF25D366);
+
+// Not context.colors.onAccent: a festival may make that white, and this amber stays.
+final _heroInk = AppColors.light.onAccent;
 
 class _GroceryListHero extends ConsumerStatefulWidget {
   const _GroceryListHero({required this.whatsapp});
@@ -341,7 +352,7 @@ class _GroceryListHeroState extends ConsumerState<_GroceryListHero> {
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
           gradient: tintGradient(_heroTint),
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(radiusBlock),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -351,7 +362,7 @@ class _GroceryListHeroState extends ConsumerState<_GroceryListHero> {
             Text(
               'Send your grocery list',
               style: TextStyle(
-                color: c.onAccent,
+                color: _heroInk,
                 fontSize: 23,
                 height: 1.15,
                 fontWeight: FontWeight.w800,
@@ -362,7 +373,7 @@ class _GroceryListHeroState extends ConsumerState<_GroceryListHero> {
             Text(
               'No time to browse? Send us your list and we shop it for you.',
               style: TextStyle(
-                color: c.onAccent,
+                color: _heroInk,
                 fontSize: 13.5,
                 fontWeight: FontWeight.w500,
                 height: 1.35,
@@ -371,7 +382,7 @@ class _GroceryListHeroState extends ConsumerState<_GroceryListHero> {
             const SizedBox(height: 14),
             Container(
               padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(16)),
+              decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(12)),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -424,7 +435,7 @@ class _PickDropHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ink = context.colors.onAccent;
+    final ink = _heroInk;
     final body = TextStyle(color: ink, fontSize: 13, fontWeight: FontWeight.w600);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
@@ -435,7 +446,7 @@ class _PickDropHero extends StatelessWidget {
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               gradient: tintGradient(_heroTint),
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(radiusBlock),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -496,7 +507,7 @@ class _HeroBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ink = context.colors.onAccent;
+    final ink = _heroInk;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
       decoration: BoxDecoration(

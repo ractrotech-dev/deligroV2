@@ -12,7 +12,7 @@ void main() {
   const salesLabels = [
     'Total gross sales',
     'Net sales',
-    'Platform commission',
+    'Commission (incl. not delivered yet)',
     'Vendor-funded discounts',
     'Deligro-funded discounts',
     'Old refunds and adjustments',
@@ -47,7 +47,7 @@ void main() {
     // Rider money shows paise only when there are some.
     expect(salesFigures(o).firstWhere((f) => f.label == 'Rider delivery earnings').value, '₹48,000.50');
     expect(salesFigures(o).firstWhere((f) => f.label == 'Rider earnings payable').value, '₹24,000');
-    final commission = salesFigures(o).firstWhere((f) => f.label == 'Platform commission');
+    final commission = salesFigures(o).firstWhere((f) => f.label == 'Commission (incl. not delivered yet)');
     expect(commission.detail, contains('GST ₹4,923'));
     expect(paymentFigures(o).firstWhere((f) => f.label == 'Vendor payments due').route, '/finance/vendor-dues');
     // The tile counts every kind waiting, so it opens the list of every kind.

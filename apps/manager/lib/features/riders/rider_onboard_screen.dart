@@ -1,4 +1,5 @@
 import 'package:cross_file/cross_file.dart';
+import 'package:deligro_motion/deligro_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,6 +17,7 @@ import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
 import '../../widgets/document_picker.dart';
+import '../../widgets/fit.dart';
 import '../vendors/vendor_tabs.dart' show FactRow, InfoSection;
 import 'rider_tabs.dart' show riderDocumentFileProblem;
 
@@ -278,7 +280,7 @@ class _RiderOnboardScreenState extends ConsumerState<RiderOnboardScreen> {
     return Scaffold(
       backgroundColor: c.bg,
       appBar: AppBar(
-        title: Text(done ? 'Rider added' : 'Add a rider'),
+        title: OneLine(done ? 'Rider added' : 'Add a rider'),
         backgroundColor: c.bg,
         actions: [
           if (!done)
@@ -360,17 +362,17 @@ class _RiderOnboardScreenState extends ConsumerState<RiderOnboardScreen> {
                 ),
               const Spacer(),
               if (last)
-                FilledButton(
+                PressScale(child: FilledButton(
                   key: const Key('onboard-submit'),
                   onPressed: _submitting ? null : () => _submit(zones),
                   child: Text(_submitting ? 'Adding…' : 'Submit'),
-                )
+                ))
               else
-                FilledButton(
+                PressScale(child: FilledButton(
                   key: const Key('onboard-next'),
                   onPressed: ok ? () => setState(() => _step++) : null,
                   child: const Text('Next'),
-                ),
+                )),
             ],
           ),
         ),

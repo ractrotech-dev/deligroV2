@@ -17,6 +17,7 @@ Future<bool?> showDisputeSheet(BuildContext context, {required String day}) =>
       context: context,
       useRootNavigator: true,
       isScrollControlled: true,
+      useSafeArea: true,
       // No swipe-away while a report is being sent (the sheet has Cancel).
       enableDrag: false,
       showDragHandle: false,
@@ -87,7 +88,7 @@ class _DisputeSheetState extends ConsumerState<DisputeSheet> {
           bottom: MediaQuery.viewInsetsOf(context).bottom,
         ),
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+          padding: const EdgeInsets.fromLTRB(24, 22, 24, 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -123,7 +124,11 @@ class _DisputeSheetState extends ConsumerState<DisputeSheet> {
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 decoration: const InputDecoration(
-                  labelText: 'What you think it should be (optional)',
+                  // Shrinks in large text rather than losing its end.
+                  label: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text('What you think it should be (optional)'),
+                  ),
                   prefixText: '₹ ',
                 ),
               ),
@@ -143,6 +148,7 @@ class _DisputeSheetState extends ConsumerState<DisputeSheet> {
               Row(
                 children: [
                   Expanded(
+                    flex: 2,
                     child: OutlinedButton(
                       key: const Key('dispute-cancel'),
                       onPressed: _busy ? null : () => Navigator.pop(context),
@@ -151,7 +157,7 @@ class _DisputeSheetState extends ConsumerState<DisputeSheet> {
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    flex: 2,
+                    flex: 3,
                     child: FilledButton(
                       key: const Key('dispute-send'),
                       onPressed: _busy ? null : _send,

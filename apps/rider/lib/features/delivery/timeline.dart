@@ -63,6 +63,7 @@ IconData _icon(String kind) => switch (kind) {
 Future<void> showTimelineSheet(BuildContext context, RiderActive active) {
   return showModalBottomSheet<void>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
     builder: (context) => _TimelineSheet(active: active),

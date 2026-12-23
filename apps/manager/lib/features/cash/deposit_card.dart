@@ -10,6 +10,7 @@ import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
 import '../../widgets/contact_buttons.dart';
+import '../../widgets/fit.dart';
 import '../orders/order_labels.dart' show StatusText;
 import '../orders/reason_dialog.dart';
 
@@ -134,19 +135,14 @@ class _DepositCardState extends ConsumerState<DepositCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            spacing: 10,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Expanded(
-                child: Wrap(
-                  spacing: 10,
-                  crossAxisAlignment: WrapCrossAlignment.end,
-                  children: [
-                    Text(rupees(d.amount), style: dataStyle(context, size: 18, weight: FontWeight.w800)),
-                    Text(d.method.label, style: TextStyle(color: c.muted, fontSize: 13)),
-                  ],
-                ),
-              ),
-              Flexible(child: StatusText(d.status.label, color: depositStatusColor(c, d.status))),
+              Text(rupees(d.amount), style: dataStyle(context, size: 18, weight: FontWeight.w800)),
+              Text(d.method.label, style: TextStyle(color: c.muted, fontSize: 13)),
+              StatusText(d.status.label, color: depositStatusColor(c, d.status)),
             ],
           ),
           if (widget.showRider) ...[
@@ -184,17 +180,16 @@ class _DepositCardState extends ConsumerState<DepositCard> {
           ],
           if (d.hasPhoto || (canDecide && d.status == DepositStatus.submitted)) ...[
             const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+            if (d.hasPhoto)
+              OutlinedButton.icon(
+                key: Key('deposit-photo-${d.id}'),
+                onPressed: _photo,
+                icon: const Icon(Icons.receipt_long_outlined, size: 18),
+                label: const Text('Receipt'),
+              ),
+            if (d.hasPhoto && canDecide && d.status == DepositStatus.submitted) const SizedBox(height: 8),
+            ButtonGrid(
               children: [
-                if (d.hasPhoto)
-                  TextButton.icon(
-                    key: Key('deposit-photo-${d.id}'),
-                    onPressed: _photo,
-                    icon: const Icon(Icons.receipt_long_outlined, size: 18),
-                    label: const Text('Receipt'),
-                  ),
                 if (canDecide && d.status == DepositStatus.submitted) ...[
                   FilledButton(
                     key: Key('deposit-confirm-${d.id}'),

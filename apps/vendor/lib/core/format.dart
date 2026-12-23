@@ -5,6 +5,13 @@ final _inr = NumberFormat.decimalPattern('en_IN');
 /// ₹1,23,456 — whole rupees, Indian grouping (formatINR on the web).
 String rupees(num amount) => '${amount < 0 ? '−' : ''}₹${_inr.format(amount.abs().round())}';
 
+/// "Commission (12.5%)": [label] with its rate, or alone when the rate isn't
+/// known — no rate is better than a wrong one.
+String withRate(String label, double? pct) {
+  if (pct == null) return label;
+  return '$label (${NumberFormat('0.##', 'en_IN').format(pct)}%)';
+}
+
 /// "Today, 8:24 PM" / "Yesterday, 1:05 PM" / "12 Oct, 7:40 PM".
 String placedAt(DateTime? at) {
   if (at == null) return '';

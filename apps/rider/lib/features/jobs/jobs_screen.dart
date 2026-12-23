@@ -11,6 +11,7 @@ import '../../state/delivery.dart';
 import '../../state/jobs.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/entrance.dart';
 import '../delivery/active_delivery_screen.dart';
 import '../home/availability_actions.dart';
 import '../home/availability_card.dart';
@@ -47,6 +48,10 @@ class _JobsScreenState extends ConsumerState<JobsScreen> with WidgetsBindingObse
 
   /// The tab has been laid out once (the first look asks the board at once).
   bool _seen = false;
+
+  /// Offers fade in where they stand. They never slide: the rider may already
+  /// be reaching for Accept.
+  final _entrance = Entrance(arrivals: true);
 
   /// The offer an answer is on its way for; the other buttons wait too.
   String? _answering;
@@ -222,6 +227,9 @@ class _JobsScreenState extends ConsumerState<JobsScreen> with WidgetsBindingObse
     }
 
     return Scaffold(
+      // Nothing is typed on this page, only in the sheets over it: the keyboard
+      // must not squeeze it behind them.
+      resizeToAvoidBottomInset: false,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -287,23 +295,27 @@ class _JobsScreenState extends ConsumerState<JobsScreen> with WidgetsBindingObse
       if (onBreak) const _BreakStrip(),
       for (var i = 0; i < board.offers.length; i++) ...[
         if (i > 0) const SizedBox(height: 12),
-        if (i == 0)
-          OfferCard(
-            offer: board.offers[i],
-            now: now,
-            windowSeconds: board.offerWindowSeconds,
-            busy: busy,
-            onAccept: () => _accept(board.offers[i]),
-            onReject: () => _reject(board.offers[i]),
-          )
-        else
-          OfferRow(
-            offer: board.offers[i],
-            now: now,
-            busy: busy,
-            onAccept: () => _accept(board.offers[i]),
-            onReject: () => _reject(board.offers[i]),
-          ),
+        _entrance.wrap(
+          board.offers[i].orderId,
+          i,
+          i == 0
+              ? OfferCard(
+                  offer: board.offers[i],
+                  now: now,
+                  windowSeconds: board.offerWindowSeconds,
+                  busy: busy,
+                  onAccept: () => _accept(board.offers[i]),
+                  onReject: () => _reject(board.offers[i]),
+                )
+              : OfferRow(
+                  offer: board.offers[i],
+                  now: now,
+                  busy: busy,
+                  onAccept: () => _accept(board.offers[i]),
+                  onReject: () => _reject(board.offers[i]),
+                ),
+          rise: 0,
+        ),
       ],
       if (board.upcoming.isNotEmpty) ...[
         const SectionTitle('Upcoming pickups', padding: EdgeInsets.fromLTRB(2, 24, 2, 10)),

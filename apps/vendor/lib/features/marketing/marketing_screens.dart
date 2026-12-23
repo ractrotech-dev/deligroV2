@@ -1,3 +1,4 @@
+import 'package:deligro_motion/deligro_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +9,7 @@ import '../../core/format.dart';
 import '../../models/growth.dart';
 import '../../state/growth.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/form_bits.dart';
 
 /// Marketing requests (requirements §6): ask Deligro for a banner, a featured
@@ -29,29 +31,31 @@ class MarketingScreen extends ConsumerWidget {
       body: switch (async) {
         AsyncData(:final value) => RefreshIndicator(
           onRefresh: () => ref.refresh(marketingProvider.future),
-          child: value.isEmpty
-              ? ListView(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.all(40),
-                      child: Column(
-                        children: [
-                          Icon(Icons.campaign_outlined, size: 44, color: c.muted),
-                          const SizedBox(height: 12),
-                          Text(
-                            'Want more customers? Ask Deligro for a banner, a featured spot or a campaign.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(color: c.muted),
-                          ),
-                        ],
+          child: FadeRise(
+            child: value.isEmpty
+                ? ListView(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.all(40),
+                        child: Column(
+                          children: [
+                            Icon(Icons.campaign_outlined, size: 44, color: c.muted),
+                            const SizedBox(height: 12),
+                            Text(
+                              'Want more customers? Ask Deligro for a banner, a featured spot or a campaign.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: c.muted),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
-                )
-              : ListView(
-                  padding: const EdgeInsets.only(top: 8, bottom: 96),
-                  children: [for (final r in value) _RequestTile(r: r)],
-                ),
+                    ],
+                  )
+                : ListView(
+                    padding: const EdgeInsets.only(top: 8, bottom: 96),
+                    children: [for (final r in value) _RequestTile(r: r)],
+                  ),
+          ),
         ),
         AsyncError(:final error) => LoadFailed(error: error, onRetry: () => ref.invalidate(marketingProvider)),
         _ => const Center(child: CircularProgressIndicator()),
@@ -101,15 +105,28 @@ class _RequestTile extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 10),
       child: Panel(
         padding: EdgeInsets.zero,
-        child: ListTile(
-          contentPadding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
+        // The status on a line of its own: beside the title it left half the card.
+        child: InkWell(
           onTap: () => context.push('/more/marketing/${r.id}', extra: r),
-          title: Text(r.title, style: const TextStyle(fontWeight: FontWeight.w700)),
-          subtitle: Text(
-            '#${r.number} · ${r.kindLabel} · ${placedAt(r.createdAt)}',
-            style: TextStyle(color: c.muted, fontSize: 12.5),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    _StatusPill(r.status),
+                    const Spacer(),
+                    Text('#${r.number}', style: TextStyle(color: c.muted, fontSize: 12.5)),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(r.title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                const SizedBox(height: 2),
+                Text('${r.kindLabel} · ${placedAt(r.createdAt)}', style: TextStyle(color: c.muted, fontSize: 12.5)),
+              ],
+            ),
           ),
-          trailing: _StatusPill(r.status),
         ),
       ),
     );
@@ -203,7 +220,7 @@ class MarketingDetailScreen extends ConsumerWidget {
           ),
           if (r.status == 'pending')
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
               child: OutlinedButton(
                 onPressed: () async {
                   final ok = await runWrite(
@@ -279,23 +296,24 @@ class _NewMarketingScreenState extends ConsumerState<NewMarketingScreen> {
   Widget build(BuildContext context) {
     final day = DateFormat('d MMM', 'en_IN');
     return Scaffold(
-      appBar: AppBar(title: const Text('New marketing request')),
+      appBar: AppBar(title: const OneLine('New marketing request')),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: FilledButton(onPressed: _saving ? null : _submit, child: const Text('Send request')),
+          child: PressScale(
+            child: FilledButton(onPressed: _saving ? null : _submit, child: const Text('Send request')),
+          ),
         ),
       ),
       body: Form(
         key: _form,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
           children: [
             const Text('What would you like?', style: TextStyle(fontWeight: FontWeight.w800)),
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
             Wrap(
               spacing: 8,
-              runSpacing: 8,
               children: [
                 for (final e in marketingKinds.entries)
                   ChoiceChip(
@@ -312,6 +330,7 @@ class _NewMarketingScreenState extends ConsumerState<NewMarketingScreen> {
               decoration: const InputDecoration(labelText: 'Title', hintText: 'e.g. Diwali week banner'),
               validator: (v) => (v ?? '').trim().length < 3 ? 'At least 3 characters' : null,
             ),
+            const SizedBox(height: 8),
             TextFormField(
               controller: _details,
               maxLength: 2000,
@@ -323,6 +342,7 @@ class _NewMarketingScreenState extends ConsumerState<NewMarketingScreen> {
               ),
               validator: (v) => (v ?? '').trim().length < 10 ? 'Tell Deligro a little more (10+ characters)' : null,
             ),
+            const SizedBox(height: 8),
             TextFormField(
               controller: _budget,
               keyboardType: TextInputType.number,

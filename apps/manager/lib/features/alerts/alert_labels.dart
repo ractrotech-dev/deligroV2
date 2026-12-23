@@ -201,9 +201,8 @@ class AlertCard extends ConsumerWidget {
                   ),
                 ],
               ),
-              OverflowBar(
-                alignment: MainAxisAlignment.end,
-                overflowAlignment: OverflowBarAlignment.end,
+              Wrap(
+                alignment: WrapAlignment.end,
                 children: [
                   if (a.status == AlertStatus.open)
                     TextButton(key: Key('alert-ack-${a.id}'), onPressed: () => onAct('acknowledge'), child: const Text('Acknowledge')),

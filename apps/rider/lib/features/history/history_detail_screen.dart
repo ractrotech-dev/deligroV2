@@ -123,15 +123,20 @@ class _Body extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      it.code,
-                      style: dataStyle(
-                        context,
-                        size: 20,
-                        weight: FontWeight.w800,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        it.code,
+                        style: dataStyle(
+                          context,
+                          size: 20,
+                          weight: FontWeight.w800,
+                        ),
                       ),
                     ),
                   ),
+                  const SizedBox(width: 10),
                   outcomeChip(
                     context,
                     it.outcome,
@@ -214,8 +219,11 @@ class _Body extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(vertical: 6),
                     child: Row(
                       children: [
-                        SizedBox(
-                          width: 34,
+                        // At least this wide so the names line up; a large
+                        // quantity takes the room it needs.
+                        Container(
+                          constraints: const BoxConstraints(minWidth: 34),
+                          padding: const EdgeInsets.only(right: 8),
                           child: Text(
                             '${l.qty}×',
                             style: dataStyle(

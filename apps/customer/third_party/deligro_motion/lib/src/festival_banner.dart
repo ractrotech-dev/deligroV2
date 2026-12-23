@@ -29,11 +29,11 @@ class FestivalBanner extends StatelessWidget {
               // The pattern sits at the end the text never reaches.
               Positioned.fill(
                 child: ExcludeSemantics(
-                  child: CustomPaint(painter: _Pattern(festival.motif, p.onBanner, compact)),
+                  child: CustomPaint(painter: _Pattern(festival.motif, p.onBanner, compact, onClose != null)),
                 ),
               ),
               Padding(
-                padding: EdgeInsets.fromLTRB(16, compact ? 9 : 14, onClose == null ? (compact ? 64 : 96) : 48, compact ? 9 : 14),
+                padding: EdgeInsets.fromLTRB(16, compact ? 9 : 14, (compact ? 64 : 96) + (onClose == null ? 0 : 36), compact ? 9 : 14),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
@@ -81,10 +81,12 @@ class FestivalBanner extends StatelessWidget {
 }
 
 class _Pattern extends CustomPainter {
-  const _Pattern(this.motif, this.color, this.compact);
+  const _Pattern(this.motif, this.color, this.compact, this.closable);
   final FestivalMotif motif;
   final Color color;
   final bool compact;
+  /// Keeps the drawing clear of the close button.
+  final bool closable;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -97,7 +99,7 @@ class _Pattern extends CustomPainter {
       canvas.restore();
     }
 
-    final w = size.width;
+    final w = size.width - (closable ? 36 : 0);
     final h = size.height;
     if (compact) {
       at(w - 24, h * .5, h * .34, .5, .1);
@@ -110,5 +112,5 @@ class _Pattern extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Pattern old) => old.motif != motif || old.color != color || old.compact != compact;
+  bool shouldRepaint(_Pattern old) => old.motif != motif || old.color != color || old.compact != compact || old.closable != closable;
 }

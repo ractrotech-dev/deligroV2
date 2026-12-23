@@ -14,6 +14,7 @@ import '../../state/products.dart';
 import '../../state/session.dart';
 import '../../state/vendors.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/fit.dart';
 
 const _maxBytes = 2 * 1024 * 1024;
 const _xlsxMime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -146,7 +147,7 @@ class _BulkStockScreenState extends ConsumerState<BulkStockScreen> {
     }
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: Text(_menu ? 'Menu sheet' : 'Bulk stock update'), backgroundColor: c.bg),
+      appBar: AppBar(title: OneLine(_menu ? 'Menu sheet' : 'Bulk stock update'), backgroundColor: c.bg),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [

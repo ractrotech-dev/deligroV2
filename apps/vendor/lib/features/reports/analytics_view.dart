@@ -8,6 +8,8 @@ import '../../core/format.dart';
 import '../../models/analytics.dart';
 import '../../state/providers.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/fit.dart';
+import '../../widgets/form_bits.dart';
 
 typedef AnalyticsQuery = ({String granularity, String? from, String? to});
 
@@ -62,14 +64,14 @@ class _AnalyticsViewState extends ConsumerState<AnalyticsView> {
     return RefreshIndicator(
       onRefresh: () async => ref.invalidate(analyticsProvider(_query)),
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        padding: const EdgeInsets.fromLTRB(0, 4, 0, 24),
         children: [
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final g in labels.keys) ...[
-                  ChoiceChip(
+          ChipStrip(
+            children: [
+              for (final g in labels.keys)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
                     label: Text(labels[g]!),
                     selected: _granularity == g,
                     showCheckmark: false,
@@ -77,13 +79,10 @@ class _AnalyticsViewState extends ConsumerState<AnalyticsView> {
                     labelStyle: TextStyle(color: _granularity == g ? c.bg : c.ink, fontWeight: FontWeight.w700),
                     onSelected: (_) => g == 'custom' ? _pickRange() : setState(() => _granularity = g),
                   ),
-                  const SizedBox(width: 8),
-                ],
-              ],
-            ),
+                ),
+            ],
           ),
-          const SizedBox(height: 10),
-          ...result.when(
+          for (final w in result.when(
             loading: () => [const SizedBox(height: 260, child: Center(child: CircularProgressIndicator()))],
             error: (e, _) => [
               Padding(
@@ -96,7 +95,8 @@ class _AnalyticsViewState extends ConsumerState<AnalyticsView> {
               ),
             ],
             data: (a) => _figures(context, a),
-          ),
+          ))
+            Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: w),
         ],
       ),
     );
@@ -112,7 +112,7 @@ class _AnalyticsViewState extends ConsumerState<AnalyticsView> {
         onTap: _pickRange,
         borderRadius: BorderRadius.circular(10),
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
+          padding: const EdgeInsets.symmetric(vertical: 12),
           child: Row(
             children: [
               Icon(Icons.calendar_month_rounded, size: 18, color: c.muted),
@@ -125,6 +125,7 @@ class _AnalyticsViewState extends ConsumerState<AnalyticsView> {
         ),
       ),
       _Card(
+        first: true,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -137,8 +138,9 @@ class _AnalyticsViewState extends ConsumerState<AnalyticsView> {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Expanded(
-                  child: Text(rupees(a.sales), style: dataStyle(context, size: 26, weight: FontWeight.w800)),
+                  child: OneLine(rupees(a.sales), style: dataStyle(context, size: 26, weight: FontWeight.w800)),
                 ),
+                const SizedBox(width: 12),
                 _Change(a.salesChange, note: 'vs previous period'),
               ],
             ),
@@ -157,84 +159,76 @@ class _AnalyticsViewState extends ConsumerState<AnalyticsView> {
           ],
         ),
       ),
-      Row(
+      // Two by two, each pair one height.
+      TwoUp(
+        gap: 10,
         children: [
-          Expanded(
-            child: _Card(
-              child: _Stat(label: 'Total orders', value: '${a.orders}', change: a.ordersChange),
-            ),
+          _Card(
+            child: _Stat(label: 'Total orders', value: '${a.orders}', change: a.ordersChange),
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: _Card(
-              child: _Stat(
-                label: 'Avg. order value',
-                value: rupees(a.averageOrderValue),
-                change: a.averageOrderValueChange,
-              ),
+          _Card(
+            child: _Stat(
+              label: 'Avg. order value',
+              value: rupees(a.averageOrderValue),
+              change: a.averageOrderValueChange,
             ),
           ),
         ],
       ),
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      TwoUp(
+        gap: 10,
         children: [
-          Expanded(
-            child: _Card(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Best performing days', style: const TextStyle(fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 8),
-                  if (a.bestDays.isEmpty)
-                    Text('—', style: TextStyle(color: c.muted))
-                  else
-                    for (final d in a.bestDays)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 4),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                DateFormat('EEE d MMM', locale).format(d.day),
-                                style: const TextStyle(fontSize: 13),
-                              ),
-                            ),
-                            Text(
-                              rupees(d.sales),
-                              style: dataStyle(context, size: 13, weight: FontWeight.w700).copyWith(color: c.green),
-                            ),
-                          ],
-                        ),
+          _Card(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Best performing days', style: const TextStyle(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 8),
+                if (a.bestDays.isEmpty)
+                  Text('—', style: TextStyle(color: c.muted))
+                else
+                  for (final d in a.bestDays)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      // Half a phone is too narrow for the day and the amount side by side.
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            DateFormat('EEE d MMM', locale).format(d.day),
+                            style: TextStyle(fontSize: 12.5, color: c.muted),
+                          ),
+                          OneLine(
+                            rupees(d.sales),
+                            style: dataStyle(context, size: 14, weight: FontWeight.w700).copyWith(color: c.green),
+                          ),
+                        ],
                       ),
-                ],
-              ),
+                    ),
+              ],
             ),
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: _Card(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Peak hours', style: const TextStyle(fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Icon(Icons.schedule_rounded, size: 18, color: c.accent),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          a.peak == null ? '—' : '${hour(a.peak!.fromHour)} – ${hour(a.peak!.toHour)}',
-                          style: const TextStyle(fontWeight: FontWeight.w800),
-                        ),
+          _Card(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Peak hours', style: const TextStyle(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Icon(Icons.schedule_rounded, size: 18, color: c.accent),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: OneLine(
+                        a.peak == null ? '—' : '${hour(a.peak!.fromHour)} – ${hour(a.peak!.toHour)}',
+                        style: const TextStyle(fontWeight: FontWeight.w800),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  SizedBox(height: 40, child: _HourBars(hours: a.hours)),
-                ],
-              ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                SizedBox(height: 40, child: _HourBars(hours: a.hours)),
+              ],
             ),
           ),
         ],
@@ -257,14 +251,17 @@ class _AnalyticsViewState extends ConsumerState<AnalyticsView> {
 }
 
 class _Card extends StatelessWidget {
-  const _Card({required this.child});
+  const _Card({required this.child, this.first = false});
   final Widget child;
+
+  /// Right under the dates, which bring their own space.
+  final bool first;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     return Container(
-      margin: const EdgeInsets.only(top: 10),
+      margin: EdgeInsets.only(top: first ? 0 : 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: c.surface,
@@ -311,7 +308,7 @@ class _Stat extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        OneLine(
           label,
           style: TextStyle(color: c.muted, fontSize: 12.5, fontWeight: FontWeight.w600),
         ),
@@ -384,7 +381,7 @@ class _SalesChart extends StatelessWidget {
           interval: step,
           getTitlesWidget: (v, _) => Text(
             v >= 1000 ? '${(v / 1000).toStringAsFixed(v % 1000 == 0 ? 0 : 1)}k' : v.toStringAsFixed(0),
-            style: TextStyle(color: c.muted, fontSize: 10),
+            style: TextStyle(color: c.muted, fontSize: 11),
           ),
         ),
       ),
@@ -397,7 +394,7 @@ class _SalesChart extends StatelessWidget {
             if (i < 0 || i >= b.length || i % every != 0) return const SizedBox.shrink();
             return Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text(_label(b[i].start), style: TextStyle(color: c.muted, fontSize: 10)),
+              child: Text(_label(b[i].start), style: TextStyle(color: c.muted, fontSize: 11)),
             );
           },
         ),
@@ -415,6 +412,9 @@ class _SalesChart extends StatelessWidget {
           BarChartData(
             maxY: top,
             minY: 0,
+            // Each bar in the middle of its share of the width, where the line
+            // over it puts the same day.
+            alignment: BarChartAlignment.spaceAround,
             gridData: grid,
             borderData: FlBorderData(show: false),
             titlesData: axis,
@@ -549,31 +549,28 @@ class _RankCard extends StatelessWidget {
                       child: Text('${i + 1}', style: dataStyle(context, size: 13).copyWith(color: c.muted)),
                     ),
                     Expanded(
-                      child: Text(
-                        rows[i].name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            rows[i].name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          Text(
+                            qty(rows[i].qty),
+                            style: TextStyle(
+                              color: warn && rows[i].qty == 0 ? c.deal : c.muted,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Text(
-                      qty(rows[i].qty),
-                      style: TextStyle(
-                        color: warn && rows[i].qty == 0 ? c.deal : c.muted,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    SizedBox(
-                      width: 70,
-                      child: Text(
-                        rupees(rows[i].revenue),
-                        textAlign: TextAlign.right,
-                        style: dataStyle(context, size: 13),
-                      ),
-                    ),
+                    const SizedBox(width: 12),
+                    Text(rupees(rows[i].revenue), style: dataStyle(context, size: 14)),
                   ],
                 ),
               ),

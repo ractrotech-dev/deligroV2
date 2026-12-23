@@ -83,7 +83,6 @@ class _AssignSheetState extends ConsumerState<_AssignSheet> {
                       const SizedBox(height: 6),
                       Wrap(
                         spacing: 8,
-                        runSpacing: 6,
                         children: [
                           for (final t in list.teams.isEmpty ? TicketTeam.values : list.teams)
                             ChoiceChip(

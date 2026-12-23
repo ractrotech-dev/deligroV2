@@ -88,7 +88,7 @@ class _AuditFiltersSheetState extends ConsumerState<_AuditFiltersSheet> {
               Text('Filter the audit log', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: c.ink)),
               if (groups.isNotEmpty) ...[
                 _label(c, 'Action'),
-                Wrap(spacing: 8, runSpacing: 6, children: [
+                Wrap(spacing: 8, children: [
                   for (final g in groups)
                     ChoiceChip(
                       key: Key('af-group-$g'),
@@ -107,7 +107,7 @@ class _AuditFiltersSheetState extends ConsumerState<_AuditFiltersSheet> {
                       child: Text('Pick an action in this group', style: TextStyle(color: c.muted, fontSize: 12.5)),
                     ),
                   const SizedBox(height: 6),
-                  Wrap(spacing: 8, runSpacing: 6, children: [
+                  Wrap(spacing: 8, children: [
                     for (final a in inGroup)
                       ChoiceChip(
                         key: Key('af-action-${a.code}'),
@@ -134,7 +134,7 @@ class _AuditFiltersSheetState extends ConsumerState<_AuditFiltersSheet> {
                 ),
               ],
               _label(c, 'Kind of record'),
-              Wrap(spacing: 8, runSpacing: 6, children: [
+              Wrap(spacing: 8, children: [
                 for (final e in _entityTypes.entries)
                   ChoiceChip(
                     key: Key('af-entity-${e.key}'),

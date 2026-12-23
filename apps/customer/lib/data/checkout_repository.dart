@@ -64,17 +64,29 @@ class CheckoutRepository {
 
   /// Returns the discount in rupees. Throws ApiException(`<reason>`), with
   /// `body['minOrder']` on `min_order`.
+  ///
+  /// [items] are the basket's lines with their sizes and add-ons, by the same ids
+  /// the order sends, so the discount shown is the one the bill takes off.
   Future<({String code, int discount})> validateCoupon(
     String code,
     int subtotal,
     String slug, {
-    List<({String menuItemId, int qty})>? items,
+      List<({String menuItemId, int qty, String? variantId, List<String> addonIds})>? items,
   }) async {
     final res = await _api.post('/api/coupons/validate', {
       'code': code,
       'subtotal': subtotal,
       'restaurantSlug': slug,
-      if (items != null) 'items': [for (final i in items) {'menuItemId': i.menuItemId, 'qty': i.qty}],
+      if (items != null)
+        'items': [
+          for (final i in items)
+            {
+              'menuItemId': i.menuItemId,
+              'qty': i.qty,
+              if (i.variantId != null) 'variantId': i.variantId,
+              if (i.addonIds.isNotEmpty) 'addonIds': i.addonIds,
+            },
+        ],
     });
     return (code: '${res['code']}', discount: (res['discount'] as num).round());
   }

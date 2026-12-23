@@ -346,7 +346,7 @@ void main() {
       });
     }
 
-    testWidgets('the step tracker lists all nine statuses and marks the current one', (tester) async {
+    testWidgets('the step tracker lists the steps and marks the current one', (tester) async {
       await _pump(tester, scenario: 'picked_up');
       for (final label in [
         'Assigned',
@@ -356,10 +356,12 @@ void main() {
         'On the way',
         'Arrived at customer',
         'Delivered',
-        'Failed',
-        'Cancelled',
       ]) {
         expect(find.descendant(of: find.byKey(const Key('step-tracker')), matching: find.text(label)), findsOneWidget,
+            reason: label);
+      }
+      for (final label in ['Failed', 'Cancelled']) {
+        expect(find.descendant(of: find.byKey(const Key('step-tracker')), matching: find.text(label)), findsNothing,
             reason: label);
       }
       expect(find.byKey(const Key('step-current-picked_up')), findsOneWidget);
@@ -381,6 +383,13 @@ void main() {
       expect(find.byKey(const Key('call-shop')), findsOneWidget);
       expect(find.byKey(const Key('call-customer')), findsOneWidget);
       expect(find.byKey(const Key('navigate')), findsOneWidget);
+    });
+
+    testWidgets('at the door the cash to collect comes before the map and the address', (tester) async {
+      await _pump(tester, scenario: 'arrived_drop');
+      final cash = find.textContaining('Collect ₹');
+      expect(cash, findsOneWidget);
+      expect(tester.getTopLeft(cash).dy, lessThan(tester.getTopLeft(find.text('Deliver to')).dy));
     });
 
     testWidgets('a terminal status says what happened', (tester) async {
@@ -571,7 +580,7 @@ void main() {
       expect(_primaryText(tester), 'Picked up');
       expect(find.text('Collect the order, then tap Picked up.'), findsOneWidget);
       expect(find.textContaining('Handed to rider'), findsOneWidget);
-      expect(find.byKey(const Key('handover-spinner')), findsOneWidget);
+      expect(find.byKey(const Key('handover-waiting')), findsOneWidget);
       expect(find.byKey(const Key('report-problem')), findsOneWidget);
       expect(find.text('Scan QR'), findsNothing);
       expect(find.byKey(const Key('scan-qr')), findsNothing);

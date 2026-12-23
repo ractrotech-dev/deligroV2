@@ -8,6 +8,7 @@ import '../../models/order.dart';
 import '../../state/orders.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/form_bits.dart';
 import 'order_documents.dart';
 
@@ -31,16 +32,24 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen> {
     final async = ref.watch(archiveProvider(q));
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Invoices & receipts'),
+        titleSpacing: 4,
+        title: const OneLine('Invoices & receipts'),
         actions: [
           // Daily or date-range transaction statements (requirements §11.5)
           // are the sales report's downloads — gone with the Reports switch.
           if (ref.watch(vendorMeProvider).value?.can(reportsFeature) ?? true)
-            TextButton.icon(
-              onPressed: () => context.go('/reports?tab=report'),
-              icon: const Icon(Icons.summarize_outlined, size: 18),
-              label: const Text('Statement'),
-            ),
+            if (tightWidth(context))
+              IconButton(
+                tooltip: 'Statement',
+                onPressed: () => context.go('/reports?tab=report'),
+                icon: Icon(Icons.summarize_outlined, color: c.accentInk),
+              )
+            else
+              TextButton.icon(
+                onPressed: () => context.go('/reports?tab=report'),
+                icon: const Icon(Icons.summarize_outlined, size: 18),
+                label: const Text('Statement'),
+              ),
         ],
       ),
       body: Column(
@@ -48,19 +57,17 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
             child: TextField(
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 prefixIcon: Icon(Icons.search_rounded),
-                hintText: 'Search order ID or customer',
+                hint: HintLine('Search order ID or customer'),
               ),
               textInputAction: TextInputAction.search,
               onSubmitted: (v) => setState(() => _search = v.trim().isEmpty ? null : v.trim()),
             ),
           ),
-          SizedBox(
-            height: 48,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: ChipStrip(
               children: [
                 for (final (v, label) in const [
                   ('this_month', 'This month'),
@@ -120,29 +127,53 @@ class _InvoiceTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final o = order;
-    return ListTile(
-      contentPadding: const EdgeInsets.fromLTRB(20, 4, 8, 4),
+    // Two lines, so the number and the amount never fight the buttons for width.
+    return InkWell(
       onTap: () => context.push('/orders/${o.id}'),
-      title: Text(o.invoiceNo ?? 'No invoice number yet', style: dataStyle(context, size: 14, weight: FontWeight.w800)),
-      subtitle: Text(
-        '${o.code} · ${o.customerName} · ${placedAt(o.createdAt)}',
-        style: TextStyle(color: c.muted, fontSize: 12.5),
-      ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(rupees(o.total), style: dataStyle(context, size: 14, weight: FontWeight.w700)),
-          IconButton(
-            tooltip: 'Invoice',
-            onPressed: o.invoiceNo == null ? null : () => openOrderDocument(context, ref, o, OrderDocument.invoice),
-            icon: const Icon(Icons.description_outlined),
-          ),
-          IconButton(
-            tooltip: 'Receipt',
-            onPressed: () => openOrderDocument(context, ref, o, OrderDocument.receipt),
-            icon: const Icon(Icons.receipt_outlined),
-          ),
-        ],
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 8, 4),
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: OneLine(
+                      o.invoiceNo ?? 'No invoice number yet',
+                      style: dataStyle(context, size: 14, weight: FontWeight.w800),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(rupees(o.total), style: dataStyle(context, size: 14, weight: FontWeight.w700)),
+                ],
+              ),
+            ),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '${o.code} · ${o.customerName} · ${placedAt(o.createdAt)}',
+                    style: TextStyle(color: c.muted, fontSize: 12.5),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton(
+                  tooltip: 'Invoice',
+                  onPressed: o.invoiceNo == null
+                      ? null
+                      : () => openOrderDocument(context, ref, o, OrderDocument.invoice),
+                  icon: const Icon(Icons.description_outlined),
+                ),
+                IconButton(
+                  tooltip: 'Receipt',
+                  onPressed: () => openOrderDocument(context, ref, o, OrderDocument.receipt),
+                  icon: const Icon(Icons.receipt_outlined),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

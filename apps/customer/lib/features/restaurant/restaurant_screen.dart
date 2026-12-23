@@ -1,5 +1,9 @@
+import 'dart:math' as math;
+
+import 'package:deligro_motion/deligro_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -19,7 +23,7 @@ import '../../state/campaigns.dart';
 
 const _heroHeight = 230.0;
 const _tabsHeight = 56.0;
-const _searchHeight = 64.0;
+const _searchHeight = 68.0;
 
 class RestaurantScreen extends ConsumerStatefulWidget {
   const RestaurantScreen({super.key, required this.slug});
@@ -32,6 +36,10 @@ class RestaurantScreen extends ConsumerStatefulWidget {
 class _RestaurantScreenState extends ConsumerState<RestaurantScreen> {
   String get slug => widget.slug;
   late final AppLifecycleListener _lifecycle;
+
+  /// The placeholder was shown, so the menu fades in over it. A shop already in
+  /// memory just shows.
+  bool _waited = false;
 
   @override
   void initState() {
@@ -65,6 +73,7 @@ class _RestaurantScreenState extends ConsumerState<RestaurantScreen> {
       );
     }
     if (r == null && value.isLoading) {
+      _waited = true;
       return Scaffold(appBar: AppBar(), body: const _MenuSkeleton());
     }
     if (r == null) {
@@ -80,7 +89,7 @@ class _RestaurantScreenState extends ConsumerState<RestaurantScreen> {
       );
     }
     return Scaffold(
-      body: _RestaurantBody(restaurant: r),
+      body: _waited ? FadeRise(rise: 0, child: _RestaurantBody(restaurant: r)) : _RestaurantBody(restaurant: r),
       bottomNavigationBar: const CartBar(),
     );
   }
@@ -100,6 +109,7 @@ class _RestaurantBodyState extends ConsumerState<_RestaurantBody> {
   final _searchFocus = FocusNode();
   final Map<String, GlobalKey> _sectionKeys = {};
   final Map<String, GlobalKey> _tabKeys = {};
+  final _resultsKey = GlobalKey();
   bool _searching = false;
   String _active = '';
   bool _jumping = false;
@@ -118,7 +128,24 @@ class _RestaurantBodyState extends ConsumerState<_RestaurantBody> {
   void initState() {
     super.initState();
     _scroll.addListener(_syncActiveTab);
-    _menuSearch.addListener(() => setState(() {}));
+    _menuSearch.addListener(_onMenuSearch);
+  }
+
+  String _lastQuery = '';
+
+  /// Results replace the menu, so a search opened far down the page has to come back up
+  /// to the first result instead of leaving it hidden under the pinned header.
+  void _onMenuSearch() {
+    setState(() {});
+    final query = _menuSearch.text.trim();
+    if (query == _lastQuery) return;
+    _lastQuery = query;
+    if (query.isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      final top = _offsetOf(_resultsKey);
+      if (top != null && _scroll.offset > top) _scroll.jumpTo(math.max(0, top));
+    });
   }
 
   @override
@@ -130,8 +157,11 @@ class _RestaurantBodyState extends ConsumerState<_RestaurantBody> {
   }
 
   /// Height of everything pinned above the menu: collapsed app bar + tabs.
-  double get _pinned =>
-      kToolbarHeight + MediaQuery.paddingOf(context).top + _tabsHeight + (_searching ? _searchHeight : 0);
+  double get _pinned => kToolbarHeight + MediaQuery.paddingOf(context).top + _tabsHeight + _searchExtent;
+
+  /// The menu search box when it is open; it grows with the phone's text size.
+  double get _searchExtent =>
+      _searching ? math.max(_searchHeight, MediaQuery.textScalerOf(context).scale(24) + 42) : 0;
 
   double? _offsetOf(GlobalKey key) {
     final box = key.currentContext?.findRenderObject();
@@ -159,7 +189,7 @@ class _RestaurantBodyState extends ConsumerState<_RestaurantBody> {
       final tab = _tabKeys[current]?.currentContext;
       final chip = tab?.findRenderObject();
       if (tab != null && chip != null) {
-        Scrollable.of(tab).position.ensureVisible(chip, alignment: .5, duration: const Duration(milliseconds: 220));
+        Scrollable.of(tab).position.ensureVisible(chip, alignment: .5, duration: Motion.off(context) ? Duration.zero : Motion.normal);
       }
     }
   }
@@ -171,11 +201,12 @@ class _RestaurantBodyState extends ConsumerState<_RestaurantBody> {
     if (at == null || !_scroll.hasClients) return;
     setState(() => _active = category);
     _jumping = true;
-    await _scroll.animateTo(
-      at.clamp(0, _scroll.position.maxScrollExtent),
-      duration: const Duration(milliseconds: 380),
-      curve: Curves.easeOutCubic,
-    );
+    final to = at.clamp(0.0, _scroll.position.maxScrollExtent);
+    if (Motion.off(context)) {
+      _scroll.jumpTo(to);
+    } else {
+      await _scroll.animateTo(to, duration: const Duration(milliseconds: 380), curve: Motion.curve);
+    }
     _jumping = false;
   }
 
@@ -205,7 +236,7 @@ class _RestaurantBodyState extends ConsumerState<_RestaurantBody> {
         SliverPersistentHeader(
           pinned: true,
           delegate: _TabsDelegate(
-            extent: _tabsHeight + (_searching ? _searchHeight : 0),
+            extent: _tabsHeight + _searchExtent,
             child: _MenuTabs(
               categories: cats,
               active: _active,
@@ -253,6 +284,7 @@ class _RestaurantBodyState extends ConsumerState<_RestaurantBody> {
       }).toList();
       slivers.add(SliverToBoxAdapter(
         child: Padding(
+          key: _resultsKey,
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
           child: Text(
             '${results.length} ${results.length == 1 ? 'dish' : 'dishes'}',
@@ -383,10 +415,13 @@ class _HeroState extends ConsumerState<_Hero> {
             tooltip: fav ? 'Remove from favourites' : 'Save to favourites',
             style: circle(),
             onPressed: _busy ? null : () => _toggleFavorite(fav),
-            icon: Icon(
-              fav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-              size: 21,
-              color: fav ? c.deal : c.ink,
+            icon: SwapFade(
+              value: fav,
+              child: Icon(
+                fav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                size: 21,
+                color: fav ? c.deal : c.ink,
+              ),
             ),
           ),
           const SizedBox(width: 10),
@@ -396,74 +431,79 @@ class _HeroState extends ConsumerState<_Hero> {
         builder: (context, box) {
           final min = kToolbarHeight + top;
           final t = ((box.maxHeight - min) / (_heroHeight + top - min)).clamp(0.0, 1.0);
-          return Stack(
-            fit: StackFit.expand,
-            children: [
-              Opacity(
-                opacity: t,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    NetImage(
-                      url: r.image,
-                      tint: r.accentTint,
-                      radius: 0,
-                      fallback: Icon(Icons.restaurant_rounded, size: 52, color: c.onMedia.withValues(alpha: .8)),
-                    ),
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            c.scrim.withValues(alpha: .25),
-                            c.scrim.withValues(alpha: 0),
-                            c.scrim.withValues(alpha: .55),
-                          ],
+          // Over the photo the clock and battery are white; once the bar has
+          // folded up to the page colour they follow the theme again.
+          return AnnotatedRegion<SystemUiOverlayStyle>(
+            value: SystemBars.styleFor(t > .35 ? Brightness.dark : Theme.of(context).brightness),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Opacity(
+                  opacity: t,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      NetImage(
+                        url: r.image,
+                        tint: r.accentTint,
+                        radius: 0,
+                        fallback: Icon(Icons.restaurant_rounded, size: 52, color: c.onMedia.withValues(alpha: .8)),
+                      ),
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              c.scrim.withValues(alpha: .25),
+                              c.scrim.withValues(alpha: 0),
+                              c.scrim.withValues(alpha: .55),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                    Positioned(
-                      left: 20,
-                      right: 20,
-                      bottom: 18,
-                      child: Text(
-                        r.name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: c.onMedia,
-                          fontSize: 25,
-                          height: 1.1,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.4,
+                      Positioned(
+                        left: 16,
+                        right: 16,
+                        bottom: 18,
+                        child: Text(
+                          r.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: c.onMedia,
+                            fontSize: 25,
+                            height: 1.1,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.4,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              // The name moves into the bar once the photo has scrolled away.
-              Positioned(
-                left: 72,
-                right: 72,
-                top: top,
-                height: kToolbarHeight,
-                child: IgnorePointer(
-                  child: Opacity(
-                    opacity: (1 - t * 3).clamp(0.0, 1.0),
-                    child: Center(
-                      child: Text(
-                        r.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: c.ink, fontSize: 17, fontWeight: FontWeight.w800),
+                // The name moves into the bar once the photo has scrolled away.
+                Positioned(
+                  left: 72,
+                  right: 72,
+                  top: top,
+                  height: kToolbarHeight,
+                  child: IgnorePointer(
+                    child: Opacity(
+                      opacity: (1 - t * 3).clamp(0.0, 1.0),
+                      child: Center(
+                        child: Text(
+                          r.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: c.ink, fontSize: 17, fontWeight: FontWeight.w800),
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           );
         },
       ),
@@ -572,7 +612,7 @@ class _Info extends ConsumerWidget {
             const SizedBox(height: 14),
             Container(
               padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: c.surface2, borderRadius: BorderRadius.circular(16)),
+              decoration: BoxDecoration(color: c.surface2, borderRadius: BorderRadius.circular(radiusBlock)),
               child: Row(
                 children: [
                   Container(
@@ -661,7 +701,7 @@ class _MenuTabs extends StatelessWidget {
               Expanded(
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
+                  padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
                   itemCount: categories.length,
                   separatorBuilder: (_, _) => const SizedBox(width: 8),
                   itemBuilder: (_, i) {

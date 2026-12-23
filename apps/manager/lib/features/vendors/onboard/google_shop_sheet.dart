@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:deligro_motion/deligro_motion.dart' show sheetInset;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
@@ -103,7 +104,7 @@ class _GoogleShopSheetState extends ConsumerState<_GoogleShopSheet> {
   Widget build(BuildContext context) {
     final c = context.colors;
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.only(bottom: sheetInset(context)),
       child: SizedBox(
         height: MediaQuery.of(context).size.height * 0.7,
         child: Padding(

@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:deligro_privacy/deligro_privacy.dart' show PermissionCard;
+import 'package:deligro_motion/deligro_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -227,6 +229,8 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
     final order = async.value;
     return Scaffold(
       appBar: AppBar(
+        // Two lines: room for them at large text sizes, clear of the photo below.
+        toolbarHeight: math.max(kToolbarHeight, MediaQuery.textScalerOf(context).scale(38) + 14),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -234,6 +238,8 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
             Text(order == null ? 'Order' : 'Order ${order.shortId}'),
             if (order != null)
               Text(order.restaurantName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 13, color: context.colors.muted, fontWeight: FontWeight.w500)),
           ],
         ),
@@ -309,7 +315,7 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                 const SizedBox(height: 10),
               ],
               _EtaHeadline(order: order, snap: snap, status: status, riderArrived: riderArrived),
-              if (inFlight && _road != null) ...[
+              if (inFlight && _road != null && !riderArrived) ...[
                 const SizedBox(height: 6),
                 Text(
                   '${_road!.km < 1 ? '${(_road!.km * 1000).round()} m' : '${_road!.km.toStringAsFixed(1)} km'} by road',
@@ -318,7 +324,8 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                   style: TextStyle(color: c.muted, fontSize: 12.5, fontWeight: FontWeight.w600),
                 ),
               ],
-              if (inFlight && snap?.eta?.late == true) ...[
+              // "36 min late" is no use once the rider is standing at the door.
+              if (inFlight && !riderArrived && snap?.eta?.late == true) ...[
                 const SizedBox(height: 12),
                 _LateNotice(lateBy: snap!.eta!.lateByMinutes),
               ],
@@ -568,7 +575,7 @@ class _TrackingMapState extends State<_TrackingMap> {
             if (rider != null)
               Marker(
                 point: rider,
-                width: 96,
+                width: 112,
                 height: 64,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -585,7 +592,7 @@ class _TrackingMapState extends State<_TrackingMap> {
                         child: Text('approximate',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: c.muted)),
+                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: c.muted)),
                       ),
                     _Pin(icon: Icons.two_wheeler_rounded, color: c.green, fg: c.onGreen, label: 'Rider'),
                   ],
@@ -762,25 +769,36 @@ class _EtaHeadline extends StatelessWidget {
       liveRegion: true,
       child: Column(
         children: [
-          Text(caption, style: TextStyle(color: c.muted, fontSize: 14)),
-          const SizedBox(height: 4),
-          Text(
-            headline,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 30,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.8,
-              height: 1.1,
-              color: tone ?? c.ink,
+          // A new stage fades over the last one; a minute passing just updates.
+          SwapFade(
+            value: (status, riderArrived),
+            child: Column(
+              children: [
+                Text(caption, textAlign: TextAlign.center, style: TextStyle(color: c.muted, fontSize: 14)),
+                const SizedBox(height: 4),
+                Text(
+                  headline,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.6,
+                    height: 1.15,
+                    color: tone ?? c.ink,
+                  ),
+                ),
+                if (sub != null) ...[
+                  const SizedBox(height: 4),
+                  Text(sub, style: TextStyle(color: c.muted, fontSize: 13, fontWeight: FontWeight.w600)),
+                ],
+                // Delivered and Cancelled are already the headline; don't say it twice.
+                if (status != OrderStatus.delivered && status != OrderStatus.cancelled) ...[
+                  const SizedBox(height: 8),
+                  OrderStatusChip(status),
+                ],
+              ],
             ),
           ),
-          if (sub != null) ...[
-            const SizedBox(height: 4),
-            Text(sub, style: TextStyle(color: c.muted, fontSize: 13, fontWeight: FontWeight.w600)),
-          ],
-          const SizedBox(height: 8),
-          OrderStatusChip(status),
         ],
       ),
     );
@@ -854,6 +872,7 @@ class _Stepper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final move = Motion.off(context) ? Duration.zero : Motion.normal;
     return Column(
       children: [
         for (var i = 0; i < steps.length; i++)
@@ -863,7 +882,9 @@ class _Stepper extends StatelessWidget {
               children: [
                 Column(
                   children: [
-                    Container(
+                    AnimatedContainer(
+                      duration: move,
+                      curve: Motion.curve,
                       width: 24,
                       height: 24,
                       decoration: BoxDecoration(
@@ -872,6 +893,8 @@ class _Stepper extends StatelessWidget {
                         border: Border.all(color: i <= current ? c.green : c.line, width: 2),
                       ),
                       alignment: Alignment.center,
+                      child: SwapFade(
+                        value: i.compareTo(current),
                       child: i < current
                           ? Icon(Icons.check_rounded, size: 15, color: c.onGreen)
                           : i == current
@@ -880,11 +903,14 @@ class _Stepper extends StatelessWidget {
                                   height: 10,
                                   decoration: BoxDecoration(color: c.green, shape: BoxShape.circle),
                                 )
-                              : null,
+                                : const SizedBox.shrink(),
+                      ),
                     ),
                     if (i < steps.length - 1)
                       Expanded(
-                        child: Container(
+                        child: AnimatedContainer(
+                          duration: move,
+                          curve: Motion.curve,
                           width: 2,
                           margin: const EdgeInsets.symmetric(vertical: 4),
                           constraints: const BoxConstraints(minHeight: 22),
@@ -1108,25 +1134,28 @@ class _RateCardState extends ConsumerState<_RateCard> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               for (var n = 1; n <= 5; n++)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 3),
-                  child: Semantics(
-                    button: true,
-                    selected: n <= _rating,
-                    label: 'Rate $n star${n > 1 ? 's' : ''}',
-                    child: Material(
-                      color: c.surface,
-                      shape: const CircleBorder(),
-                      child: InkWell(
-                        customBorder: const CircleBorder(),
-                        onTap: _done || _busy ? null : () => setState(() => _rating = n),
-                        child: SizedBox(
-                          width: 46,
-                          height: 46,
-                          child: Icon(
-                            n <= _rating ? Icons.star_rounded : Icons.star_outline_rounded,
-                            color: n <= _rating ? c.pop : c.muted,
-                            size: 26,
+                // 46 across, or what a narrow phone leaves.
+                Flexible(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: Semantics(
+                      button: true,
+                      selected: n <= _rating,
+                      label: 'Rate $n star${n > 1 ? 's' : ''}',
+                      child: Material(
+                        color: c.surface,
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: _done || _busy ? null : () => setState(() => _rating = n),
+                          child: SizedBox(
+                            width: 46,
+                            height: 46,
+                            child: Icon(
+                              n <= _rating ? Icons.star_rounded : Icons.star_outline_rounded,
+                              color: n <= _rating ? c.pop : c.muted,
+                              size: 26,
+                            ),
                           ),
                         ),
                       ),
@@ -1309,26 +1338,29 @@ class _RiderRateCardState extends ConsumerState<RiderRateCard> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               for (var n = 1; n <= 5; n++)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 3),
-                  child: Semantics(
-                    button: true,
-                    selected: n <= _stars,
-                    label: 'Rate $_who $n star${n > 1 ? 's' : ''}',
-                    child: Material(
-                      color: c.surface,
-                      shape: const CircleBorder(),
-                      child: InkWell(
-                        key: Key('rider-star-$n'),
-                        customBorder: const CircleBorder(),
-                        onTap: _busy ? null : () => setState(() => _stars = n),
-                        child: SizedBox(
-                          width: 46,
-                          height: 46,
-                          child: Icon(
-                            n <= _stars ? Icons.star_rounded : Icons.star_outline_rounded,
-                            color: n <= _stars ? c.pop : c.muted,
-                            size: 26,
+                // 46 across, or what a narrow phone leaves.
+                Flexible(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: Semantics(
+                      button: true,
+                      selected: n <= _stars,
+                      label: 'Rate $_who $n star${n > 1 ? 's' : ''}',
+                      child: Material(
+                        color: c.surface,
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          key: Key('rider-star-$n'),
+                          customBorder: const CircleBorder(),
+                          onTap: _busy ? null : () => setState(() => _stars = n),
+                          child: SizedBox(
+                            width: 46,
+                            height: 46,
+                            child: Icon(
+                              n <= _stars ? Icons.star_rounded : Icons.star_outline_rounded,
+                              color: n <= _stars ? c.pop : c.muted,
+                              size: 26,
+                            ),
                           ),
                         ),
                       ),
@@ -1487,6 +1519,8 @@ class _BillCard extends StatelessWidget {
       'paid' => (o.pointsUsed > 0 ? 'Paid with points' : 'Paid', c.green),
       'refunded' => ('Refunded', c.blue),
       'failed' => ('Failed', c.deal),
+      // Nobody is coming to collect it.
+      _ when o.status == OrderStatus.cancelled => ('Nothing to pay', c.muted),
       _ => (o.paymentMethod == 'online' ? 'Unpaid' : (delivered ? 'Paid' : 'Pay at the door'), c.muted),
     };
     return Panel(

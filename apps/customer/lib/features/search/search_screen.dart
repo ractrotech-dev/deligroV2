@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:deligro_motion/deligro_motion.dart';
 
 import '../../models/restaurant.dart';
 import '../../models/taxonomy.dart';
@@ -314,6 +315,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> with SingleTickerPr
                 onSubmitted: (v) => _setQuery(v, save: true),
                 decoration: InputDecoration(
                   hintText: 'Search for a dish, cuisine or restaurant',
+                  hintStyle: TextStyle(color: c.muted, fontSize: 14),
                   prefixIcon: Icon(Icons.search_rounded, color: c.ink),
                   suffixIcon: _field.text.isEmpty
                       ? null
@@ -371,30 +373,33 @@ class _SearchScreenState extends ConsumerState<SearchScreen> with SingleTickerPr
   Future<void> _pickSort() async {
     final picked = await showModalBottomSheet<_Sort>(
       context: context,
+      isScrollControlled: true,
       builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Text('Sort by', style: Theme.of(ctx).textTheme.titleLarge),
-            ),
-            RadioGroup<_Sort>(
-              groupValue: _sort,
-              onChanged: (v) => Navigator.pop(ctx, v),
-              child: Column(
-                children: [
-                  for (final s in _Sort.values)
-                    RadioListTile<_Sort>(
-                      value: s,
-                      title: Text(s.label, style: const TextStyle(fontWeight: FontWeight.w600)),
-                    ),
-                ],
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: Text('Sort by', style: Theme.of(ctx).textTheme.titleLarge),
               ),
-            ),
-            const SizedBox(height: 8),
-          ],
+              RadioGroup<_Sort>(
+                groupValue: _sort,
+                onChanged: (v) => Navigator.pop(ctx, v),
+                child: Column(
+                  children: [
+                    for (final s in _Sort.values)
+                      RadioListTile<_Sort>(
+                        value: s,
+                        title: Text(s.label, style: const TextStyle(fontWeight: FontWeight.w600)),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
         ),
       ),
     );
@@ -414,7 +419,7 @@ class _Segmented extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     Widget tab(IconData icon, String label, int n) => Tab(
-          height: 40,
+          height: 44,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -437,7 +442,7 @@ class _Segmented extends StatelessWidget {
         indicator: BoxDecoration(color: c.accent, borderRadius: BorderRadius.circular(99)),
         labelColor: c.onAccent,
         unselectedLabelColor: c.muted,
-        labelStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
+        labelStyle: interStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
         splashBorderRadius: BorderRadius.circular(99),
         tabs: [
           tab(Icons.restaurant_menu_rounded, 'Dishes', dishCount),
@@ -473,7 +478,7 @@ class _FilterRow extends StatelessWidget {
       height: 48,
       child: ListView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
         children: [
           ActionChip(
             avatar: Icon(Icons.swap_vert_rounded, size: 18, color: c.ink),
@@ -529,6 +534,8 @@ class _IdleView extends ConsumerWidget {
             children: [
               const Expanded(child: GroupLabel('Recent')),
               TextButton(
+                // Its words end where the arrows below do.
+                style: TextButton.styleFrom(padding: EdgeInsets.zero, alignment: Alignment.centerRight),
                 onPressed: () => ref.read(searchHistoryProvider.notifier).clear(),
                 child: const Text('Clear'),
               ),
@@ -559,12 +566,16 @@ class _IdleView extends ConsumerWidget {
         const GroupLabel('Try searching'),
         const SizedBox(height: 4),
         Wrap(
-          spacing: 4,
+          spacing: 20,
           children: [
             for (final s in _suggestions)
               TextButton.icon(
                 onPressed: () => onPick(s),
-                style: TextButton.styleFrom(foregroundColor: c.ink, minimumSize: const Size(44, 44)),
+                style: TextButton.styleFrom(
+                  foregroundColor: c.ink,
+                  minimumSize: const Size(44, 44),
+                  padding: EdgeInsets.zero,
+                ),
                 icon: Icon(Icons.search_rounded, size: 16, color: c.muted),
                 label: Text(s, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
               ),
@@ -587,7 +598,6 @@ class _CategoryChips extends StatelessWidget {
   Widget build(BuildContext context) {
     return Wrap(
       spacing: 8,
-      runSpacing: 8,
       children: [
         for (final cat in foodCategories)
           ActionChip(

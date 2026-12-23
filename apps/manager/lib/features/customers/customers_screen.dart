@@ -9,6 +9,7 @@ import '../../models/customers.dart';
 import '../../state/customers.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/paged_list_view.dart';
 import '../../widgets/zone_picker.dart';
 import '../orders/order_labels.dart' show StatusText;
@@ -124,7 +125,7 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
     return Scaffold(
       backgroundColor: c.bg,
       appBar: AppBar(
-        title: const Text('Customers'),
+        title: const OneLine('Customers'),
         backgroundColor: c.bg,
         actions: [
           IconButton(
@@ -164,7 +165,7 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
   InputDecoration _box(AppColors c, String hint, IconData icon) => InputDecoration(
         isDense: true,
         prefixIcon: Icon(icon),
-        hintText: hint,
+        hint: HintLine(hint),
         filled: true,
         fillColor: c.surface,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(radiusBlock), borderSide: BorderSide(color: c.line)),
@@ -204,7 +205,7 @@ class _CustomerRow extends StatelessWidget {
             const SizedBox(height: 4),
             Wrap(spacing: 12, runSpacing: 2, children: [
               StatusText(x.status.label, color: customerStatusColor(c, x.status)),
-              Text('${count(x.orders)} orders · ${rupees(x.spent)}', style: dataStyle(context, size: 12)),
+              Text('${counted(x.orders, 'order')} · ${rupees(x.spent)}', style: dataStyle(context, size: 12)),
               if (x.lastOrderAt != null) Text('Last ${placedAt(x.lastOrderAt)}', style: TextStyle(fontSize: 12, color: c.muted)),
             ]),
           ]),

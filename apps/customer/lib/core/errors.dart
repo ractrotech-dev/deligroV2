@@ -19,6 +19,7 @@ String friendlyError(String code) {
     'empty_cart' => 'Your basket is empty.',
     'invalid_items' =>
       'Some items in your basket are no longer on the menu. Remove them and try again.',
+    'invalid_options' => 'One of your choices has changed. Remove the dish and add it again.',
     'not_a_customer' => 'This account cannot place customer orders.',
     'account_suspended' => 'This account has been suspended. Contact Deligro support for help.',
     'account_restricted' => 'Your account can\'t place orders right now. Contact Deligro support for help.',

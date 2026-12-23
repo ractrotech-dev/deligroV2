@@ -10,6 +10,7 @@ import '../../state/providers.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/zone_picker.dart';
 
 /// Alert thresholds (§14): for one zone (or, for admins, the platform
@@ -145,7 +146,7 @@ class _AlertThresholdsScreenState extends ConsumerState<AlertThresholdsScreen> {
 
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: const Text('Alert thresholds'), backgroundColor: c.bg),
+      appBar: AppBar(title: const OneLine('Alert thresholds'), backgroundColor: c.bg),
       body: AsyncView(
         value: value,
         onRetry: () => ref.invalidate(alertRulesProvider(zoneId)),
@@ -259,12 +260,10 @@ class _AlertThresholdsScreenState extends ConsumerState<AlertThresholdsScreen> {
             if (r.inherited)
               Text('Inherited from default', key: Key('rule-inherited-$k'), style: TextStyle(color: c.muted, fontSize: 12))
             else
-              Row(children: [
-                Expanded(
-                  child: Text(
-                    r.updatedBy == null ? 'Set for this zone' : 'Set for this zone by ${r.updatedBy!.name}',
-                    style: TextStyle(color: c.muted, fontSize: 12),
-                  ),
+              Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                Text(
+                  r.updatedBy == null ? 'Set for this zone' : 'Set for this zone by ${r.updatedBy!.name}',
+                  style: TextStyle(color: c.muted, fontSize: 12),
                 ),
                 if (editable)
                   TextButton(

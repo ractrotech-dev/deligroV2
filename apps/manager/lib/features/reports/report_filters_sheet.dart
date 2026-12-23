@@ -1,3 +1,4 @@
+import 'package:deligro_motion/deligro_motion.dart' show sheetInset;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -93,7 +94,7 @@ class _FiltersSheetState extends ConsumerState<_FiltersSheet> {
   Widget build(BuildContext context) {
     final k = widget.kind;
     return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(20, 0, 20, 24 + MediaQuery.viewInsetsOf(context).bottom),
+      padding: EdgeInsets.fromLTRB(20, 0, 20, 24 + sheetInset(context)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text('Filters', style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 12),
@@ -103,7 +104,7 @@ class _FiltersSheetState extends ConsumerState<_FiltersSheet> {
                 (id, name) => setState(() => _q = _q.copyWith(vendorId: id, vendorName: name, page: 1))),
             'rider' => _picker('rider', 'Rider', _riders, _q.riderId,
                 (id, name) => setState(() => _q = _q.copyWith(riderId: id, riderName: name, page: 1))),
-            'status' => Wrap(key: const Key('filter-status'), spacing: 8, runSpacing: 6, children: [
+            'status' => Wrap(key: const Key('filter-status'), spacing: 8, children: [
                 ChoiceChip(
                   label: const Text('Any status'),
                   selected: _q.status == null,

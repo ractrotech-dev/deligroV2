@@ -30,6 +30,8 @@ class NotificationBell extends ConsumerWidget {
       onPressed: () => context.push(notificationsPath),
       icon: Badge(
         isLabelVisible: unread > 0,
+        // Three characters reach past the screen's edge without this.
+        offset: Offset(unread > 9 ? -4 : 4, -4),
         label: Text(unread > 99 ? '99+' : '$unread', key: const Key('bell-count')),
         child: const Icon(Icons.notifications_none_rounded, size: 26),
       ),

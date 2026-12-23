@@ -59,7 +59,7 @@ class ProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(riderProfileProvider(ref.watch(riderKeyProvider)));
     return Scaffold(
-      appBar: AppBar(title: const Text('Profile & documents')),
+      appBar: AppBar(title: const FittedBox(fit: BoxFit.scaleDown, child: Text('Profile & documents'))),
       body: SafeArea(
         bottom: false,
         child: RefreshIndicator(
@@ -458,7 +458,7 @@ class InfoRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final shown = (value ?? '').isEmpty ? emptyText : value!;
-    final valueStyle = mono
+    final valueStyle = mono && (value ?? '').isNotEmpty
         ? dataStyle(context, size: 15, weight: FontWeight.w700)
         : TextStyle(color: c.ink, fontSize: 16, fontWeight: FontWeight.w700, height: 1.3);
     return Padding(
@@ -508,6 +508,12 @@ class InfoRow extends StatelessWidget {
             TextButton(
               key: Key('edit-$rowKey'),
               onPressed: onEdit,
+              // "Edit" and "Change" end on the same line, 16 px from the edge.
+              style: TextButton.styleFrom(
+                minimumSize: const Size(56, 48),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                alignment: Alignment.centerRight,
+              ),
               child: Text(editLabel),
             ),
         ],

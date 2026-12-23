@@ -1,3 +1,4 @@
+import 'package:deligro_motion/deligro_motion.dart' show sheetInset;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -112,7 +113,7 @@ class _PayoutSheetState extends State<_PayoutSheet> {
     final salary = _salaryValue != null && _salaryValue! > 0 ? _salaryValue! : 0.0;
     final total = pending + salary;
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.viewInsetsOf(context).bottom + 20),
+      padding: EdgeInsets.fromLTRB(20, 0, 20, sheetInset(context) + 20),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,

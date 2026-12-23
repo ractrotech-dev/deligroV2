@@ -32,7 +32,6 @@ Future<VendorFilters?> showVendorFiltersSheet(
                   else
                     Wrap(
                       spacing: 8,
-                      runSpacing: 8,
                       children: [
                         ChoiceChip(label: const Text('Any'), selected: picked == null, onSelected: (_) => setState(() => picked = null)),
                         for (final cat in categories)

@@ -7,6 +7,7 @@ import '../../state/prefs.dart';
 import '../../state/providers.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/fit.dart';
 
 /// Language, theme, version and updates, sign out.
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -42,7 +43,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final theme = ref.watch(themeModeProvider);
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: Text('Settings')),
+      appBar: AppBar(title: OneLine('Settings')),
       body: ListView(
         children: [
           GroupLabel('Theme'),

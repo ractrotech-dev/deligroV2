@@ -1,3 +1,4 @@
+import 'package:deligro_motion/deligro_motion.dart' show PressScale;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -132,48 +133,32 @@ class _CashBody extends ConsumerWidget {
           onDeposit: () => _deposit(context, ref),
         ),
         const SizedBox(height: 12),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: _Tile(
-                key: const Key('tile-to-collect'),
-                label: 'To collect now',
-                value: money(s.toCollect),
-                caption: 'On your current orders',
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _Tile(
-                key: const Key('tile-collected-today'),
-                label: 'Collected today',
-                value: money(s.collectedToday),
-              ),
-            ),
-          ],
+        _TilePair(
+          _Tile(
+            key: const Key('tile-to-collect'),
+            label: 'To collect now',
+            value: money(s.toCollect),
+            caption: 'On your current orders',
+          ),
+          _Tile(
+            key: const Key('tile-collected-today'),
+            label: 'Collected today',
+            value: money(s.collectedToday),
+          ),
         ),
         const SizedBox(height: 12),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: _Tile(
-                key: const Key('tile-deposited-today'),
-                label: 'Deposited today',
-                value: money(s.depositedToday),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _Tile(
-                key: const Key('tile-awaiting'),
-                label: 'Waiting to be confirmed',
-                value: money(s.submittedAwaiting),
-                caption: 'Sent, not yet confirmed',
-              ),
-            ),
-          ],
+        _TilePair(
+          _Tile(
+            key: const Key('tile-deposited-today'),
+            label: 'Deposited today',
+            value: money(s.depositedToday),
+          ),
+          _Tile(
+            key: const Key('tile-awaiting'),
+            label: 'Waiting to be confirmed',
+            value: money(s.submittedAwaiting),
+            caption: 'Sent, not yet confirmed',
+          ),
         ),
         if (s.neverCollected)
           const Padding(
@@ -193,6 +178,11 @@ class _CashBody extends ConsumerWidget {
             'Day by day',
             padding: EdgeInsets.fromLTRB(2, 24, 2, 10),
           ),
+          if (s.days.isEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(2, 0, 2, 10),
+              child: Text('No cash collected in these days.', key: const Key('days-empty'), style: TextStyle(color: c.muted)),
+            ),
           for (final d in s.days) ...[
             _DayCard(
               day: d,
@@ -349,11 +339,14 @@ class _PendingCard extends StatelessWidget {
           const SizedBox(height: 14),
           SizedBox(
             width: double.infinity,
-            child: FilledButton.icon(
-              key: const Key('deposit-cash'),
-              onPressed: s.available > 0 ? onDeposit : null,
-              icon: const Icon(Icons.account_balance_wallet_outlined),
-              label: const Text('Deposit cash'),
+            child: PressScale(
+              enabled: s.available > 0,
+              child: FilledButton.icon(
+                key: const Key('deposit-cash'),
+                onPressed: s.available > 0 ? onDeposit : null,
+                icon: const Icon(Icons.account_balance_wallet_outlined),
+                label: const Text('Deposit cash'),
+              ),
             ),
           ),
         ],
@@ -361,6 +354,36 @@ class _PendingCard extends StatelessWidget {
     );
   }
 }
+
+/// Two figures side by side, both as tall as the taller.
+class _TilePair extends StatelessWidget {
+  const _TilePair(this.left, this.right);
+
+  final Widget left;
+  final Widget right;
+
+  @override
+  Widget build(BuildContext context) => IntrinsicHeight(
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(child: left),
+        const SizedBox(width: 12),
+        Expanded(child: right),
+      ],
+    ),
+  );
+}
+
+/// A text button at the foot of a card, its icon on the card's own edge and
+/// its 48 px of touch height not adding a gap under the words.
+final _cardAction = TextButton.styleFrom(
+  minimumSize: const Size(48, 48),
+  padding: const EdgeInsets.only(right: 12),
+  alignment: Alignment.centerLeft,
+);
+
+const _cardWithAction = EdgeInsets.fromLTRB(14, 14, 14, 2);
 
 /// A labelled figure that shrinks rather than overflows at large text sizes.
 class _Tile extends StatelessWidget {
@@ -393,6 +416,8 @@ class _Tile extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: Text(
               value,
+              maxLines: 1,
+              softWrap: false,
               style: dataStyle(context, size: 21, weight: FontWeight.w800),
             ),
           ),
@@ -441,7 +466,7 @@ class _DayCard extends StatelessWidget {
     final d = day;
     return Panel(
       key: Key('cash-day-${d.day}'),
-      padding: const EdgeInsets.all(14),
+      padding: _cardWithAction,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -480,7 +505,6 @@ class _DayCard extends StatelessWidget {
                 ),
               ),
             ),
-          const SizedBox(height: 4),
           Align(
             alignment: Alignment.centerLeft,
             child: reported
@@ -495,6 +519,7 @@ class _DayCard extends StatelessWidget {
                 : TextButton.icon(
                     key: Key('dispute-${d.day}'),
                     onPressed: onDispute,
+                    style: _cardAction,
                     icon: const Icon(Icons.flag_outlined, size: 18),
                     label: const Text('Report a problem'),
                   ),
@@ -582,7 +607,7 @@ class _DepositCardState extends ConsumerState<_DepositCard> {
     final muted = TextStyle(color: c.muted, fontSize: 14, height: 1.35);
     return Panel(
       key: Key('deposit-${d.id}'),
-      padding: const EdgeInsets.all(14),
+      padding: d.status == DepositStatus.submitted ? _cardWithAction : const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -637,6 +662,7 @@ class _DepositCardState extends ConsumerState<_DepositCard> {
               child: TextButton.icon(
                 key: Key('withdraw-${d.id}'),
                 onPressed: _busy ? null : _withdraw,
+                style: _cardAction,
                 icon: const Icon(Icons.undo_rounded, size: 18),
                 label: const Text('Withdraw'),
               ),

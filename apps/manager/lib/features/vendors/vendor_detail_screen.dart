@@ -8,6 +8,7 @@ import '../../models/vendors.dart';
 import '../../state/vendors.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/fit.dart';
 import '../orders/order_labels.dart' show StatusText;
 import 'vendor_actions.dart';
 import 'vendor_tabs.dart';
@@ -134,9 +135,7 @@ class _Header extends ConsumerWidget {
           ],
           if (decisions.isNotEmpty) ...[
             const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+            ButtonGrid(
               children: [
                 for (final d in decisions)
                   d == VendorDecision.reactivate

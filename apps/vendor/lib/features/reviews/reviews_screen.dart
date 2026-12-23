@@ -1,3 +1,4 @@
+import 'package:deligro_motion/deligro_motion.dart' show sheetInset;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -6,6 +7,7 @@ import '../../core/format.dart';
 import '../../models/growth.dart';
 import '../../state/growth.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/form_bits.dart';
 
 /// Customer reviews & insights (requirements §10): the rating, the star
@@ -29,7 +31,7 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Reviews & customers'),
+          title: const OneLine('Reviews & customers'),
           bottom: const TabBar(
             tabs: [
               Tab(text: 'Reviews'),
@@ -86,8 +88,8 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
                       for (var star = 5; star >= 1; star--)
                         InkWell(
                           onTap: () => setState(() => _stars = _stars == star ? null : star),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 2),
+                          child: SizedBox(
+                            height: 36,
                             child: Row(
                               children: [
                                 SizedBox(
@@ -155,25 +157,20 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
     return ListView(
       padding: const EdgeInsets.only(bottom: 32),
       children: [
-        SizedBox(
-          height: 52,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
-            children: [
-              for (final d in const [30, 90, 180, 365])
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    label: Text(d == 365 ? 'Last year' : 'Last $d days'),
-                    selected: _days == d,
-                    onSelected: (_) => setState(() => _days = d),
-                  ),
+        const SizedBox(height: 4),
+        ChipStrip(
+          children: [
+            for (final d in const [30, 90, 180, 365])
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: ChoiceChip(
+                  label: Text(d == 365 ? 'Last year' : 'Last $d days'),
+                  selected: _days == d,
+                  onSelected: (_) => setState(() => _days = d),
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
-        const SizedBox(height: 6),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: TwoUp(
@@ -199,7 +196,8 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
                     padding: const EdgeInsets.symmetric(vertical: 4),
                     child: Row(
                       children: [
-                        Expanded(child: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                        Expanded(child: Text(p.name, maxLines: 2, overflow: TextOverflow.ellipsis)),
+                        const SizedBox(width: 12),
                         Text('${p.qty} sold · ${p.orders} orders', style: TextStyle(color: c.muted, fontSize: 12.5)),
                       ],
                     ),
@@ -224,11 +222,21 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
               ),
             ),
             title: Text(t.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-            subtitle: Text(
-              '${t.orders} orders · last ${placedAt(t.lastOrderAt)}',
-              style: TextStyle(color: c.muted, fontSize: 12.5),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${t.orders} orders · last ${placedAt(t.lastOrderAt)}',
+                  style: TextStyle(color: c.muted, fontSize: 12.5),
+                ),
+                // Beside the name it would break "Chandrashekhar" in two.
+                if (tightWidth(context))
+                  Text(rupees(t.spent), style: dataStyle(context, size: 14, weight: FontWeight.w800)),
+              ],
             ),
-            trailing: Text(rupees(t.spent), style: dataStyle(context, size: 14, weight: FontWeight.w800)),
+            trailing: tightWidth(context)
+                ? null
+                : Text(rupees(t.spent), style: dataStyle(context, size: 14, weight: FontWeight.w800)),
           ),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
@@ -260,11 +268,9 @@ class _Fig extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: TextStyle(color: c.muted, fontSize: 12.5)),
+          OneLine(label, style: TextStyle(color: c.muted, fontSize: 12.5)),
           const SizedBox(height: 2),
-          FittedBox(
-            child: Text(value, style: dataStyle(context, size: 17, weight: FontWeight.w800)),
-          ),
+          OneLine(value, style: dataStyle(context, size: 17, weight: FontWeight.w800)),
         ],
       ),
     );
@@ -284,7 +290,7 @@ class _ReviewTile extends ConsumerWidget {
       isScrollControlled: true,
       showDragHandle: true,
       builder: (sheet) => Padding(
-        padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.viewInsetsOf(sheet).bottom + 20),
+        padding: EdgeInsets.fromLTRB(20, 0, 20, sheetInset(sheet) + 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -319,17 +325,15 @@ class _ReviewTile extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Panel(
+        // The reply button brings its own space.
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
                 for (var i = 1; i <= 5; i++)
-                  Icon(
-                    i <= r.rating ? Icons.star_rounded : Icons.star_outline_rounded,
-                    size: 18,
-                    color: c.star,
-                  ),
+                  Icon(i <= r.rating ? Icons.star_rounded : Icons.star_outline_rounded, size: 18, color: c.star),
                 const SizedBox(width: 8),
                 Text(
                   r.orderCode,
@@ -356,9 +360,9 @@ class _ReviewTile extends ConsumerWidget {
                 ],
               ),
             ],
-            const SizedBox(height: 8),
             if (r.reply != null)
               Container(
+                margin: const EdgeInsets.only(top: 8),
                 width: double.infinity,
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(color: c.surface2, borderRadius: BorderRadius.circular(10)),
@@ -367,6 +371,7 @@ class _ReviewTile extends ConsumerWidget {
             Align(
               alignment: Alignment.centerRight,
               child: TextButton.icon(
+                style: TextButton.styleFrom(padding: const EdgeInsets.only(left: 12)),
                 onPressed: () => _reply(context, ref),
                 icon: Icon(r.reply == null ? Icons.reply_rounded : Icons.edit_outlined, size: 18),
                 label: Text(r.reply == null ? 'Reply' : 'Edit reply'),

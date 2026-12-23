@@ -1,7 +1,9 @@
+import 'package:deligro_motion/deligro_motion.dart' show Festival;
 import 'package:deligro_partner/features/orders/incoming_order.dart';
 import 'package:deligro_partner/data/orders_repository.dart';
 import 'package:deligro_partner/models/order.dart';
 import 'package:deligro_partner/models/vendor_me.dart';
+import 'package:deligro_partner/state/festival.dart';
 import 'package:deligro_partner/state/orders.dart';
 import 'package:deligro_partner/state/prefs.dart';
 import 'package:deligro_partner/state/providers.dart';
@@ -17,6 +19,43 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class MockOrdersRepo extends Mock implements OrdersRepository {}
+
+/// Diwali as `GET /api/festival` sends it (src/lib/festival/catalog.ts), running now.
+Map<String, dynamic> festivalJson({String title = 'Happy Diwali', Duration left = const Duration(days: 2)}) => {
+  'id': 'f1',
+  'name': 'Diwali',
+  'startsAt': DateTime.now().toUtc().subtract(const Duration(days: 1)).toIso8601String(),
+  'endsAt': DateTime.now().toUtc().add(left).toIso8601String(),
+  'greeting': {'title': title, 'subtitle': 'Light up the evening with a feast'},
+  'motion': 'lanterns',
+  'motif': 'lamp',
+  'intensity': 'full',
+  'light': {
+    'accent': '#d98a00',
+    'accentSoft': '#fdf1d6',
+    'accentInk': '#7e4a00',
+    'onAccent': '#291600',
+    'bannerFrom': '#3d1c5e',
+    'bannerTo': '#8a2f5c',
+    'onBanner': '#fff3d6',
+  },
+  'dark': {
+    'accent': '#ffc04a',
+    'accentSoft': '#46330f',
+    'accentInk': '#ffd07a',
+    'onAccent': '#291600',
+    'bannerFrom': '#35184f',
+    'bannerTo': '#73274d',
+    'onBanner': '#fff3d6',
+  },
+};
+
+class FixedFestival extends FestivalNotifier {
+  FixedFestival(this.festival);
+  final Festival? festival;
+  @override
+  Festival? build() => festival;
+}
 
 /// Every shop switch on, as `/api/vendor/me` sends it for a shop with none off.
 const allVendorFeatures = {
@@ -131,11 +170,14 @@ Future<ProviderContainer> pumpPartner(
   Brightness b = Brightness.light,
   double scale = 1,
   bool incomingPopup = false,
+  Size size = const Size(360, 780),
+  double dpr = 3,
+  Festival? festival,
 }) async {
   // main() does this in the app.
   await initializeDateFormatting('en_IN');
-  t.view.physicalSize = const Size(1080, 2340);
-  t.view.devicePixelRatio = 3; // a 360×780 phone
+  t.view.physicalSize = size * dpr;
+  t.view.devicePixelRatio = dpr;
   addTearDown(t.view.reset);
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
@@ -148,6 +190,7 @@ Future<ProviderContainer> pumpPartner(
       signedInProvider.overrideWithValue(true),
       // The fake board holds a new order; the popup would cover every screen.
       incomingPopupProvider.overrideWithValue(incomingPopup),
+      festivalProvider.overrideWith(() => FixedFestival(festival)),
       ...overrides,
     ],
   );
@@ -164,14 +207,14 @@ Future<ProviderContainer> pumpPartner(
           ? Consumer(
               builder: (_, ref, _) => MaterialApp.router(
                 debugShowCheckedModeBanner: false,
-                theme: buildTheme(b),
+                theme: buildTheme(b, festival?.palette(b)),
                 routerConfig: router(ref),
                 builder: (_, c) => wrap(c),
               ),
             )
           : MaterialApp(
               debugShowCheckedModeBanner: false,
-              theme: buildTheme(b),
+              theme: buildTheme(b, festival?.palette(b)),
               builder: (_, c) => wrap(c),
               home: child,
             ),

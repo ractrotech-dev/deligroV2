@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:deligro_motion/deligro_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -570,7 +571,7 @@ class _SectionLabel extends StatelessWidget {
             Icon(Icons.delivery_dining_rounded, size: 16, color: c.green),
             const SizedBox(width: 6),
           ],
-          GroupLabel(text),
+          Flexible(child: GroupLabel(text)),
         ],
       ),
     );
@@ -612,7 +613,7 @@ class _LiveOrderCard extends ConsumerWidget {
     return Material(
       color: c.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(radiusBlock),
         side: BorderSide(color: c.line),
       ),
       clipBehavior: Clip.antiAlias,
@@ -646,6 +647,7 @@ class _LiveOrderCard extends ConsumerWidget {
                       ],
                     ),
                   ),
+                  const SizedBox(width: 12),
                   Container(
                     width: 36,
                     height: 36,
@@ -694,7 +696,9 @@ class _LiveOrderCard extends ConsumerWidget {
                   for (var i = 0; i < 4; i++) ...[
                     if (i > 0) const SizedBox(width: 4),
                     Expanded(
-                      child: Container(
+                      child: AnimatedContainer(
+                        duration: Motion.off(context) ? Duration.zero : Motion.normal,
+                        curve: Motion.curve,
                         height: 4,
                         decoration: BoxDecoration(
                           color: i <= status.step ? c.green : c.line,
@@ -788,12 +792,14 @@ class _OrderRow extends StatelessWidget {
                       OrderStatusChip(o.status),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: Text(placedAt(o.createdAt),
-                            key: Key('order-date-${o.id}'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.end,
-                            style: TextStyle(fontSize: 12, color: c.muted)),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: Text(placedAt(o.createdAt),
+                              key: Key('order-date-${o.id}'),
+                              maxLines: 1,
+                              style: TextStyle(fontSize: 12, color: c.muted)),
+                        ),
                       ),
                     ],
                   ),
@@ -829,7 +835,7 @@ class _OrdersSkeleton extends StatelessWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(16),
       children: [
-        box(150, r: 18),
+        box(150, r: radiusBlock),
         const SizedBox(height: 24),
         for (var i = 0; i < 5; i++)
           Padding(

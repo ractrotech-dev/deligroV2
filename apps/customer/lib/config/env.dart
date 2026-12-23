@@ -11,8 +11,8 @@ class Env {
   static const oneSignalAppId = String.fromEnvironment('ONESIGNAL_APP_ID');
 
   /// Must match pubspec `version: x.y.z+<code>`; sent to /api/app-version.
-  static const versionCode = 6;
-  static const versionName = '2.2.2';
+  static const versionCode = 7;
+  static const versionName = '2.3.0';
 
   static bool get configured =>
       supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty;

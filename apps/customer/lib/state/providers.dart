@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -132,9 +135,37 @@ final categoryImagesProvider = FutureProvider<Map<String, String>>(
 
 // ---------- Customer data ----------
 
+/// How often Home asks again while an order is on its way.
+const activeOrderRefresh = Duration(seconds: 15);
+
+/// The order strip on Home. While an order is on its way it reads itself again,
+/// so Home never says "Sent to restaurant" with the rider at the door.
 final activeOrderProvider = FutureProvider<Order?>((ref) async {
   if (ref.watch(userIdProvider) == null) return null;
-  return ref.watch(orderRepoProvider).activeOrder();
+  Timer? again;
+  var gone = false;
+  ref.onDispose(() {
+    gone = true;
+    again?.cancel();
+  });
+  void schedule() {
+    if (gone) return;
+    again = Timer.periodic(activeOrderRefresh, (_) {
+      // Nothing is read while the app is in the background; opening it reads at once.
+      final state = WidgetsBinding.instance.lifecycleState;
+      if (state == null || state == AppLifecycleState.resumed) ref.invalidateSelf();
+    });
+  }
+
+  try {
+    final order = await ref.watch(orderRepoProvider).activeOrder();
+    if (order != null && order.status.inFlight) schedule();
+    return order;
+  } catch (_) {
+    // A dropped connection must not end the refreshing.
+    schedule();
+    rethrow;
+  }
 });
 
 final myOrdersProvider = FutureProvider<List<Order>>((ref) async {

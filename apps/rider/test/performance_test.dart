@@ -329,12 +329,14 @@ void main() {
   group('the monthly report reads clearly', () {
     testWidgets('three-letter month labels on the chart', (tester) async {
       await _pump(tester, repo: _Fake(_json()));
-      for (final m in ['Nov', 'Dec', 'Jan', 'Jun', 'Jul', 'Oct']) {
-        expect(
-          find.descendant(of: find.byType(BarChart), matching: find.text(m)),
-          findsOneWidget,
-          reason: m,
-        );
+      Finder label(String m) => find.descendant(of: find.byType(BarChart), matching: find.text(m));
+      // Every other month, ending with the newest one: twelve names run into
+      // each other on a phone. The table below names them all.
+      for (final m in ['Dec', 'Feb', 'Apr', 'Jun', 'Aug', 'Oct']) {
+        expect(label(m), findsOneWidget, reason: m);
+      }
+      for (final m in ['Nov', 'Jan', 'Mar', 'May', 'Jul', 'Sep']) {
+        expect(label(m), findsNothing, reason: m);
       }
     });
 

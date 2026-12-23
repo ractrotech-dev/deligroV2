@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:deligro_motion/deligro_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +9,7 @@ import 'package:intl/intl.dart';
 import '../../core/api.dart';
 import '../../state/providers.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/fit.dart';
 
 const _codeLen = 6;
 final _mobile = RegExp(r'^[6-9]\d{9}$');
@@ -313,7 +315,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             autofillHints: const [AutofillHints.telephoneNumberNational],
             inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
             style: dataStyle(context, size: 17, weight: FontWeight.w700),
-            decoration: InputDecoration(hintText: 'Mobile number', counterText: ''),
+            decoration: InputDecoration(hint: HintLine('Mobile number'), counterText: ''),
             onSubmitted: onSubmitted,
           ),
         ),
@@ -329,13 +331,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _phoneField(context, controller: _phone, onSubmitted: (_) => _requestCode()),
-        if (_digits.length == 10 && !_validPhone) _Notice(text: friendlyErrorFor('invalid_phone'), tone: _Tone.error),
-        if (limit != null) _Notice(text: limit, tone: _Tone.limit),
-        if (_error != null) _Notice(text: _error!, tone: _Tone.error),
+        _Notices([
+          if (_digits.length == 10 && !_validPhone) _Notice(text: friendlyErrorFor('invalid_phone'), tone: _Tone.error),
+          if (limit != null) _Notice(text: limit, tone: _Tone.limit),
+          if (_error != null) _Notice(text: _error!, tone: _Tone.error),
+        ]),
         const SizedBox(height: 16),
-        FilledButton(
-          onPressed: canSend ? _requestCode : null,
-          child: _busy ? const _Spinner() : Text(_blocked ? 'Try again in ${_waitText(_blockLeft)}' : 'Get OTP'),
+        PressScale(
+          child: FilledButton(
+            onPressed: canSend ? _requestCode : null,
+            child: _busy ? const _Spinner() : Text(_blocked ? 'Try again in ${_waitText(_blockLeft)}' : 'Get OTP'),
+          ),
         ),
       ],
     );
@@ -399,12 +405,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               textAlign: TextAlign.center,
             ),
           ),
-        if (limit != null) _Notice(text: limit, tone: _Tone.limit),
-        if (_error != null) _Notice(text: _error!, tone: _Tone.error),
+        _Notices([
+          if (limit != null) _Notice(text: limit, tone: _Tone.limit),
+          if (_error != null) _Notice(text: _error!, tone: _Tone.error),
+        ]),
         const SizedBox(height: 16),
-        FilledButton(
-          onPressed: !_busy && _code.text.length == _codeLen ? _verify : null,
-          child: _busy ? const _Spinner() : Text('Verify & continue'),
+        PressScale(
+          child: FilledButton(
+            onPressed: !_busy && _code.text.length == _codeLen ? _verify : null,
+            child: _busy ? const _Spinner() : Text('Verify & continue'),
+          ),
         ),
         const SizedBox(height: 8),
         TextButton(
@@ -450,11 +460,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ),
             onSubmitted: (_) => _passwordLogin(),
           ),
-          if (_error != null) _Notice(text: _error!, tone: _Tone.error),
+          _Notices([if (_error != null) _Notice(text: _error!, tone: _Tone.error)]),
           const SizedBox(height: 16),
-          FilledButton(
-            onPressed: _canPasswordLogin ? _passwordLogin : null,
-            child: _busy ? const _Spinner() : Text('Sign in'),
+          PressScale(
+            child: FilledButton(
+              onPressed: _canPasswordLogin ? _passwordLogin : null,
+              child: _busy ? const _Spinner() : Text('Sign in'),
+            ),
           ),
           const SizedBox(height: 10),
           Text(
@@ -483,7 +495,10 @@ class _BrandHeader extends ConsumerWidget {
             borderRadius: BorderRadius.circular(19),
             boxShadow: const [BoxShadow(color: Color(0x59E59A01), blurRadius: 24, offset: Offset(0, 8))],
           ),
-          child: Image.asset('assets/brand/mark.png', width: 76, height: 76),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(19),
+            child: Image.asset('assets/brand/mark.png', width: 76, height: 76),
+          ),
         ),
         const SizedBox(height: 14),
         Semantics(
@@ -588,6 +603,19 @@ class _CodeBoxes extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Opens and closes the messages under a field, rather than making the form jump.
+class _Notices extends StatelessWidget {
+  const _Notices(this.children);
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => SoftReveal(
+    child: children.isEmpty
+        ? const SizedBox(width: double.infinity)
+        : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+  );
 }
 
 enum _Tone { error, limit }

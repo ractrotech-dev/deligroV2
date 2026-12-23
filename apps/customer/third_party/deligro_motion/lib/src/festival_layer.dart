@@ -24,7 +24,7 @@ class FestivalLayer extends StatefulWidget {
   State<FestivalLayer> createState() => _FestivalLayerState();
 }
 
-class _FestivalLayerState extends State<FestivalLayer> with SingleTickerProviderStateMixin {
+class _FestivalLayerState extends State<FestivalLayer> with TickerProviderStateMixin {
   AnimationController? _c;
   List<_Bit> _bits = const [];
 

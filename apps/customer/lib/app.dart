@@ -1,9 +1,11 @@
+import 'package:deligro_motion/deligro_motion.dart' show SystemBars;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'core/push.dart';
 import 'router.dart';
+import 'state/festival.dart';
 import 'state/prefs.dart';
 import 'state/providers.dart';
 import 'theme/app_theme.dart';
@@ -19,10 +21,16 @@ class DeligroApp extends ConsumerStatefulWidget {
 class _DeligroAppState extends ConsumerState<DeligroApp> with WidgetsBindingObserver {
   void _reloadFeatures() => ref.read(customerFeaturesProvider.notifier).reload();
 
-  /// Back from the background: Admin may have changed a switch meanwhile.
+  void _reloadFestival() => ref.read(festivalProvider.notifier).refresh();
+
+  /// Back from the background: Admin may have changed a switch meanwhile, or a
+  /// festival may have started or ended.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _reloadFeatures();
+    if (state != AppLifecycleState.resumed) return;
+    _reloadFeatures();
+    _reloadFestival();
+    ref.invalidate(activeOrderProvider);
   }
 
   @override
@@ -36,6 +44,7 @@ class _DeligroAppState extends ConsumerState<DeligroApp> with WidgetsBindingObse
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _reloadFeatures();
+    _reloadFestival();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       PushService(
         ref.read(supabaseProvider).auth,
@@ -78,14 +87,20 @@ class _DeligroAppState extends ConsumerState<DeligroApp> with WidgetsBindingObse
   Widget build(BuildContext context) {
     // A different person (or none): different switches.
     ref.listen(userIdProvider, (_, _) => _reloadFeatures());
+    final festival = ref.watch(festivalProvider);
     return MaterialApp.router(
       title: 'Deligro',
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(Brightness.light),
-      darkTheme: buildTheme(Brightness.dark),
+      theme: buildTheme(Brightness.light, festival?.light),
+      darkTheme: buildTheme(Brightness.dark, festival?.dark),
       themeMode: ref.watch(themeModeProvider),
       routerConfig: ref.watch(routerProvider),
-      builder: (context, child) => SplashOverlay(child: child ?? const SizedBox.shrink()),
+      builder: (context, child) => SystemBars(
+        child: SplashOverlay(
+          onGone: () => ref.read(splashGoneProvider.notifier).set(),
+          child: child ?? const SizedBox.shrink(),
+        ),
+      ),
     );
   }
 }

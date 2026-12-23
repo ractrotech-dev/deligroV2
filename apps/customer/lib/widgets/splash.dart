@@ -6,9 +6,12 @@ import '../theme/app_theme.dart';
 /// amber fill, DELIGRO wordmark, company credit and the rider artwork. It sits
 /// over the app, then fades out, so the first screen loads underneath it.
 class SplashOverlay extends StatefulWidget {
-  const SplashOverlay({super.key, required this.child});
+  const SplashOverlay({super.key, required this.child, this.onGone});
 
   final Widget child;
+
+  /// Called once, when the splash no longer covers [child].
+  final VoidCallback? onGone;
 
   @override
   State<SplashOverlay> createState() => _SplashOverlayState();
@@ -45,7 +48,10 @@ class _SplashOverlayState extends State<SplashOverlay> {
             opacity: _hiding ? 0 : 1,
             duration: const Duration(milliseconds: 550),
             curve: Curves.ease,
-            onEnd: () => setState(() => _visible = false),
+            onEnd: () {
+              setState(() => _visible = false);
+              widget.onGone?.call();
+            },
             child: IgnorePointer(ignoring: _hiding, child: const SplashArt()),
           ),
       ],

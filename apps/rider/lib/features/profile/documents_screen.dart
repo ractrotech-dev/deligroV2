@@ -107,6 +107,33 @@ class _DocCard extends StatelessWidget {
     final status = d == null ? (label: 'Not uploaded', tone: ChipTone.warn) : docStatus(d);
     final expiry = d == null || d.expiresOn == null ? null : expiryLine(d, formatDay);
     final bad = d != null && (d.expired || d.rejected);
+    final view = d == null
+        ? null
+        : OutlinedButton.icon(
+            key: Key('view-$type'),
+            onPressed: () => context.push('$basePath/view/${d.id}', extra: label),
+            icon: const Icon(Icons.visibility_outlined, size: 18),
+            label: const Text('View'),
+          );
+    final upload = !editable
+        ? null
+        : d == null || bad
+        ? FilledButton(
+            key: Key('upload-$type'),
+            // As tall as View beside it.
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(48, 48),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+            ),
+            onPressed: () => context.push('$basePath/upload/$type'),
+            child: Text(d == null ? 'Upload' : 'Upload again'),
+          )
+        : OutlinedButton.icon(
+            key: Key('upload-$type'),
+            onPressed: () => context.push('$basePath/upload/$type'),
+            icon: const Icon(Icons.upload_rounded, size: 18),
+            label: const Text('Replace'),
+          );
     return Container(
       key: Key('doc-$type'),
       padding: const EdgeInsets.all(16),
@@ -151,36 +178,10 @@ class _DocCard extends StatelessWidget {
             Text('A clear photo of your face, in good light.', style: TextStyle(color: c.muted, height: 1.35)),
           ],
           const SizedBox(height: 12),
-          Row(
-            children: [
-              if (d != null)
-                Expanded(
-                  child: OutlinedButton.icon(
-                    key: Key('view-$type'),
-                    onPressed: () => context.push('$basePath/view/${d.id}', extra: label),
-                    icon: const Icon(Icons.visibility_outlined, size: 18),
-                    label: const Text('View'),
-                  ),
-                ),
-              if (d != null && editable) const SizedBox(width: 10),
-              if (editable)
-                Expanded(
-                  child: d == null || bad
-                      ? FilledButton(
-                          key: Key('upload-$type'),
-                          style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
-                          onPressed: () => context.push('$basePath/upload/$type'),
-                          child: Text(d == null ? 'Upload' : 'Upload again'),
-                        )
-                      : OutlinedButton.icon(
-                          key: Key('upload-$type'),
-                          onPressed: () => context.push('$basePath/upload/$type'),
-                          icon: const Icon(Icons.upload_rounded, size: 18),
-                          label: const Text('Replace'),
-                        ),
-                ),
-            ],
-          ),
+          if (view != null && upload != null)
+            ButtonPair(view, upload)
+          else if (view != null || upload != null)
+            SizedBox(width: double.infinity, child: view ?? upload),
         ],
       ),
     );

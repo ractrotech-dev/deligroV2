@@ -1,3 +1,4 @@
+import 'package:deligro_motion/deligro_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -122,47 +123,70 @@ class CartBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cart = ref.watch(cartProvider);
-    if (cart.isEmpty) return const SizedBox.shrink();
+    return SoftReveal(
+      child: cart.isEmpty ? const SizedBox(width: double.infinity) : _bar(context, cart),
+    );
+  }
+
+  Widget _bar(BuildContext context, CartState cart) {
     final c = context.colors;
-    return SafeArea(
-      top: false,
-      minimum: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-      child: Material(
-        color: c.accent,
-        borderRadius: BorderRadius.circular(16),
-        elevation: 6,
-        shadowColor: c.accent.withValues(alpha: .4),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: () => showCartSheet(context),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Row(
-              children: [
-                Icon(Icons.shopping_basket_rounded, color: c.onAccent),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        '${cart.count} ${cart.count == 1 ? 'item' : 'items'} · ${rupees(cart.subtotal)}',
-                        style: TextStyle(color: c.onAccent, fontWeight: FontWeight.w800, fontSize: 15),
-                      ),
-                      if (cart.restaurantName != null)
-                        Text(
-                          cart.restaurantName!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: c.onAccent.withValues(alpha: .8), fontSize: 12),
+    // The amount must stay whole: very large system text grows a little here, not until
+    // it wraps, and anything longer still is scaled to its line.
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.15,
+      child: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+        child: Material(
+          color: c.accent,
+          borderRadius: BorderRadius.circular(radiusBlock),
+          elevation: 6,
+          shadowColor: c.accent.withValues(alpha: .4),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(radiusBlock),
+            onTap: () => showCartSheet(context),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Row(
+                children: [
+                  // On a small phone the amount needs this room more than the icon does.
+                  if (MediaQuery.sizeOf(context).width >= 340) ...[
+                    Icon(Icons.shopping_basket_rounded, color: c.onAccent),
+                    const SizedBox(width: 10),
+                  ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SwapFade(
+                          value: (cart.count, cart.subtotal),
+                          alignment: Alignment.centerLeft,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              '${cart.count} ${cart.count == 1 ? 'item' : 'items'} · ${rupees(cart.subtotal)}',
+                              maxLines: 1,
+                              style: TextStyle(color: c.onAccent, fontWeight: FontWeight.w800, fontSize: 15),
+                            ),
+                          ),
                         ),
-                    ],
+                        if (cart.restaurantName != null)
+                          Text(
+                            cart.restaurantName!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: c.onAccent.withValues(alpha: .8), fontSize: 12),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-                Text('View basket', style: TextStyle(color: c.onAccent, fontWeight: FontWeight.w800)),
-                Icon(Icons.chevron_right_rounded, color: c.onAccent),
-              ],
+                  const SizedBox(width: 12),
+                  Text('View basket', style: TextStyle(color: c.onAccent, fontWeight: FontWeight.w800)),
+                  Icon(Icons.chevron_right_rounded, color: c.onAccent),
+                ],
+              ),
             ),
           ),
         ),
@@ -184,7 +208,6 @@ class _CartSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cart = ref.watch(cartProvider);
-    final notifier = ref.read(cartProvider.notifier);
     final settings = ref.watch(settingsProvider).value ?? PlatformSettings.defaults;
     final charges = computeCharges(settings.charges, cart.subtotal);
     final c = context.colors;
@@ -210,51 +233,25 @@ class _CartSheet extends ConsumerWidget {
               children: [
                 Row(
                   children: [
+                    Text('Your basket', style: Theme.of(context).textTheme.titleLarge),
+                    const SizedBox(width: 12),
                     Expanded(
-                      child: Text('Your basket', style: Theme.of(context).textTheme.titleLarge),
-                    ),
-                    TextButton(
-                      onPressed: () {
-                        Navigator.pop(context);
-                        context.push('/restaurant/${cart.slug}');
-                      },
-                      child: Text(cart.restaurantName ?? 'Menu'),
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                          onPressed: () {
+                            Navigator.pop(context);
+                            context.push('/restaurant/${cart.slug}');
+                          },
+                          child: Text(cart.restaurantName ?? 'Menu', maxLines: 1, overflow: TextOverflow.ellipsis),
+                        ),
+                      ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 8),
-                for (final l in cart.lines)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Row(
-                      children: [
-                        VegMark(l.veg),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(l.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                              if (l.options.isNotEmpty)
-                                Text(l.options, style: TextStyle(color: c.muted, fontSize: 12.5)),
-                              Text(rupees(l.price), style: TextStyle(color: c.muted, fontSize: 13)),
-                            ],
-                          ),
-                        ),
-                        QtyStepper(
-                          compact: true,
-                          qty: l.qty,
-                          onAdd: () => notifier.increment(l.key),
-                          onRemove: () => notifier.decrement(l.key),
-                        ),
-                        SizedBox(
-                          width: 70,
-                          child: Text(rupees(l.price * l.qty),
-                              textAlign: TextAlign.right, style: dataStyle(context)),
-                        ),
-                      ],
-                    ),
-                  ),
+                for (final l in cart.lines) CartLineRow(line: l),
                 const Divider(height: 28),
                 BillRow('Subtotal', rupees(charges.subtotal)),
                 BillRow(
@@ -296,6 +293,65 @@ class _CartSheet extends ConsumerWidget {
   }
 }
 
+/// One dish in the basket: its name and choices beside the stepper, with the line's
+/// price under the stepper so a long name and a ₹99,999 price both have room.
+class CartLineRow extends ConsumerWidget {
+  const CartLineRow({super.key, required this.line, this.enabled = true});
+  final CartLine line;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final cart = ref.read(cartProvider.notifier);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (line.veg != null)
+            Padding(padding: const EdgeInsets.only(top: 12, right: 10), child: VegMark(line.veg)),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(line.name, style: const TextStyle(fontWeight: FontWeight.w700, height: 1.3)),
+                  if (line.options.isNotEmpty)
+                    Text(line.options, style: TextStyle(color: c.muted, fontSize: 12.5)),
+                  Text(rupees(line.price),
+                      style: dataStyle(context, size: 12.5, weight: FontWeight.w500).copyWith(color: c.muted)),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              IgnorePointer(
+                ignoring: !enabled,
+                child: QtyStepper(
+                  compact: true,
+                  qty: line.qty,
+                  onAdd: () => cart.increment(line.key),
+                  onRemove: () => cart.decrement(line.key),
+                ),
+              ),
+              SwapFade(
+                value: line.qty,
+                alignment: Alignment.centerRight,
+                child: Text(rupees(line.price * line.qty), style: dataStyle(context, weight: FontWeight.w700)),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class BillRow extends StatelessWidget {
   const BillRow(this.label, this.value, {super.key, this.bold = false, this.highlight = false, this.negative = false});
   final String label;
@@ -320,9 +376,14 @@ class BillRow extends StatelessWidget {
                   fontSize: bold ? 16 : 14,
                 )),
           ),
-          Text(negative ? '−$value' : value,
+          const SizedBox(width: 12),
+          SwapFade(
+            value: value,
+            alignment: Alignment.centerRight,
+            child: Text(negative ? '−$value' : value,
               style: dataStyle(context, size: bold ? 16 : 14, weight: bold ? FontWeight.w800 : FontWeight.w600)
                   .copyWith(color: color)),
+          ),
         ],
       ),
     );

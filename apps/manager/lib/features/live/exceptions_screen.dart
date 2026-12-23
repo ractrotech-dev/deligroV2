@@ -12,6 +12,7 @@ import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
 import '../../widgets/contact_buttons.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/polling.dart';
 import '../orders/order_labels.dart' show StatusText;
 import '../orders/order_mini_map.dart';
@@ -84,7 +85,7 @@ class ExceptionsScreen extends ConsumerWidget {
     final canDecide = ref.watch(managerMeProvider).value?.can('manager.exceptions.decide') ?? false;
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: const Text('Needs a decision'), backgroundColor: c.bg),
+      appBar: AppBar(title: const OneLine('Needs a decision'), backgroundColor: c.bg),
       body: Polling(
         interval: exceptionsRefresh,
         onTick: () => ref.invalidate(pendingExceptionsProvider),
@@ -298,9 +299,7 @@ class _ExceptionCardState extends ConsumerState<ExceptionCard> {
             ),
           ] else if (e.decisions.isNotEmpty) ...[
             const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+            ButtonGrid(
               children: [
                 for (final d in e.decisions)
                   switch (d) {

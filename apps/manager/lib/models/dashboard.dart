@@ -18,7 +18,7 @@ enum FigureKey {
       money: true, target: '/finance'),
   vendorPaymentsDue('vendorPaymentsDue', 'Vendor Payments Due', money: true, target: '/finance/vendor-dues'),
   riderPaymentsDue('riderPaymentsDue', 'Rider Payments Due', money: true,
-      target: '/finance/rider-dues', pendingEn: 'Arrives with rider pay records'),
+      target: '/finance/rider-dues', pendingEn: 'Riders are on a fixed salary'),
   pendingMarketingRequests('pendingMarketingRequests', 'Pending Marketing Requests',
       target: '/more/marketing?status=pending', pendingEn: 'Not available right now'),
   pendingSupportTickets('pendingSupportTickets', 'Pending Support Tickets',

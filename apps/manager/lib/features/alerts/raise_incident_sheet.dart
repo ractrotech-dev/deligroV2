@@ -1,3 +1,4 @@
+import 'package:deligro_motion/deligro_motion.dart' show sheetInset;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -45,7 +46,7 @@ class _IncidentSheetState extends ConsumerState<_IncidentSheet> {
     final zones = ref.watch(managerMeProvider).value?.zones.zones ?? const <Zone>[];
     _zoneId ??= ref.read(activeZoneProvider)?.id ?? (zones.isEmpty ? null : zones.first.id);
     return Padding(
-      padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
+      padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + sheetInset(context)),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,

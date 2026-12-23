@@ -1,3 +1,4 @@
+import 'package:deligro_motion/deligro_motion.dart' show registerFontLicences;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -10,6 +11,7 @@ import 'state/prefs.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  registerFontLicences();
 
   if (!Env.configured) {
     runApp(const _MissingConfig());

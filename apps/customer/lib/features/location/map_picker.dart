@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:deligro_privacy/deligro_privacy.dart';
+import 'package:deligro_motion/deligro_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -257,7 +258,7 @@ class _MapPickerPageState extends ConsumerState<_MapPickerPage> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   AnimatedSlide(
-                    duration: const Duration(milliseconds: 160),
+                    duration: Motion.off(context) ? Duration.zero : Motion.quick,
                     offset: _moving ? const Offset(0, -0.18) : Offset.zero,
                     child: Icon(Icons.location_on_rounded, size: 48, color: c.accent, shadows: const [
                       Shadow(color: Color(0x55000000), blurRadius: 8, offset: Offset(0, 3)),

@@ -13,6 +13,8 @@ import '../../state/marketing.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/chart_axis.dart';
+import '../../widgets/fit.dart';
 import '../orders/order_labels.dart' show StatusText;
 import '../orders/reason_dialog.dart';
 import '../vendors/vendor_tabs.dart' show Figure;
@@ -61,7 +63,8 @@ class _CampaignDetailScreenState extends ConsumerState<CampaignDetailScreen> {
     Widget fact(String label, String value) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 5),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            SizedBox(width: 120, child: Text(label, style: TextStyle(color: c.muted, fontSize: 13.5))),
+            SizedBox(width: 118, child: Text(label, style: TextStyle(color: c.muted, fontSize: 13.5))),
+            const SizedBox(width: 10),
             Expanded(child: Text(value, style: TextStyle(color: c.ink, fontSize: 14))),
           ]),
         );
@@ -154,7 +157,7 @@ class _CampaignDetailScreenState extends ConsumerState<CampaignDetailScreen> {
               key: const Key('campaign-edit'),
               onPressed: _busy ? null : () => _edit(x),
               icon: const Icon(Icons.edit_outlined),
-              label: Text(x.allowed.editWindowOnly ? 'Change end, budget or banner' : 'Edit campaign'),
+              label: OneLine(x.allowed.editWindowOnly ? 'Change end, budget or banner' : 'Edit campaign'),
             ),
           if (x.allowed.cancel) ...[
             const SizedBox(height: 10),
@@ -178,9 +181,9 @@ class _CampaignDetailScreenState extends ConsumerState<CampaignDetailScreen> {
   }
 
   Widget _fig(String key, String value, String label) => SizedBox(
-        width: 140,
+        width: 130,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(value, key: Key(key), style: dataStyle(context, size: 17, weight: FontWeight.w700)),
+          FittedBox(fit: BoxFit.scaleDown, child: Text(value, key: Key(key), style: dataStyle(context, size: 17, weight: FontWeight.w700))),
           const SizedBox(height: 2),
           Text(label, style: TextStyle(fontSize: 12, color: context.colors.muted)),
         ]),
@@ -293,6 +296,8 @@ class _DailyChart extends StatelessWidget {
       height: 170,
       child: LineChart(LineChartData(
         minY: 0,
+        minX: -.3,
+        maxX: (days.isEmpty ? 1 : days.length) - .7,
         maxY: maxSales == 0 ? 1 : maxSales * 1.15,
         gridData: FlGridData(drawVerticalLine: false, getDrawingHorizontalLine: (_) => FlLine(color: c.line, strokeWidth: 1)),
         borderData: FlBorderData(show: false),
@@ -303,21 +308,20 @@ class _DailyChart extends StatelessWidget {
             sideTitles: SideTitles(
               showTitles: true,
               reservedSize: 52,
-              getTitlesWidget: (v, meta) => v == meta.max ? const SizedBox.shrink() : Text(rupees(v), style: TextStyle(fontSize: 10, color: c.muted)),
+              getTitlesWidget: (v, meta) => v == meta.max ? const SizedBox.shrink() : ChartFigure(rupees(v)),
             ),
           ),
           bottomTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
               interval: 1,
-              getTitlesWidget: (v, _) {
+              minIncluded: false,
+              maxIncluded: false,
+              getTitlesWidget: (v, meta) {
                 final i = v.round();
                 if (i < 0 || i >= days.length || i % step != 0) return const SizedBox.shrink();
                 final d = DateTime.tryParse(days[i].date);
-                return Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(d == null ? days[i].date : DateFormat('d MMM').format(d), style: TextStyle(fontSize: 10, color: c.muted)),
-                );
+                return ChartDay(d == null ? days[i].date : DateFormat('d MMM').format(d), meta);
               },
             ),
           ),

@@ -63,7 +63,6 @@ class Payments {
     required this.partlyPaidOrders,
     required this.outstandingCorrections,
     required this.settlementCycle,
-    required this.commissionPct,
     required this.settlements,
     required this.unpaid,
   });
@@ -78,7 +77,6 @@ class Payments {
     partlyPaidOrders: _n(j['partlyPaidOrders']),
     outstandingCorrections: _n(j['outstandingCorrections']),
     settlementCycle: '${j['settlementCycle'] ?? 'weekly'}',
-    commissionPct: (j['commissionPct'] as num?)?.toDouble() ?? 0,
     settlements: _list(j['settlements']).map(SettlementSummary.fromJson).toList(),
     unpaid: _list(j['unpaid']).map(UnpaidOrder.fromJson).toList(),
   );
@@ -94,7 +92,6 @@ class Payments {
   final int partlyPaidOrders;
   final int outstandingCorrections;
   final String settlementCycle;
-  final double commissionPct;
   final List<SettlementSummary> settlements;
   final List<UnpaidOrder> unpaid;
 }
@@ -205,8 +202,8 @@ class Statement {
     paidAt: _d(j['paidAt']),
     paymentRef: j['paymentRef'] as String?,
     paidTo: j['paidTo'] as String?,
-    commissionPct: (j['commissionPct'] as num?)?.toDouble() ?? 0,
-    commissionGstPct: (j['commissionGstPct'] as num?)?.toDouble() ?? 0,
+    commissionPct: (j['commissionPct'] as num?)?.toDouble(),
+    commissionGstPct: (j['commissionGstPct'] as num?)?.toDouble(),
     otherChargesPerOrder: _n(j['otherChargesPerOrder']),
     foodGross: _n(j['foodGross']),
     commission: _n(j['commission']),
@@ -224,8 +221,11 @@ class Statement {
   final DateTime? paidAt;
   final String? paymentRef;
   final String? paidTo;
-  final double commissionPct;
-  final double commissionGstPct;
+
+  /// The rates this settlement was worked out with, which can be older than
+  /// today's. Null when the server doesn't say.
+  final double? commissionPct;
+  final double? commissionGstPct;
   final int otherChargesPerOrder;
   final int foodGross;
   final int commission;

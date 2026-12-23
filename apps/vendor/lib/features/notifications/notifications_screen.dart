@@ -1,14 +1,17 @@
+import 'package:deligro_motion/deligro_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/app_links.dart';
+
 import 'package:intl/intl.dart';
 
 import '../../core/format.dart';
 import '../../models/growth.dart';
 import '../../state/growth.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/form_bits.dart';
 
 /// Notifications (requirements §13): everything Deligro has told the shop —
@@ -35,9 +38,16 @@ class NotificationsScreen extends ConsumerWidget {
     final unread = async.value?.unread ?? 0;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Notifications'),
+        titleSpacing: 4,
+        title: const OneLine('Notifications'),
         actions: [
-          if (unread > 0)
+          if (unread > 0 && tightWidth(context))
+            IconButton(
+              tooltip: 'Mark all read',
+              onPressed: () => runWrite(context, ref, () => ref.read(inboxProvider.notifier).markAllRead()),
+              icon: Icon(Icons.done_all_rounded, color: context.colors.accentInk),
+            )
+          else if (unread > 0)
             TextButton(
               onPressed: () => runWrite(context, ref, () => ref.read(inboxProvider.notifier).markAllRead()),
               child: const Text('Mark all read'),
@@ -47,7 +57,7 @@ class NotificationsScreen extends ConsumerWidget {
       body: switch (async) {
         AsyncData(:final value) => RefreshIndicator(
           onRefresh: () => ref.read(inboxProvider.notifier).refresh(),
-          child: _list(context, ref, value),
+          child: FadeRise(child: _list(context, ref, value)),
         ),
         AsyncError(:final error) => LoadFailed(error: error, onRetry: () => ref.invalidate(inboxProvider)),
         _ => const Center(child: CircularProgressIndicator()),

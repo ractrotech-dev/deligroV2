@@ -100,6 +100,7 @@ class _PhotoAttachmentsState extends ConsumerState<PhotoAttachments> {
     }
     final source = await showModalBottomSheet<String>(
       context: context,
+      useRootNavigator: true,
       showDragHandle: true,
       builder: (sheet) => SafeArea(
         child: Column(

@@ -160,6 +160,47 @@ void main() {
     expect(call.action.reason, 'Shop closed early');
   });
 
+  testWidgets('Cancel warns first when the customer already paid cash, and still goes through', (tester) async {
+    final fake = await _screen(
+      tester,
+      repo: FakeOrdersRepository(
+        detail: _detail(edit: (j) => {...j, 'money': {...j['money'] as Map, 'cashRecorded': 209}}),
+      ),
+    );
+    await tester.tap(find.byKey(const Key('action-cancel')));
+    await _settle(tester);
+    final warning = find.text(
+      'The customer has already paid ₹209 in cash. Cancelling does not give it back. '
+      'Mark the order delivered instead if the food arrived.',
+    );
+    expect(warning, findsOneWidget);
+    expect(
+      tester.getTopLeft(warning).dy,
+      lessThan(tester.getTopLeft(find.byKey(const Key('reason-field'))).dy),
+      reason: 'read before the reason is given',
+    );
+    await tester.tap(find.text('Shop closed'));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('reason-submit')));
+    await _settle(tester);
+    expect(fake.actCalls.single.action, isA<Cancel>());
+  });
+
+  testWidgets('no cash taken, or an older server that does not say: no warning', (tester) async {
+    for (final cash in [0, null]) {
+      await _screen(
+        tester,
+        repo: FakeOrdersRepository(
+          detail: _detail(edit: (j) => {...j, 'money': {...j['money'] as Map, 'cashRecorded': ?cash}}),
+        ),
+      );
+      await tester.tap(find.byKey(const Key('action-cancel')));
+      await _settle(tester);
+      expect(find.byKey(const Key('reason-field')), findsOneWidget);
+      expect(find.byKey(const Key('reason-warning')), findsNothing);
+    }
+  });
+
   testWidgets('a quick pick fills the reason', (tester) async {
     final fake = await _screen(tester);
     await tester.tap(find.byKey(const Key('action-cancel')));

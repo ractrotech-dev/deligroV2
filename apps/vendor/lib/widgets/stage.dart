@@ -1,3 +1,4 @@
+import 'package:deligro_motion/deligro_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -49,7 +50,7 @@ class StagePill extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final col = stageColors(context, stage);
     final label = outForDelivery ? 'Out for delivery' : stageLabel(ref, stage);
-    return Container(
+    final pill = Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(color: col.bg, borderRadius: BorderRadius.circular(999)),
       child: Text(
@@ -57,6 +58,7 @@ class StagePill extends ConsumerWidget {
         style: TextStyle(color: col.fg, fontSize: 12, fontWeight: FontWeight.w700),
       ),
     );
+    return SwapFade(value: label, alignment: Alignment.centerRight, child: pill);
   }
 }
 

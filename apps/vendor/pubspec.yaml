@@ -3,7 +3,7 @@ description: "Deligro Partner — the vendor app"
 publish_to: 'none'
 
 # versionCode must exceed the Capacitor Partner app's (mobile/roles.json: vendor 2).
-version: 2.2.1+6
+version: 2.3.0+7
 
 environment:
   sdk: ^3.13.5
@@ -21,7 +21,6 @@ dependencies:
   intl: ^0.20.3
   cached_network_image: ^4.0.4
   shared_preferences: ^2.5.6
-  google_fonts: ^9.0.0
   url_launcher: ^6.3.3
   onesignal_flutter: ^5.7.1
   # Notification card layouts (progress bar, ETA tile, code tiles), shared by all four apps.
@@ -30,6 +29,9 @@ dependencies:
   # What the app asks the phone for and why, shared by all four apps.
   deligro_privacy:
     path: ../customer/third_party/deligro_privacy
+  # Festival colours and greeting, and the one set of small animations, shared by all four apps.
+  deligro_motion:
+    path: ../customer/third_party/deligro_motion
   fl_chart: ^1.2.0
   image_picker: ^1.2.4
   geolocator: ^14.1.1
@@ -42,6 +44,8 @@ dependencies:
   cupertino_icons: ^2.0.0
 
 dev_dependencies:
+  # Tests only: the apps carry their fonts in deligro_motion.
+  google_fonts: ^9.0.0
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0

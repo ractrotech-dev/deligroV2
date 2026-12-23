@@ -6,6 +6,7 @@ import '../../core/format.dart';
 import '../../state/products.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/zone_picker.dart';
 
 /// Product categories across the manager's vendors (§12.4): how many dishes,
@@ -19,7 +20,7 @@ class ProductCategoriesScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: c.bg,
       appBar: AppBar(
-        title: const Text('Categories'),
+        title: const OneLine('Categories'),
         backgroundColor: c.bg,
         actions: const [Padding(padding: EdgeInsets.only(right: 12), child: ZonePickerChip())],
       ),
@@ -48,7 +49,7 @@ class ProductCategoriesScreen extends ConsumerWidget {
                         ],
                       ),
                       subtitle: Text(
-                        '${count(r.itemCount)} dishes · ${count(r.vendorCount)} shops'
+                        '${counted(r.itemCount, 'dish', 'dishes')} · ${counted(r.vendorCount, 'shop')}'
                         '${r.unavailableCount > 0 ? ' · ${count(r.unavailableCount)} unavailable' : ''}',
                       ),
                       trailing: const Icon(Icons.chevron_right),

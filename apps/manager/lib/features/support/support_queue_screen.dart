@@ -12,6 +12,7 @@ import '../../state/session.dart';
 import '../../state/support.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/polling.dart';
 import '../../widgets/zone_picker.dart';
 import '../orders/order_labels.dart' show StatusText;
@@ -108,7 +109,7 @@ class _SupportQueueScreenState extends ConsumerState<SupportQueueScreen> {
     return Scaffold(
       backgroundColor: c.bg,
       appBar: AppBar(
-        title: const Text('Support'),
+        title: const OneLine('Support'),
         backgroundColor: c.bg,
         actions: [
           IconButton(
@@ -171,7 +172,7 @@ class _SupportQueueScreenState extends ConsumerState<SupportQueueScreen> {
               decoration: InputDecoration(
                 isDense: true,
                 prefixIcon: const Icon(Icons.search),
-                hintText: 'Ticket number or subject',
+                hint: HintLine('Ticket number or subject'),
                 filled: true,
                 fillColor: c.surface,
                 border: OutlineInputBorder(
@@ -352,6 +353,14 @@ class SupportTicketTile extends StatelessWidget {
       TicketPriority.normal => null,
     };
     final small = TextStyle(color: c.muted, fontSize: 12.5);
+    Widget fact(IconData icon, Color color, Widget text) => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 15, color: color),
+            const SizedBox(width: 4),
+            Flexible(child: text),
+          ],
+        );
     return Material(
       color: selected ? c.accentSoft : c.surface,
       borderRadius: BorderRadius.circular(radiusBlock),
@@ -371,18 +380,20 @@ class SupportTicketTile extends StatelessWidget {
               Row(
                 children: [
                   Text('#${s.number}', style: dataStyle(context, size: 13, weight: FontWeight.w700)),
-                  const Spacer(),
-                  if (t.escalationLevel > 0) ...[
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Wrap(alignment: WrapAlignment.end, spacing: 6, runSpacing: 2, children: [
+                  if (t.escalationLevel > 0)
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                       decoration: BoxDecoration(color: c.dealSoft, borderRadius: BorderRadius.circular(6)),
                       child: Text('Level ${t.escalationLevel}',
                           style: TextStyle(color: c.deal, fontSize: 11.5, fontWeight: FontWeight.w700)),
                     ),
-                    const SizedBox(width: 6),
-                  ],
                   if (mark != null)
                     Text(priorityLabel(s.priority), style: TextStyle(color: mark, fontSize: 12, fontWeight: FontWeight.w700)),
+                    ]),
+                  ),
                 ],
               ),
               const SizedBox(height: 4),
@@ -403,28 +414,39 @@ class SupportTicketTile extends StatelessWidget {
               const SizedBox(height: 4),
               StatusText(s.status.displayLabel, color: ticketStatusColor(c, s.status)),
               const SizedBox(height: 6),
-              Row(
+              // Each fact whole, on a second line when there are three long ones.
+              Wrap(
+                spacing: 12,
+                runSpacing: 4,
                 children: [
-                  Icon(_roleIcon(s.requesterRole), size: 15, color: c.muted),
-                  const SizedBox(width: 4),
-                  Flexible(
-                    child: Text(
+                  fact(
+                    _roleIcon(s.requesterRole),
+                    c.muted,
+                    Text(
                       [t.requester?.name ?? s.requesterRole.label, categoryLabel(s.category)].join(' · '),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: small,
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Icon(Icons.person_pin_outlined, size: 15, color: t.assignee == null ? c.amberText : c.muted),
-                  const SizedBox(width: 3),
-                  Text(t.assignee?.name ?? 'Unassigned',
-                      style: TextStyle(color: t.assignee == null ? c.amberText : c.muted, fontSize: 12.5)),
-                  const SizedBox(width: 8),
-                  Icon(Icons.schedule, size: 14, color: t.awaitingFirstResponse ? c.deal : c.muted),
-                  const SizedBox(width: 3),
-                  Text(minutesLabel(t.ageMinutes.toDouble()),
-                      style: dataStyle(context, size: 12).copyWith(color: t.awaitingFirstResponse ? c.deal : c.muted)),
+                  fact(
+                    Icons.person_pin_outlined,
+                    t.assignee == null ? c.amberText : c.muted,
+                    Text(
+                      t.assignee?.name ?? 'Unassigned',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: t.assignee == null ? c.amberText : c.muted, fontSize: 12.5),
+                    ),
+                  ),
+                  fact(
+                    Icons.schedule,
+                    t.awaitingFirstResponse ? c.deal : c.muted,
+                    Text(
+                      minutesLabel(t.ageMinutes.toDouble()),
+                      style: dataStyle(context, size: 12).copyWith(color: t.awaitingFirstResponse ? c.deal : c.muted),
+                    ),
+                  ),
                 ],
               ),
             ],

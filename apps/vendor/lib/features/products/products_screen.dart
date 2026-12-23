@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:deligro_motion/deligro_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,6 +10,7 @@ import '../../models/menu.dart';
 import '../../state/menu.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/form_bits.dart';
 
 enum ProductFilter { all, lowStock, soldOut, scheduled }
@@ -72,10 +74,10 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
         title: _searching
             ? TextField(
                 autofocus: true,
-                decoration: InputDecoration(hintText: 'Search items', border: InputBorder.none),
+                decoration: InputDecoration(hint: HintLine('Search items'), border: InputBorder.none),
                 onChanged: (q) => setState(() => _query = q.trim()),
               )
-            : Text('Products & stock'),
+            : const OneLine('Products & stock'),
         actions: [
           IconButton(
             tooltip: 'Search',
@@ -135,7 +137,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
       body: switch (async) {
         AsyncData(:final value) => RefreshIndicator(
           onRefresh: () => ref.read(menuProvider.notifier).refresh(),
-          child: _list(value),
+          child: FadeRise(child: _list(value)),
         ),
         AsyncError(:final error) => LoadFailed(error: error, onRetry: () => ref.invalidate(menuProvider)),
         _ => const Center(child: CircularProgressIndicator()),
@@ -155,55 +157,45 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
     final grouped = _sort == ProductSort.menu && _category == null;
 
     final rows = <Widget>[
-      SizedBox(
-        height: 52,
-        child: ListView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-          children: [
-            for (final (f, en) in [
-              (ProductFilter.all, 'All'),
-              if (menu.inventorySupported) (ProductFilter.lowStock, 'Low stock'),
-              (ProductFilter.soldOut, 'Sold out'),
-              if (menu.inventorySupported) (ProductFilter.scheduled, 'Scheduled'),
-            ])
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: ChoiceChip(
-                  label: Text('$en · ${counts[f]}'),
-                  selected: _filter == f,
-                  onSelected: (_) => setState(() => _filter = f),
-                ),
+      ChipStrip(
+        children: [
+          for (final (f, en) in [
+            (ProductFilter.all, 'All'),
+            if (menu.inventorySupported) (ProductFilter.lowStock, 'Low stock'),
+            (ProductFilter.soldOut, 'Sold out'),
+            if (menu.inventorySupported) (ProductFilter.scheduled, 'Scheduled'),
+          ])
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ChoiceChip(
+                label: Text('$en · ${counts[f]}'),
+                selected: _filter == f,
+                onSelected: (_) => setState(() => _filter = f),
               ),
-          ],
-        ),
+            ),
+        ],
       ),
       if (menu.categories.length > 1)
-        SizedBox(
-          height: 48,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-            children: [
+        ChipStrip(
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: FilterChip(
+                label: Text('All categories'),
+                selected: _category == null,
+                onSelected: (_) => setState(() => _category = null),
+              ),
+            ),
+            for (final cat in menu.categories)
               Padding(
                 padding: const EdgeInsets.only(right: 8),
                 child: FilterChip(
-                  label: Text('All categories'),
-                  selected: _category == null,
-                  onSelected: (_) => setState(() => _category = null),
+                  label: Text(cat),
+                  selected: _category == cat,
+                  onSelected: (_) => setState(() => _category = _category == cat ? null : cat),
                 ),
               ),
-              for (final cat in menu.categories)
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: FilterChip(
-                    label: Text(cat),
-                    selected: _category == cat,
-                    onSelected: (_) => setState(() => _category = _category == cat ? null : cat),
-                  ),
-                ),
-            ],
-          ),
+          ],
         ),
       if (_sort == ProductSort.bestSelling && items.isNotEmpty) _Performance(items: items),
     ];
@@ -334,6 +326,7 @@ class _Performance extends ConsumerWidget {
                 Row(
                   children: [
                     Expanded(child: Text(i.name, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                    const SizedBox(width: 8),
                     Text(
                       '${(i.soldCount * 100 / units).round()}%',
                       style: const TextStyle(fontWeight: FontWeight.w700),
@@ -372,7 +365,7 @@ class _Figure extends StatelessWidget {
     children: [
       Text(label, style: TextStyle(color: context.colors.muted, fontSize: 12.5)),
       const SizedBox(height: 2),
-      Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+      OneLine(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
     ],
   );
 }
@@ -434,7 +427,8 @@ class VegMark extends StatelessWidget {
   if (parked != null) {
     return (
       short: 'New price ${rupees(parked)} waiting for approval',
-      long: 'Your new price ${rupees(parked)} is waiting for Deligro\'s approval. Customers still pay ${rupees(i.price)}.',
+      long:
+          'Your new price ${rupees(parked)} is waiting for Deligro\'s approval. Customers still pay ${rupees(i.price)}.',
       serious: false,
     );
   }
@@ -499,21 +493,28 @@ class ProductTile extends ConsumerWidget {
       stockBadge = InkWell(
         onTap: canEdit ? () => _setStock(context, ref) : null,
         borderRadius: BorderRadius.circular(99),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(99)),
-          child: Text(
-            text,
-            style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.w700),
+        // The badge stays small; the room around it is the 44-point touch area.
+        child: Padding(
+          padding: EdgeInsets.symmetric(vertical: canEdit ? 11 : 5),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(99)),
+            child: Text(
+              text,
+              style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.w700),
+            ),
           ),
         ),
       );
     }
 
+    final badges = stockBadge != null || item.scheduled || item.hasOptions;
+    // Faded: customers can't order it. What is wrong with it is never faded.
+    final faded = item.available && item.liveForCustomers ? 1.0 : .55;
     return InkWell(
       onTap: () => context.push('/more/products/${item.id}'),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
+        padding: EdgeInsets.fromLTRB(16, 10, 8, stockBadge != null ? 2 : 10),
         child: Row(
           children: [
             if (rank != null)
@@ -539,50 +540,63 @@ class ProductTile extends ConsumerWidget {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: Opacity(
-                opacity: item.available && item.liveForCustomers ? 1 : .55,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Opacity(
+                    opacity: faded,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        VegMark(veg: item.veg),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            item.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(top: 3),
+                              child: VegMark(veg: item.veg),
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                item.name,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                          ],
                         ),
+                        const SizedBox(height: 3),
+                        Text('$price · ${item.soldCount} sold', style: TextStyle(color: c.muted, fontSize: 13)),
                       ],
                     ),
-                    const SizedBox(height: 3),
-                    Text('$price · ${item.soldCount} sold', style: TextStyle(color: c.muted, fontSize: 13)),
-                    if (moderationNotice(item) case final notice?) ...[
-                      const SizedBox(height: 5),
-                      Text(
-                        notice.short,
-                        key: Key('moderation-${item.id}'),
-                        style: TextStyle(color: notice.serious ? c.deal : c.accentInk, fontSize: 12.5, fontWeight: FontWeight.w800),
+                  ),
+                  if (moderationNotice(item) case final notice?) ...[
+                    const SizedBox(height: 5),
+                    Text(
+                      notice.short,
+                      key: Key('moderation-${item.id}'),
+                      style: TextStyle(
+                        color: notice.serious ? c.deal : c.accentInk,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
                       ),
-                    ],
-                    if (stockBadge != null || item.scheduled || item.hasOptions) ...[
-                      const SizedBox(height: 5),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          ?stockBadge,
-                          if (item.scheduled) Icon(Icons.schedule_rounded, size: 16, color: c.muted),
-                          if (item.hasOptions) Icon(Icons.tune_rounded, size: 16, color: c.muted),
-                        ],
-                      ),
-                    ],
+                    ),
                   ],
-                ),
+                  if (badges) ...[
+                    if (stockBadge == null) const SizedBox(height: 5),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        ?stockBadge,
+                        if (item.scheduled) Icon(Icons.schedule_rounded, size: 16, color: c.muted),
+                        if (item.hasOptions) Icon(Icons.tune_rounded, size: 16, color: c.muted),
+                      ],
+                    ),
+                  ],
+                ],
               ),
             ),
             Switch(value: item.available, onChanged: canEdit ? (v) => _setAvailable(context, ref, v) : null),

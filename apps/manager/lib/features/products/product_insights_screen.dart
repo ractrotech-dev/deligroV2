@@ -8,6 +8,7 @@ import '../../models/products.dart';
 import '../../state/products.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/zone_picker.dart';
 import '../vendors/vendor_tabs.dart' show InfoSection;
 import 'product_tile.dart';
@@ -25,7 +26,7 @@ class ProductInsightsScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: c.bg,
       appBar: AppBar(
-        title: const Text('Product insights'),
+        title: const OneLine('Product insights'),
         backgroundColor: c.bg,
         actions: const [Padding(padding: EdgeInsets.only(right: 12), child: ZonePickerChip())],
       ),
@@ -36,7 +37,6 @@ class ProductInsightsScreen extends ConsumerWidget {
           children: [
             Wrap(
               spacing: 8,
-              runSpacing: 8,
               children: [
                 for (final d in const [7, 30, 90])
                   ChoiceChip(

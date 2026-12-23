@@ -12,6 +12,7 @@ import '../../state/payments.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/zone_picker.dart';
 import '../orders/order_labels.dart' show StatusText;
 import '../orders/reason_dialog.dart';
@@ -75,7 +76,7 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
     return Scaffold(
       backgroundColor: c.bg,
       appBar: AppBar(
-        title: const Text('Approvals'),
+        title: const OneLine('Approvals'),
         backgroundColor: c.bg,
         actions: const [Padding(padding: EdgeInsets.only(right: 12), child: ZonePickerChip())],
       ),
@@ -154,17 +155,12 @@ class PaymentRequestCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  [r.subject.name, ?r.subject.code].join(' · '),
-                  style: TextStyle(fontWeight: FontWeight.w800, color: c.ink, fontSize: 15),
-                ),
-              ),
-              Flexible(child: StatusText(r.status.label, color: paymentStatusColor(c, r.status))),
-            ],
+          Text(
+            [r.subject.name, ?r.subject.code].join(' · '),
+            style: TextStyle(fontWeight: FontWeight.w800, color: c.ink, fontSize: 15),
           ),
+          const SizedBox(height: 4),
+          StatusText(r.status.label, color: paymentStatusColor(c, r.status)),
           const SizedBox(height: 6),
           Text(_money(r, r.amount), style: dataStyle(context, size: 20, weight: FontWeight.w800)),
           const SizedBox(height: 4),
@@ -223,9 +219,7 @@ class PaymentRequestCard extends ConsumerWidget {
           if (r.pending && (r.canDecide || canWithdraw))
             Padding(
               padding: const EdgeInsets.only(top: 10),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
+              child: ButtonGrid(
                 children: [
                   if (r.canDecide) ...[
                     FilledButton(

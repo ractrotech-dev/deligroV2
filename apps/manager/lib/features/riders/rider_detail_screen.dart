@@ -8,6 +8,7 @@ import '../../state/riders.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
 import '../../widgets/contact_buttons.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/polling.dart';
 import '../orders/order_labels.dart' show StatusText;
 import '../vendors/vendor_tile.dart' show RatingText, VendorAvatar;
@@ -189,9 +190,7 @@ class _Header extends ConsumerWidget {
           ],
           if (decisions.isNotEmpty) ...[
             const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+            ButtonGrid(
               children: [
                 for (final d in decisions)
                   d.destructive

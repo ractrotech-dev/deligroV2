@@ -1,3 +1,4 @@
+import 'package:deligro_motion/deligro_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +8,7 @@ import '../../core/api.dart';
 import '../../models/growth.dart';
 import '../../state/growth.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/form_bits.dart';
 
 /// Create or edit one of the shop's own promo codes. The code itself can't be
@@ -152,18 +154,21 @@ class _OfferEditorScreenState extends ConsumerState<OfferEditorScreen> {
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: FilledButton(
-            onPressed: _saving ? null : _save,
-            child: Text(_o == null ? 'Create offer' : 'Save changes'),
+          child: PressScale(
+            child: FilledButton(
+              onPressed: _saving ? null : _save,
+              child: Text(_o == null ? 'Create offer' : 'Save changes'),
+            ),
           ),
         ),
       ),
       body: Form(
         key: _form,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
           children: [
             Panel(
+              margin: EdgeInsets.zero,
               tint: c.accentSoft,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -190,6 +195,7 @@ class _OfferEditorScreenState extends ConsumerState<OfferEditorScreen> {
               ),
               validator: (v) => (v ?? '').trim().length < 4 ? 'At least 4 characters' : null,
             ),
+            const SizedBox(height: 12),
             TextFormField(
               controller: _label,
               maxLength: 60,
@@ -218,7 +224,8 @@ class _OfferEditorScreenState extends ConsumerState<OfferEditorScreen> {
                 return null;
               },
             ),
-            if (_kind == 'percent')
+            const SizedBox(height: 12),
+            if (_kind == 'percent') ...[
               TextFormField(
                 controller: _cap,
                 keyboardType: TextInputType.number,
@@ -231,6 +238,8 @@ class _OfferEditorScreenState extends ConsumerState<OfferEditorScreen> {
                   return pct >= 50 && (v ?? '').trim().isEmpty ? 'Set a cap for 50% or more' : null;
                 },
               ),
+              const SizedBox(height: 12),
+            ],
             TextFormField(
               controller: _min,
               keyboardType: TextInputType.number,
@@ -238,27 +247,20 @@ class _OfferEditorScreenState extends ConsumerState<OfferEditorScreen> {
               decoration: const InputDecoration(labelText: 'Minimum order (₹, optional)'),
               validator: (v) => whole(v),
             ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    controller: _perCustomer,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'Uses per customer', helperText: 'Blank = unlimited'),
-                    validator: (v) => whole(v, min: 1),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextFormField(
-                    controller: _total,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'Total uses', helperText: 'Blank = unlimited'),
-                    validator: (v) => whole(v, min: 1),
-                  ),
-                ),
-              ],
+            const SizedBox(height: 12),
+            FieldPair(
+              TextFormField(
+                controller: _perCustomer,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Uses per customer', helperText: 'Blank = unlimited'),
+                validator: (v) => whole(v, min: 1),
+              ),
+              TextFormField(
+                controller: _total,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Total uses', helperText: 'Blank = unlimited'),
+                validator: (v) => whole(v, min: 1),
+              ),
             ),
             const SizedBox(height: 12),
             ListTile(

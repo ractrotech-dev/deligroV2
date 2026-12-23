@@ -9,6 +9,7 @@ import '../../state/audit.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/zone_picker.dart';
 import 'audit_filters_sheet.dart';
 
@@ -57,7 +58,7 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
     return Scaffold(
       backgroundColor: c.bg,
       appBar: AppBar(
-        title: const Text('Audit log'),
+        title: const OneLine('Audit log'),
         backgroundColor: c.bg,
         actions: [
           IconButton(

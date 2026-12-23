@@ -73,7 +73,10 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                     children: [
                       Text('Your points', style: TextStyle(color: c.muted, fontWeight: FontWeight.w600)),
                       const SizedBox(height: 4),
-                      Text('${w.balance}', key: const Key('wallet-balance'), style: dataStyle(context, size: 38, weight: FontWeight.w800)),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(points(w.balance), key: const Key('wallet-balance'), style: dataStyle(context, size: 34, weight: FontWeight.w800)),
+                      ),
                       const SizedBox(height: 8),
                       Text(
                         '1 point = ₹1. Use them on any order at checkout. They never expire and can\'t be taken out as cash.',

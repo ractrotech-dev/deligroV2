@@ -1,3 +1,4 @@
+import 'package:deligro_motion/deligro_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -25,7 +26,9 @@ class FigureTile extends ConsumerWidget {
     return Semantics(
       button: onTap != null,
       label: '$label: $shown',
-      child: Material(
+      child: PressScale(
+        enabled: onTap != null,
+        child: Material(
         color: c.surface,
         borderRadius: BorderRadius.circular(radiusBlock),
         child: InkWell(
@@ -45,7 +48,7 @@ class FigureTile extends ConsumerWidget {
               children: [
                 Text(
                   label,
-                  maxLines: 2,
+                  maxLines: 3,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: c.muted, height: 1.25),
                 ),
@@ -53,7 +56,12 @@ class FigureTile extends ConsumerWidget {
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
-                  child: Text(shown, style: dataStyle(context, size: 22, weight: FontWeight.w700)),
+                  // The old figure fades out for the new one; it never counts through others.
+                  child: SwapFade(
+                    value: shown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(shown, softWrap: false, style: dataStyle(context, size: 22, weight: FontWeight.w700)),
+                  ),
                 ),
                 if (unavailable) ...[
                   const SizedBox(height: 4),
@@ -66,6 +74,7 @@ class FigureTile extends ConsumerWidget {
             ),
           ),
         ),
+      ),
       ),
     );
   }

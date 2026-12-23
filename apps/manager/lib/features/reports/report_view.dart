@@ -11,6 +11,7 @@ import '../../state/reports.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/zone_picker.dart';
 import '../stats/stats_export.dart' show ReportFormat, periodWords;
 import 'report_filters_sheet.dart';
@@ -111,7 +112,7 @@ class _ReportViewScreenState extends ConsumerState<ReportViewScreen> {
     return Scaffold(
       backgroundColor: c.bg,
       appBar: AppBar(
-        title: Text(info?.label ?? page?.title ?? 'Report'),
+        title: OneLine(info?.label ?? page?.title ?? 'Report'),
         backgroundColor: c.bg,
         actions: [
           IconButton(

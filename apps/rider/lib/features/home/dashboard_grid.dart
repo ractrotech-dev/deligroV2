@@ -1,3 +1,4 @@
+import 'package:deligro_motion/deligro_motion.dart' show PressScale, SwapFade;
 import 'package:flutter/material.dart';
 
 import '../../models/dashboard.dart';
@@ -34,7 +35,9 @@ class CountTile extends StatelessWidget {
       button: onTap != null,
       label: '$label, $value${subtitle == null ? '' : ', $subtitle'}',
       excludeSemantics: true,
-      child: Material(
+      child: PressScale(
+        enabled: onTap != null,
+        child: Material(
         color: Color.alphaBlend(tint, c.surface),
         borderRadius: BorderRadius.circular(radiusBlock),
         child: InkWell(
@@ -73,9 +76,15 @@ class CountTile extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 6),
-                Text(
-                  '$value',
-                  style: dataStyle(context, size: 28, weight: FontWeight.w800),
+                // A count, never money: the old and new figure overlap for a
+                // moment while one gives way to the other.
+                SwapFade(
+                  value: value,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '$value',
+                    style: dataStyle(context, size: 28, weight: FontWeight.w800),
+                  ),
                 ),
                 if (subtitle != null)
                   Text(
@@ -89,6 +98,7 @@ class CountTile extends StatelessWidget {
               ],
             ),
           ),
+        ),
         ),
       ),
     );

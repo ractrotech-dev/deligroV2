@@ -31,12 +31,17 @@ class AlertBell extends ConsumerWidget {
           key: const Key('alert-bell'),
           tooltip: 'Notifications',
           onPressed: () => GoRouter.maybeOf(context)?.push('/inbox'),
+          // The mark is the button's name to a screen reader, so its size
+          // can hold still under large text.
           icon: Stack(
             clipBehavior: Clip.none,
             children: [
               Badge(
                 isLabelVisible: unread > 0,
-                label: Text(unread > 99 ? '99+' : '$unread'),
+                label: Text(
+                  unread > 99 ? '99+' : '$unread',
+                  textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.1),
+                ),
                 backgroundColor: c.accent,
                 textColor: c.onAccent,
                 child: Icon(Icons.notifications_outlined, color: c.ink),

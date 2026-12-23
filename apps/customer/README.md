@@ -40,7 +40,7 @@ The rules in `docs/FLUTTER_SETUP.md` → *Deligro-specific rules* apply:
   ```
   Without that file the release build is signed with debug keys. That's fine
   for testing on a phone, but such an APK **cannot** update the installed app.
-- `version: 2.2.1+5` in `pubspec.yaml` (versionCodes used so far: 2, 3, 4, 5).
+- `version: 2.3.0+7` in `pubspec.yaml` (versionCodes used so far: 2 to 7).
   When you bump it, bump `Env.versionCode` and `Env.versionName` in
   `lib/config/env.dart` too (`test/env_version_test.dart` checks; the code is
   what `/api/app-version` is asked about), and `mobile/roles.json`.

@@ -22,7 +22,7 @@ String statusWireLabel(String wire) => statusLabel(OrderStatus.parse(wire));
 /// The status's colour: green done, red cancelled, amber waiting on the
 /// kitchen, blue moving, neutral otherwise.
 Color statusColor(AppColors c, OrderStatus s) => switch (s) {
-      OrderStatus.placed => c.popInk,
+      OrderStatus.placed => c.amberText,
       OrderStatus.kitchen => c.accentInk,
       OrderStatus.ready => c.blue,
       OrderStatus.onTheWay => c.blue,
@@ -89,7 +89,7 @@ String paymentLabel(Payment p) {
 
 Color paymentColor(AppColors c, Payment p) => switch (p.status) {
       PaymentStatus.failed => c.deal,
-      PaymentStatus.refunded => c.popInk,
+      PaymentStatus.refunded => c.amberText,
       PaymentStatus.paid => c.green,
       _ => c.muted,
     };

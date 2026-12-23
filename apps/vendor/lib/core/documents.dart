@@ -355,11 +355,8 @@ Future<Uint8List> statementPdf(Statement s, DocFonts f) async {
               child: pw.Column(
                 children: [
                   _kv('Food sales', rupees(s.foodGross)),
-                  _kv(
-                    'Commission (${s.commissionPct.toStringAsFixed(s.commissionPct % 1 == 0 ? 0 : 1)}%)',
-                    rupees(-s.commission),
-                  ),
-                  _kv('GST on commission (${s.commissionGstPct.toStringAsFixed(0)}%)', rupees(-s.commissionGst)),
+                  _kv(withRate('Commission', s.commissionPct), rupees(-s.commission)),
+                  _kv(withRate('GST on commission', s.commissionGstPct), rupees(-s.commissionGst)),
                   if (s.otherCharges > 0)
                     _kv('Other charges (${rupees(s.otherChargesPerOrder)}/order)', rupees(-s.otherCharges)),
                   if (s.refundsRecovered > 0) _kv('Adjustments', rupees(-s.refundsRecovered)),

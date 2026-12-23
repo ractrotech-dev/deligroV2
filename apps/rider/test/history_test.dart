@@ -765,6 +765,8 @@ void main() {
         start: '/history?range=month&outcome=not_delivered',
       );
       expect(repo.calls, hasLength(1));
+      // The row opened scrolled to "Not delivered", at its far end.
+      await tester.ensureVisible(find.byKey(const Key('outcome-failed')));
       await tester.tap(find.byKey(const Key('outcome-failed')));
       await _settle(tester);
       expect(repo.calls, hasLength(2));

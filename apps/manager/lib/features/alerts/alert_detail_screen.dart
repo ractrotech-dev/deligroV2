@@ -10,6 +10,7 @@ import '../../state/providers.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/fit.dart';
 import 'alert_labels.dart';
 
 /// One alert and what happened to it: opened, acknowledged, reopened,
@@ -26,7 +27,7 @@ class AlertDetailScreen extends ConsumerWidget {
     final when = DateFormat('d MMM, h:mm a');
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: const Text('Alert'), backgroundColor: c.bg),
+      appBar: AppBar(title: const OneLine('Alert'), backgroundColor: c.bg),
       body: AsyncView(
         value: ref.watch(alertDetailProvider(alertId)),
         onRetry: () => ref.invalidate(alertDetailProvider(alertId)),

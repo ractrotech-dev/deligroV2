@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
+import '../../widgets/fit.dart';
 
 /// Quick picks for each intervention — one tap fills the reason, and the
 /// manager can still edit it.
@@ -33,6 +34,7 @@ Future<String?> showReasonDialog(
   String hint = 'Reason',
   String submitLabel = 'Submit',
   String? message,
+  String? warning,
   int minLength = 3,
   int maxLength = 300,
   String? initialText,
@@ -49,6 +51,7 @@ Future<String?> showReasonDialog(
         hint: hint,
         submitLabel: submitLabel,
         message: message,
+        warning: warning,
         minLength: minLength,
         maxLength: maxLength,
       ),
@@ -64,6 +67,7 @@ class _ReasonDialog extends StatefulWidget {
     required this.hint,
     required this.submitLabel,
     required this.message,
+    required this.warning,
     required this.minLength,
     required this.maxLength,
   });
@@ -74,6 +78,9 @@ class _ReasonDialog extends StatefulWidget {
   final String hint;
   final String submitLabel;
   final String? message;
+
+  /// What this would cost someone, in a red box above the reason.
+  final String? warning;
   final int minLength;
   final int maxLength;
 
@@ -112,14 +119,38 @@ class _ReasonDialogState extends State<_ReasonDialog> {
               Text(widget.message!, style: TextStyle(color: c.ink, height: 1.4)),
               const SizedBox(height: 12),
             ],
+            if (widget.warning != null) ...[
+              Semantics(
+                liveRegion: true,
+                child: Container(
+                  key: const Key('reason-warning'),
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: c.dealSoft, borderRadius: BorderRadius.circular(radiusBlock)),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.warning_amber_rounded, size: 20, color: c.deal),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          widget.warning!,
+                          style: TextStyle(color: c.ink, fontSize: 14, fontWeight: FontWeight.w600, height: 1.4),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
             if (widget.quickPicks.isNotEmpty) ...[
               Wrap(
                 spacing: 8,
-                runSpacing: 8,
                 children: [
                   for (final p in widget.quickPicks)
                     ActionChip(
-                      label: Text(p),
+                      label: OneLine(p),
                       onPressed: () => setState(() {
                         _text.text = p;
                         _text.selection = TextSelection.collapsed(offset: p.length);
@@ -154,7 +185,7 @@ class _ReasonDialogState extends State<_ReasonDialog> {
         FilledButton(
           key: const Key('reason-submit'),
           onPressed: _ok ? () => Navigator.pop(context, _text.text.trim()) : null,
-          child: Text(widget.submitLabel),
+          child: OneLine(widget.submitLabel),
         ),
       ],
     );
@@ -176,7 +207,7 @@ Future<bool> confirm(
         content: Text(message),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(no)),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(yes)),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: OneLine(yes)),
         ],
       ),
     ) ??

@@ -9,6 +9,7 @@ import '../../core/receipt_photo.dart';
 import '../../state/cash.dart';
 import '../../state/providers.dart' show riderKeyProvider;
 import '../../theme/app_theme.dart';
+import '../../widgets/common.dart' show ButtonPair;
 import 'cash_errors.dart';
 
 /// The longest note the server keeps.
@@ -23,6 +24,7 @@ Future<bool?> showDepositSheet(BuildContext context, {required int available}) =
       context: context,
       useRootNavigator: true,
       isScrollControlled: true,
+      useSafeArea: true,
       // No swipe-away: a deposit that is being sent cannot be closed under
       // the rider (the sheet has its own Cancel).
       enableDrag: false,
@@ -148,7 +150,7 @@ class _DepositSheetState extends ConsumerState<DepositSheet> {
           bottom: MediaQuery.viewInsetsOf(context).bottom,
         ),
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+          padding: const EdgeInsets.fromLTRB(24, 22, 24, 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -221,7 +223,7 @@ class _DepositSheetState extends ConsumerState<DepositSheet> {
                   items: [
                     const DropdownMenuItem<String?>(
                       value: null,
-                      child: Text('Any manager or the owner'),
+                      child: Text('Any manager or the owner', overflow: TextOverflow.ellipsis),
                     ),
                     for (final m in list)
                       DropdownMenuItem<String?>(
@@ -275,6 +277,7 @@ class _DepositSheetState extends ConsumerState<DepositSheet> {
               Row(
                 children: [
                   Expanded(
+                    flex: 2,
                     child: OutlinedButton(
                       key: const Key('deposit-cancel'),
                       onPressed: _busy ? null : () => Navigator.pop(context),
@@ -283,7 +286,7 @@ class _DepositSheetState extends ConsumerState<DepositSheet> {
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    flex: 2,
+                    flex: 3,
                     child: FilledButton(
                       key: const Key('deposit-send'),
                       onPressed: _busy ? null : _send,
@@ -371,26 +374,19 @@ class _PhotoRow extends StatelessWidget {
           style: TextStyle(color: c.muted, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                key: const Key('deposit-photo-camera'),
-                onPressed: busy ? null : onCamera,
-                icon: const Icon(Icons.photo_camera_outlined),
-                label: const Text('Take photo'),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: OutlinedButton.icon(
-                key: const Key('deposit-photo-gallery'),
-                onPressed: busy ? null : onGallery,
-                icon: const Icon(Icons.photo_library_outlined),
-                label: const Text('Choose'),
-              ),
-            ),
-          ],
+        ButtonPair(
+          OutlinedButton.icon(
+            key: const Key('deposit-photo-camera'),
+            onPressed: busy ? null : onCamera,
+            icon: const Icon(Icons.photo_camera_outlined),
+            label: const Text('Take photo'),
+          ),
+          OutlinedButton.icon(
+            key: const Key('deposit-photo-gallery'),
+            onPressed: busy ? null : onGallery,
+            icon: const Icon(Icons.photo_library_outlined),
+            label: const Text('Choose'),
+          ),
         ),
         if (error != null)
           Padding(

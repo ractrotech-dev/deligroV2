@@ -1,3 +1,4 @@
+import 'package:deligro_motion/deligro_motion.dart';
 import 'package:deligro_privacy/deligro_privacy.dart' show PermissionCard;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +7,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/api.dart';
 import '../../state/dashboard.dart';
+import '../../state/festival.dart';
 import '../../state/privacy.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
@@ -33,6 +35,7 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final me = ref.watch(managerMeProvider).value;
     final noZones = me?.hasNoZones ?? false;
+    final festival = ref.watch(festivalProvider);
     final c = context.colors;
     return DashboardVisibility(
       child: Scaffold(
@@ -67,6 +70,17 @@ class HomeScreen extends ConsumerWidget {
                         gate: ref.watch(permissionGateProvider),
                         id: 'manager_notifications',
                         margin: const EdgeInsets.only(top: 12),
+                      ),
+                      SoftReveal(
+                        child: festival == null || festival.title.isEmpty
+                            ? const SizedBox(width: double.infinity)
+                            : Padding(
+                                padding: const EdgeInsets.only(top: 12),
+                                child: SizedBox(
+                                  width: double.infinity,
+                                  child: FestivalBanner(festival, compact: true, radius: radiusBlock),
+                                ),
+                              ),
                       ),
                     ],
                   ),
@@ -127,22 +141,24 @@ class _Dashboard extends ConsumerWidget {
             if (e is ApiException && e.unauthorized) Future.microtask(() => handleUnauthorized(ref, e));
             return ErrorRetry(error: e, onRetry: () => ref.invalidate(dashboardProvider));
           },
-          data: (d) => Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              DashboardGrid(
-                data: d,
-                onOpen: (p) => HomeScreen.open(context, p),
-                canOpen: (f) => me != null && (me.isAdmin || me.can(f.permission)),
-              ),
-              if (d.generatedAt != null) ...[
-                const SizedBox(height: 10),
-                Text(
-                  'Updated ${DateFormat('h:mm a').format(d.generatedAt!.toLocal())} · refreshes every 30 seconds',
-                  style: TextStyle(fontSize: 12, color: c.muted),
+          data: (d) => FadeRise(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                DashboardGrid(
+                  data: d,
+                  onOpen: (p) => HomeScreen.open(context, p),
+                  canOpen: (f) => me != null && (me.isAdmin || me.can(f.permission)),
                 ),
+                if (d.generatedAt != null) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    'Updated ${DateFormat('h:mm a').format(d.generatedAt!.toLocal())} · refreshes every 30 seconds',
+                    style: TextStyle(fontSize: 12, color: c.muted),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         );
   }

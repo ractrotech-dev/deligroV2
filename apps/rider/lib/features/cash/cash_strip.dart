@@ -49,7 +49,11 @@ class CashPanel extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(label, style: muted.copyWith(fontWeight: FontWeight.w700)),
-          Text(money(amount), style: dataStyle(context, size: 18, weight: FontWeight.w800)),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(money(amount), style: dataStyle(context, size: 18, weight: FontWeight.w800)),
+          ),
           Text(caption, style: muted),
         ],
       ),
@@ -75,10 +79,14 @@ class CashPanel extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text('Cash to submit', style: muted.copyWith(fontWeight: FontWeight.w700)),
-                          Text(
-                            money(s.available),
-                            key: const Key('home-cash-amount'),
-                            style: dataStyle(context, size: 28, weight: FontWeight.w800).copyWith(color: tone),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              money(s.available),
+                              key: const Key('home-cash-amount'),
+                              style: dataStyle(context, size: 28, weight: FontWeight.w800).copyWith(color: tone),
+                            ),
                           ),
                           Text(
                             s.submittedAwaiting > 0

@@ -1,3 +1,4 @@
+import 'package:deligro_motion/deligro_motion.dart' show sheetInset;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -13,6 +14,7 @@ import '../../state/finance.dart';
 import '../../state/providers.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/fit.dart';
 
 /// "Put up for payment": builds a settlement draft for a shop and asks a
 /// different person to approve it (§7 permission rule, maker–checker).
@@ -21,8 +23,8 @@ Future<void> showInitiateSettlementSheet(BuildContext context, {required VendorD
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (_) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      builder: (sheet) => Padding(
+        padding: EdgeInsets.only(bottom: sheetInset(sheet)),
         child: _InitiateSheet(due: due),
       ),
     );
@@ -222,7 +224,7 @@ class _InitiateSheetState extends ConsumerState<_InitiateSheet> {
           Text('Put up for payment', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: c.ink)),
           const SizedBox(height: 10),
           Text(rupeesSigned(done.settlement.netPayable), style: dataStyle(context, size: 26, weight: FontWeight.w800)),
-          Text('${due.vendor.name} · ${count(done.settlement.orders)} orders', style: TextStyle(color: c.muted)),
+          Text('${due.vendor.name} · ${counted(done.settlement.orders, 'order')}', style: TextStyle(color: c.muted)),
           const SizedBox(height: 10),
           Text('Waiting for approval by someone else. Nothing is paid until they approve it with the bank reference.',
               style: TextStyle(color: c.amberText, fontWeight: FontWeight.w600)),
@@ -249,21 +251,16 @@ class _InitiateSheetState extends ConsumerState<_InitiateSheet> {
         ),
         const SizedBox(height: 10),
         if (!_singleOrder)
-          Row(children: [
-            Expanded(
-              child: OutlinedButton(
-                key: const Key('initiate-from'),
-                onPressed: () => _pick(true),
-                child: Text('From ${ymd(_from)}'),
-              ),
+          ButtonGrid(children: [
+            OutlinedButton(
+              key: const Key('initiate-from'),
+              onPressed: () => _pick(true),
+              child: OneLine('From ${ymd(_from)}'),
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: OutlinedButton(
-                key: const Key('initiate-to'),
-                onPressed: () => _pick(false),
-                child: Text('To ${ymd(_to)}'),
-              ),
+            OutlinedButton(
+              key: const Key('initiate-to'),
+              onPressed: () => _pick(false),
+              child: OneLine('To ${ymd(_to)}'),
             ),
           ])
         else

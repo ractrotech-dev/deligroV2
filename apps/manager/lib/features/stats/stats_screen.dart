@@ -9,6 +9,7 @@ import '../../state/session.dart';
 import '../../state/stats.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/zone_picker.dart';
 import '../home/dashboard_grid.dart' show wideBreakpoint;
 import 'peak_hours_grid.dart';
@@ -34,7 +35,7 @@ class StatsScreen extends ConsumerWidget {
     final title = vendorId == null ? 'Statistics' : 'Statistics · ${vendorName ?? 'Vendor'}';
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(title: OneLine(title)),
       body: me == null
           ? const Center(child: CircularProgressIndicator())
           : !allowed
@@ -117,7 +118,6 @@ class _PeriodPicker extends ConsumerWidget {
     };
     return Wrap(
       spacing: 8,
-      runSpacing: 8,
       children: [
         for (final p in Period.values)
           ChoiceChip(
@@ -250,7 +250,7 @@ class _Sections extends ConsumerWidget {
             name: d.bestVendors[i].name,
             value: rupees(d.bestVendors[i].sales),
             note: [
-              '${count(d.bestVendors[i].orders)} orders',
+              counted(d.bestVendors[i].orders, 'order'),
             ],
             rating: d.bestVendors[i].rating,
           ),
@@ -280,14 +280,14 @@ class _Sections extends ConsumerWidget {
             key: Key('city-${city.cityName}'),
             name: city.cityName,
             value: rupees(city.sales),
-            note: ['${count(city.orders)} orders · city total'],
+            note: ['${counted(city.orders, 'order')} · city total'],
             emphasis: true,
           ),
           for (final z in d.byZone.where((z) => z.cityName == city.cityName))
             _Ranked(
               name: '${city.cityName} · ${z.zoneName}',
               value: rupees(z.sales),
-              note: ['${count(z.orders)} orders'],
+              note: [counted(z.orders, 'order')],
               indent: true,
             ),
         ],
@@ -295,7 +295,7 @@ class _Sections extends ConsumerWidget {
           _Ranked(
             name: z.cityName == null ? z.zoneName : '${z.cityName} · ${z.zoneName}',
             value: rupees(z.sales),
-            note: ['${count(z.orders)} orders'],
+            note: [counted(z.orders, 'order')],
           ),
       ]),
     );
@@ -522,10 +522,10 @@ class _Ranked extends StatelessWidget {
               if (note.isNotEmpty) Text(note.join(' · '), style: TextStyle(fontSize: 12, color: c.muted)),
               if (rating != null) ...[
                 const SizedBox(width: 8),
-                Icon(Icons.star_rounded, size: 13, color: c.popInk),
+                Icon(Icons.star_rounded, size: 13, color: c.amberText),
                 const SizedBox(width: 2),
                 Text(rating!.toStringAsFixed(1),
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: c.popInk)),
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: c.amberText)),
               ],
             ]),
           ]),

@@ -58,8 +58,7 @@ class TicketSummaryTile extends StatelessWidget {
                 children: [
                   Text('#${t.number}', style: dataStyle(context, size: 13, weight: FontWeight.w700)),
                   const SizedBox(width: 8),
-                  Flexible(child: StatusText(t.status.label, color: ticketStatusColor(c, t.status))),
-                  const Spacer(),
+                  Expanded(child: StatusText(t.status.label, color: ticketStatusColor(c, t.status))),
                   if (t.priority != TicketPriority.normal)
                     Text(priorityLabel(t.priority), style: TextStyle(color: c.deal, fontSize: 12, fontWeight: FontWeight.w700)),
                 ],

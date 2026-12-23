@@ -1,3 +1,4 @@
+import 'package:deligro_motion/deligro_motion.dart' show PressScale;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -12,6 +13,7 @@ import '../../state/clock.dart';
 import '../../state/history.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/entrance.dart';
 import '../earnings/earnings_widgets.dart' show StatusChip;
 import 'history_detail_screen.dart';
 import 'history_filters.dart';
@@ -146,6 +148,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
       if (!s.loaded && !s.loading) _list.load();
     }
   }
+
+  final _entrance = Entrance();
 
   void _maybeLoadMore() {
     if (!_scroll.hasClients) return;
@@ -327,10 +331,14 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
           );
         }
         final item = s.items[i];
-        return HistoryRow(
-          item: item,
-          onTap: () =>
-              context.push('$historyPath/order/${item.orderId}', extra: item),
+        return _entrance.wrap(
+          item.orderId,
+          i,
+          HistoryRow(
+            item: item,
+            onTap: () =>
+                context.push('$historyPath/order/${item.orderId}', extra: item),
+          ),
         );
       },
     );
@@ -410,7 +418,8 @@ class HistoryRow extends StatelessWidget {
       button: true,
       label: '${item.code}, ${item.outcome.label}, ${item.shop}',
       excludeSemantics: true,
-      child: Material(
+      child: PressScale(
+        child: Material(
         color: c.surface,
         borderRadius: BorderRadius.circular(radiusBlock),
         child: InkWell(
@@ -487,6 +496,7 @@ class HistoryRow extends StatelessWidget {
               ],
             ),
           ),
+        ),
         ),
       ),
     );

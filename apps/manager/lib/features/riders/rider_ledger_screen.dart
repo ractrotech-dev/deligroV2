@@ -6,6 +6,7 @@ import '../../models/rider.dart';
 import '../../state/providers.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/fit.dart';
 import '../orders/order_labels.dart' show StatusText;
 import '../vendors/vendor_tabs.dart' show Figure, InfoSection;
 
@@ -47,7 +48,7 @@ class _RiderLedgerScreenState extends ConsumerState<RiderLedgerScreen> {
         );
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: const Text('Ledger'), backgroundColor: c.bg),
+      appBar: AppBar(title: const OneLine('Ledger'), backgroundColor: c.bg),
       body: AsyncView(
         value: ref.watch(_ledgerProvider(key)),
         onRetry: () => ref.invalidate(_ledgerProvider(key)),

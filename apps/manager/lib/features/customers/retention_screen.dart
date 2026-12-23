@@ -8,6 +8,7 @@ import '../../models/orders.dart' show istOffset;
 import '../../state/customers.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/zone_picker.dart';
 import '../marketing/form_bits.dart';
 
@@ -34,7 +35,7 @@ class _RetentionScreenState extends ConsumerState<RetentionScreen> {
     return Scaffold(
       backgroundColor: c.bg,
       appBar: AppBar(
-        title: const Text('Retention'),
+        title: const OneLine('Retention'),
         backgroundColor: c.bg,
         actions: const [Padding(padding: EdgeInsets.only(right: 12), child: ZonePickerChip())],
       ),
@@ -82,7 +83,7 @@ class _RetentionScreenState extends ConsumerState<RetentionScreen> {
   }
 
   Widget _fig(BuildContext context, String v, String label) => SizedBox(
-        width: 140,
+        width: 130,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(v, style: dataStyle(context, size: 18, weight: FontWeight.w700)),
           Text(label, style: TextStyle(fontSize: 12, color: context.colors.muted)),
@@ -96,7 +97,14 @@ class _RetentionScreenState extends ConsumerState<RetentionScreen> {
         : (num ? dataStyle(context, size: 13) : TextStyle(fontSize: 13.5, color: c.ink));
     Widget cell(String t, String suffix, {int flex = 2, bool num = true}) => Expanded(
           flex: flex,
-          child: Text(t, key: cohort == null ? null : Key('cohort-$cohort-$suffix'), textAlign: num ? TextAlign.right : TextAlign.left, style: s(num)),
+          child: Padding(
+            padding: EdgeInsets.only(left: num ? 6 : 0),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: num ? Alignment.centerRight : Alignment.centerLeft,
+              child: Text(t, key: cohort == null ? null : Key('cohort-$cohort-$suffix'), softWrap: false, style: s(num)),
+            ),
+          ),
         );
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 8),

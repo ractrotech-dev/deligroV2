@@ -85,6 +85,7 @@ class CartState {
   bool get isEmpty => lines.isEmpty;
   int get count => lines.fold(0, (s, l) => s + l.qty);
   int get subtotal => lines.fold(0, (s, l) => s + l.qty * l.price);
+
   /// Units of this dish across all its sizes and add-ons.
   int qtyOf(String itemId) =>
       lines.where((l) => l.itemId == itemId).fold(0, (s, l) => s + l.qty);
@@ -191,6 +192,14 @@ class CartNotifier extends Notifier<CartState> {
   }
 
   void clear() => _set(const CartState());
+
+  /// Puts today's unit prices (by [CartLine.key]) on the basket, after the server
+  /// said a price had changed. A line it doesn't name keeps its price.
+  void reprice(Map<String, int> prices) => _set(CartState(
+        slug: state.slug,
+        restaurantName: state.restaurantName,
+        lines: [for (final l in state.lines) l.copyWith(price: prices[l.key])],
+      ));
 
   /// Refills the basket from a past order at today's prices, dropping dishes
   /// that are gone or sold out, and customised ones (a size or add-ons),

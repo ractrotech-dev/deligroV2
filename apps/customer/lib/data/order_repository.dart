@@ -45,7 +45,38 @@ class OrderRepository {
       if (statuses != null) q = q.inFilter('status', statuses);
       return q.order('created_at', ascending: false).limit(limit);
     });
-    return [for (final r in rows) Order.fromRow(r)];
+    return [for (final r in await _withHiddenShops(rows)) Order.fromRow(r)];
+  }
+
+  /// The database hides a shop that is switched off, and its orders then read
+  /// "Restaurant". The server knows the name of any shop on the customer's own
+  /// orders. Asked only when one is missing; without an answer the rows stay as they are.
+  Future<List<Map<String, dynamic>>> _withHiddenShops(List<Map<String, dynamic>> rows) async {
+    final ids = [
+      for (final r in rows)
+        if (r['restaurants'] == null) '${r['id']}',
+    ];
+    if (ids.isEmpty) return rows;
+    try {
+      final res = await _api.get('/api/orders/shops', query: {'ids': ids.join(',')});
+      final shops = (res['shops'] as Map?) ?? const {};
+      return [
+        for (final r in rows)
+          if (r['restaurants'] == null && shops[r['id']] is Map)
+            {
+              ...r,
+              'restaurants': {
+                'name': (shops[r['id']] as Map)['name'],
+                'image_url': (shops[r['id']] as Map)['image'],
+                'accent_tint': (shops[r['id']] as Map)['accent'],
+              },
+            }
+          else
+            r,
+      ];
+    } catch (_) {
+      return rows;
+    }
   }
 
   Future<Order?> activeOrder() async {
@@ -55,7 +86,7 @@ class OrderRepository {
 
   Future<Order?> byId(String id) async {
     final row = await _withOptions((columns) => _db.from('orders').select(columns).eq('id', id).maybeSingle());
-    return row == null ? null : Order.fromRow(row);
+    return row == null ? null : Order.fromRow((await _withHiddenShops([row])).single);
   }
 
   /// Delivered/cancelled orders before [before], 100 per page.

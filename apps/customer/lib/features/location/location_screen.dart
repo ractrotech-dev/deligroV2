@@ -402,13 +402,12 @@ class _FailureCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 10),
-            Row(
+            Wrap(
+              spacing: 8,
               children: [
                 OutlinedButton(onPressed: onAction, child: Text(action)),
-                if (result == LocateResult.serviceOff || result == LocateResult.deniedForever) ...[
-                  const SizedBox(width: 8),
+                if (result == LocateResult.serviceOff || result == LocateResult.deniedForever)
                   TextButton(onPressed: onRetry, child: const Text('Try again')),
-                ],
               ],
             ),
           ],

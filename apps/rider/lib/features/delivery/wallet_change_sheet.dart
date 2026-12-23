@@ -31,6 +31,7 @@ Future<WalletChangeResult?> showWalletChangeSheet(
 }) =>
     showModalBottomSheet<WalletChangeResult>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       useSafeArea: true,
       builder: (_) => WalletChangeSheet(orderId: orderId, cashDue: cashDue, maxPerOrder: maxPerOrder),
@@ -90,64 +91,68 @@ class _WalletChangeSheetState extends ConsumerState<WalletChangeSheet> {
     final change = _change;
     final overLimit = change > widget.maxPerOrder;
     final ready = !_busy && change > 0 && !overLimit && _code.text.trim().length == 6;
+    // Scrolls: with the keyboard up, a small phone has no room for all of it.
     return Padding(
-      padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Text('Add the change to the wallet', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 4),
-          Text('Collect ${rupees(widget.cashDue)}. You hand over all the cash you received.',
-              style: TextStyle(color: c.muted, fontSize: 14)),
-          const SizedBox(height: 14),
-          TextField(
-            key: const Key('wallet-received'),
-            controller: _received,
-            autofocus: true,
-            enabled: !_busy,
-            keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
-            decoration: const InputDecoration(labelText: 'Cash received'),
-            onChanged: (_) => setState(() {}),
-          ),
-          if (change > 0) ...[
-            const SizedBox(height: 8),
-            Text(
-              overLimit
-                  ? 'That is ${rupees(change)}, more than the ${rupees(widget.maxPerOrder)} you can add. Give the change in cash.'
-                  : '${rupees(change)} goes to the customer\'s wallet.',
-              key: const Key('wallet-change-preview'),
-              style: TextStyle(fontWeight: FontWeight.w700, color: overLimit ? c.deal : c.ink),
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.paddingOf(context).bottom),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text('Add the change to the wallet', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 4),
+            Text('Collect ${rupees(widget.cashDue)}. You hand over all the cash you received.',
+                style: TextStyle(color: c.muted, fontSize: 14)),
+            const SizedBox(height: 14),
+            TextField(
+              key: const Key('wallet-received'),
+              controller: _received,
+              autofocus: true,
+              enabled: !_busy,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
+              decoration: const InputDecoration(labelText: 'Cash received'),
+              onChanged: (_) => setState(() {}),
+            ),
+            if (change > 0) ...[
+              const SizedBox(height: 8),
+              Text(
+                overLimit
+                    ? 'That is ${rupees(change)}, more than the ${rupees(widget.maxPerOrder)} you can add. Give the change in cash.'
+                    : '${rupees(change)} goes to the customer\'s wallet.',
+                key: const Key('wallet-change-preview'),
+                style: TextStyle(fontWeight: FontWeight.w700, color: overLimit ? c.deal : c.ink),
+              ),
+            ],
+            const SizedBox(height: 12),
+            TextField(
+              key: const Key('wallet-code'),
+              controller: _code,
+              enabled: !_busy,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
+              decoration: const InputDecoration(labelText: 'Customer\'s code'),
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 4),
+            Text('The customer sees this code on their order screen.', style: TextStyle(color: c.muted, fontSize: 13)),
+            if (_error != null) ...[
+              const SizedBox(height: 10),
+              Text(_error!, key: const Key('wallet-error'), style: TextStyle(color: c.deal, fontWeight: FontWeight.w700)),
+            ],
+            const SizedBox(height: 14),
+            FilledButton(
+              key: const Key('wallet-add'),
+              onPressed: ready ? _submit : null,
+              child: Text(_busy ? 'Adding…' : 'Add to wallet'),
+            ),
+            TextButton(
+              onPressed: _busy ? null : () => Navigator.of(context).pop(),
+              child: const Text('Close, give cash instead'),
             ),
           ],
-          const SizedBox(height: 12),
-          TextField(
-            key: const Key('wallet-code'),
-            controller: _code,
-            enabled: !_busy,
-            keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
-            decoration: const InputDecoration(labelText: 'Customer\'s code'),
-            onChanged: (_) => setState(() {}),
-          ),
-          const SizedBox(height: 4),
-          Text('The customer sees this code on their order screen.', style: TextStyle(color: c.muted, fontSize: 13)),
-          if (_error != null) ...[
-            const SizedBox(height: 10),
-            Text(_error!, key: const Key('wallet-error'), style: TextStyle(color: c.deal, fontWeight: FontWeight.w700)),
-          ],
-          const SizedBox(height: 14),
-          FilledButton(
-            key: const Key('wallet-add'),
-            onPressed: ready ? _submit : null,
-            child: Text(_busy ? 'Adding…' : 'Add to wallet'),
-          ),
-          TextButton(
-            onPressed: _busy ? null : () => Navigator.of(context).pop(),
-            child: const Text('Close, give cash instead'),
-          ),
-        ],
+        ),
       ),
     );
   }

@@ -178,10 +178,13 @@ class HelpScreen extends ConsumerWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(ch.label, style: TextStyle(fontSize: 12, color: c.muted)),
-                              Text(ch.value,
+                              // Whole at any text size: it is there to be read and copied down.
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(ch.value,
                                   maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
+                              ),
                             ],
                           ),
                         ),

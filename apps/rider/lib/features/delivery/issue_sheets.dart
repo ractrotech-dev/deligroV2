@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
+import 'package:deligro_motion/deligro_motion.dart' show sheetInset;
 import 'package:flutter/material.dart';
 
 import '../../core/api.dart';
@@ -145,6 +147,7 @@ Future<String?> showIssueMenu(
 }) {
   return showModalBottomSheet<String>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
     builder: (context) => _IssueMenu(title: title, kinds: kinds, unreachable: unreachable),
@@ -186,7 +189,7 @@ class _IssueMenuState extends State<_IssueMenu> {
     final c = context.colors;
     final gate = widget.unreachable?.call();
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
+      padding: EdgeInsets.fromLTRB(8, 0, 8, 16 + sheetInset(context)),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -234,6 +237,7 @@ Future<bool> showIssueSheet(
 }) async {
   final sent = await showModalBottomSheet<bool>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
     builder: (context) => _IssueSheet(kind: kind, takePhoto: takePhoto, send: send),
@@ -317,7 +321,7 @@ class _IssueSheetState extends State<_IssueSheet> {
     final c = context.colors;
     final kind = widget.kind;
     return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
+      padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + sheetInset(context)),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -343,20 +347,28 @@ class _IssueSheetState extends State<_IssueSheet> {
               decoration: const InputDecoration(hintText: 'Say what is wrong', counterText: ''),
             )
           else
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (var i = 0; i < kind.reasons.length; i++)
-                  ChoiceChip(
-                    key: Key('issue-reason-$i'),
-                    label: Text(kind.reasons[i]),
-                    selected: _picked == i,
-                    onSelected: _busy ? null : (_) => setState(() => _picked = i),
-                    labelStyle: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: c.ink),
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-                  ),
-              ],
+            LayoutBuilder(
+              builder: (context, box) => Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (var i = 0; i < kind.reasons.length; i++)
+                    ChoiceChip(
+                      key: Key('issue-reason-$i'),
+                      // A long reason wraps in large text. The chip takes its
+                      // height from the label's own width, so the label is held
+                      // to the room left beside the padding and the tick.
+                      label: ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: math.max(120, box.maxWidth - 72)),
+                        child: Text(kind.reasons[i], maxLines: 3, softWrap: true, overflow: TextOverflow.visible),
+                      ),
+                      selected: _picked == i,
+                      onSelected: _busy ? null : (_) => setState(() => _picked = i),
+                      labelStyle: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: c.ink),
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                    ),
+                ],
+              ),
             ),
           const SizedBox(height: 14),
           TextField(

@@ -6,6 +6,7 @@ import '../../models/cash.dart';
 import '../../state/cash.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/polling.dart';
 import 'deposit_card.dart';
 
@@ -63,15 +64,17 @@ class _CashScreenState extends ConsumerState<CashScreen> {
     return Scaffold(
       backgroundColor: c.bg,
       appBar: AppBar(
-        title: const Text('Cash deposits'),
+        title: const OneLine('Cash deposits'),
         backgroundColor: c.bg,
         actions: [
           // Cash collected vs deposited, rider by rider and day by day.
           TextButton(
             key: const Key('cash-reconciliation'),
             onPressed: () => context.push('/more/cash/reconciliation'),
-            child: const Text('Reconciliation'),
+            // Beside the title, so it grows less than the page does.
+            child: Text('Reconciliation', textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.1)),
           ),
+          const SizedBox(width: 8),
         ],
       ),
       body: Polling(

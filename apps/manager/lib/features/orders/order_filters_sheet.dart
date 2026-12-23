@@ -122,7 +122,7 @@ class _FiltersSheetState extends State<_FiltersSheet> {
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
                   children: [
                     heading('Date & time'),
-                    Wrap(spacing: 8, runSpacing: 8, children: [
+                    Wrap(spacing: 8, children: [
                       ActionChip(label: Text('Today'), onPressed: () => _quick(0)),
                       ActionChip(label: Text('Yesterday'), onPressed: () => _quick(1)),
                       ActionChip(label: Text('Last 7 days'), onPressed: () => _quick(6, span: 7)),
@@ -178,7 +178,7 @@ class _FiltersSheetState extends State<_FiltersSheet> {
                       onChanged: (id) => setState(() => _f = _f.copyWith(riderId: id, riderName: id == null ? null : riders[id])),
                     ),
                     heading('Status'),
-                    Wrap(spacing: 8, runSpacing: 8, children: [
+                    Wrap(spacing: 8, children: [
                       for (final w in _statusWires)
                         FilterChip(
                           key: Key('filters-status-$w'),
@@ -190,7 +190,7 @@ class _FiltersSheetState extends State<_FiltersSheet> {
                         ),
                     ]),
                     heading('Payment'),
-                    Wrap(spacing: 8, runSpacing: 8, children: [
+                    Wrap(spacing: 8, children: [
                       for (final w in _paymentWires)
                         FilterChip(
                           key: Key('filters-payment-$w'),

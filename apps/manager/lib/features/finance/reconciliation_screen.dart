@@ -8,6 +8,7 @@ import '../../state/finance.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/zone_picker.dart';
 import '../orders/order_labels.dart' show StatusText;
 import 'finance_list.dart';
@@ -61,7 +62,7 @@ class _ReconciliationScreenState extends ConsumerState<ReconciliationScreen> {
     return Scaffold(
       backgroundColor: c.bg,
       appBar: AppBar(
-        title: const Text('Reconciliation'),
+        title: const OneLine('Reconciliation'),
         backgroundColor: c.bg,
         actions: const [Padding(padding: EdgeInsets.only(right: 12), child: ZonePickerChip())],
       ),
@@ -76,7 +77,13 @@ class _ReconciliationScreenState extends ConsumerState<ReconciliationScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                 child: SegmentedButton<ReconSection>(
-                  segments: [for (final s in sections) ButtonSegment(value: s, label: Text(s.label))],
+                  // Three names need the width the tick would take.
+                  showSelectedIcon: false,
+                  style: const ButtonStyle(padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 4))),
+                  segments: [
+                    for (final s in sections)
+                      ButtonSegment(value: s, label: OneLine(s.label, style: const TextStyle(fontSize: 13))),
+                  ],
                   selected: {section},
                   onSelectionChanged: (s) => setState(() {
                     _section = s.first;

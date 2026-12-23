@@ -17,7 +17,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
 # versionCode must exceed the Capacitor app's (mobile/roles.json: customer 1).
-version: 2.2.2+6
+version: 2.3.0+7
 
 environment:
   sdk: ^3.13.5
@@ -42,7 +42,6 @@ dependencies:
   intl: ^0.20.3
   cached_network_image: ^4.0.4
   shared_preferences: ^2.5.6
-  google_fonts: ^9.0.0
   url_launcher: ^6.3.3
   geolocator: ^14.1.1
   flutter_map: ^8.3.2
@@ -55,8 +54,13 @@ dependencies:
   # What the app asks the phone for and why, shared by all four apps.
   deligro_privacy:
     path: third_party/deligro_privacy
+  # Festival themes and the motion kit, shared by the four apps.
+  deligro_motion:
+    path: third_party/deligro_motion
 
 dev_dependencies:
+  # Tests only: the apps carry their fonts in deligro_motion.
+  google_fonts: ^9.0.0
   flutter_test:
     sdk: flutter
 

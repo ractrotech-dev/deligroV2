@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:deligro_motion/deligro_motion.dart';
 
 import '../../core/api.dart';
 import '../../models/address.dart';
@@ -126,7 +127,7 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
           ? FloatingActionButton.extended(
               onPressed: _add,
               icon: const Icon(Icons.add_location_alt_rounded),
-              label: const Text('Add address', style: TextStyle(fontWeight: FontWeight.w800)),
+              label: const Text('Add address'),
             )
           : null,
       body: RefreshIndicator(
@@ -260,7 +261,6 @@ class _AddressCard extends StatelessWidget {
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
-            runSpacing: 8,
             children: [
               if (!a.isDefault)
                 _ActionChip(
@@ -313,7 +313,7 @@ class _ActionChip extends StatelessWidget {
         minimumSize: const Size(44, 44),
         padding: const EdgeInsets.symmetric(horizontal: 14),
         foregroundColor: fg,
-        textStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+        textStyle: interStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
         shape: const StadiumBorder(),
       ),
     );

@@ -94,7 +94,7 @@ class _FiltersSheetState extends ConsumerState<_FiltersSheet> {
               ]),
               if (cats.isNotEmpty) ...[
                 _label(c, 'Issue type'),
-                Wrap(spacing: 8, runSpacing: 6, children: [
+                Wrap(spacing: 8, children: [
                   for (final k in cats)
                     ChoiceChip(
                       key: Key('tf-category-$k'),
@@ -105,7 +105,7 @@ class _FiltersSheetState extends ConsumerState<_FiltersSheet> {
                 ]),
               ],
               _label(c, 'Team'),
-              Wrap(spacing: 8, runSpacing: 6, children: [
+              Wrap(spacing: 8, children: [
                 for (final t in TicketTeam.values)
                   ChoiceChip(
                     key: Key('tf-team-${t.wire}'),

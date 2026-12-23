@@ -9,6 +9,7 @@ import '../../state/providers.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/fit.dart';
 
 final _when = DateFormat('d MMM yyyy, h:mm a', 'en_IN');
 String _fmt(DateTime? t) => t == null ? '—' : _when.format(t.toLocal());
@@ -22,7 +23,7 @@ class PermissionsScreen extends ConsumerWidget {
     final c = context.colors;
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: Text('Permissions')),
+      appBar: AppBar(title: OneLine('Permissions')),
       body: AsyncView(
         value: ref.watch(permissionsProvider),
         onRetry: () => ref.invalidate(permissionsProvider),
@@ -161,7 +162,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     }
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: Text('My activity')),
+      appBar: AppBar(title: OneLine('My activity')),
       body: body,
     );
   }
@@ -192,7 +193,7 @@ class SessionsScreen extends ConsumerWidget {
           FilledButton(
             key: const Key('confirm-everywhere'),
             onPressed: () => Navigator.pop(d, true),
-            child: Text('Sign out everywhere'),
+            child: OneLine('Sign out everywhere'),
           ),
         ],
       ),
@@ -212,7 +213,7 @@ class SessionsScreen extends ConsumerWidget {
     final c = context.colors;
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: Text('Signed-in devices')),
+      appBar: AppBar(title: OneLine('Signed-in devices')),
       body: AsyncView(
         value: ref.watch(sessionsProvider),
         onRetry: () => ref.invalidate(sessionsProvider),
@@ -325,7 +326,7 @@ class _PasswordScreenState extends ConsumerState<PasswordScreen> {
     final c = context.colors;
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: Text('Change password')),
+      appBar: AppBar(title: OneLine('Change password')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -387,7 +388,7 @@ class NotificationPrefsScreen extends ConsumerWidget {
     final c = context.colors;
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: Text('Notifications')),
+      appBar: AppBar(title: OneLine('Notifications')),
       body: AsyncView(
         value: ref.watch(notificationPrefsProvider),
         onRetry: () => ref.invalidate(notificationPrefsProvider),

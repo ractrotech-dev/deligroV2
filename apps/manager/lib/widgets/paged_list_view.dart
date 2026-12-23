@@ -1,3 +1,4 @@
+import 'package:deligro_motion/deligro_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,6 +7,7 @@ import '../state/paged.dart';
 import '../state/session.dart';
 import '../theme/app_theme.dart';
 import 'async_view.dart';
+import 'entrance.dart';
 
 /// The body of a paged list: skeletons while page one loads, error with
 /// Retry, the full-screen empty state for an empty section or one quiet line
@@ -49,6 +51,7 @@ class PagedListView<T, C> extends ConsumerStatefulWidget {
 
 class _PagedListViewState<T, C> extends ConsumerState<PagedListView<T, C>> {
   final _scroll = ScrollController();
+  final _entrances = Entrances();
 
   @override
   void initState() {
@@ -122,7 +125,7 @@ class _PagedListViewState<T, C> extends ConsumerState<PagedListView<T, C>> {
               child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4))),
             );
           }
-          return widget.itemBuilder(context, data.items[r]);
+          return _entrances.row('$r', r, widget.itemBuilder(context, data.items[r]));
         },
       ),
     );
@@ -226,16 +229,19 @@ class RowCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Material(
-      color: selected ? c.accentSoft : c.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(radiusBlock),
-        side: BorderSide(color: selected ? c.accent : c.line),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(padding: const EdgeInsets.all(14), child: child),
+    return PressScale(
+      enabled: onTap != null,
+      child: Material(
+        color: selected ? c.accentSoft : c.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radiusBlock),
+          side: BorderSide(color: selected ? c.accent : c.line),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(padding: const EdgeInsets.all(14), child: child),
+        ),
       ),
     );
   }

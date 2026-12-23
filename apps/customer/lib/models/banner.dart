@@ -34,6 +34,10 @@ class PromoBanner {
         tint: r['tint'] as String?,
       );
 
+  /// The one shop this banner is for, if it is for a shop.
+  String? get shopSlug =>
+      targetType == 'restaurant' && (targetValue ?? '').isNotEmpty ? targetValue : null;
+
   /// In-app route for the banner, mirroring src/lib/banner-href.ts. External
   /// links come back as an absolute https URL; null = nowhere to go.
   String? get route {

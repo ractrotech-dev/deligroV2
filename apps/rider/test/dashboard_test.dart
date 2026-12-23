@@ -464,7 +464,7 @@ void main() {
         where.container.invalidate(meProvider);
         await _settle(tester);
         expect(find.byKey(const Key('tile-completed')), findsNothing);
-        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+        expect(find.byKey(const Key('figures-loading')), findsOneWidget);
         // Their own answer, when it comes, is what shows.
         repo.hold!.complete();
         await _settle(tester);

@@ -1,3 +1,4 @@
+import 'package:deligro_motion/deligro_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +8,7 @@ import '../../core/format.dart';
 import '../../models/money.dart';
 import '../../state/money.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/form_bits.dart';
 
 /// Payments & settlements (requirements §4): what Deligro owes the shop now,
@@ -30,7 +32,7 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
       body: switch (async) {
         AsyncData(:final value) => RefreshIndicator(
           onRefresh: () => ref.refresh(paymentsProvider.future),
-          child: _body(value),
+          child: FadeRise(child: _body(value)),
         ),
         AsyncError(:final error) => LoadFailed(error: error, onRetry: () => ref.invalidate(paymentsProvider)),
         _ => const Center(child: CircularProgressIndicator()),
@@ -59,7 +61,7 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
             children: [
               Text(owed ? 'Payment due to you' : 'You owe Deligro', style: TextStyle(color: c.muted, fontSize: 13)),
               const SizedBox(height: 4),
-              Text(
+              OneLine(
                 rupees(p.paymentDue.abs()),
                 style: dataStyle(context, size: 30, weight: FontWeight.w800).copyWith(color: owed ? c.green : c.deal),
               ),
@@ -98,14 +100,14 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
           ),
         ),
         const SectionHeading('How it adds up'),
-        _Breakdown(b: p.breakdown, commissionPct: p.commissionPct),
+        _Breakdown(b: p.breakdown),
         const SizedBox(height: 16),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: SegmentedButton<int>(
             segments: [
-              ButtonSegment(value: 0, label: Text('Settlements · ${p.settlements.length}')),
-              ButtonSegment(value: 1, label: Text('Unpaid · ${p.unpaid.length}')),
+              ButtonSegment(value: 0, label: OneLine('Settlements · ${p.settlements.length}')),
+              ButtonSegment(value: 1, label: OneLine('Unpaid · ${p.unpaid.length}')),
             ],
             selected: {_tab},
             showSelectedIcon: false,
@@ -199,46 +201,47 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
 /// Every delivered order's money, from what customers paid down to what the
 /// shop earns and what is still to be paid out.
 class _Breakdown extends StatelessWidget {
-  const _Breakdown({required this.b, required this.commissionPct});
+  const _Breakdown({required this.b});
 
   final PaymentsBreakdown b;
-  final double commissionPct;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     Widget row(String k, int v, {bool minus = false, bool bold = false, String? note}) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(k, style: TextStyle(fontWeight: bold ? FontWeight.w800 : FontWeight.w500)),
-                if (note != null) Text(note, style: TextStyle(color: c.muted, fontSize: 12)),
-              ],
+          AmountLine(
+            Text(k, style: TextStyle(fontWeight: bold ? FontWeight.w800 : FontWeight.w500)),
+            Text(
+              minus && v != 0 ? '− ${rupees(v)}' : rupees(v),
+              style: dataStyle(context, size: bold ? 16 : 14, weight: bold ? FontWeight.w800 : FontWeight.w600),
             ),
           ),
-          Text(
-            minus && v != 0 ? '− ${rupees(v)}' : rupees(v),
-            style: dataStyle(context, size: bold ? 16 : 14, weight: bold ? FontWeight.w800 : FontWeight.w600),
-          ),
+          // Under the amount too: beside it the note broke into five short lines.
+          if (note != null) Text(note, style: TextStyle(color: c.muted, fontSize: 12)),
         ],
       ),
     );
-    final pct = commissionPct % 1 == 0 ? commissionPct.toStringAsFixed(0) : commissionPct.toStringAsFixed(1);
+
     return Panel(
       child: Column(
         children: [
           row('Total order value', b.orderValue, note: 'What customers paid, incl. delivery and taxes'),
           row('Paid online', b.collectedOnline, note: 'Held by Deligro until payout'),
-          row('Paid in cash or wallet points', b.collectedCash, note: 'Deligro receives it. Your payout is the same either way.'),
+          row(
+            'Paid in cash or wallet points',
+            b.collectedCash,
+            note: 'Deligro receives it. Your payout is the same either way.',
+          ),
           const Divider(height: 18),
           row('Food sales', b.foodSales + b.vendorDiscounts),
           row('Your discounts', b.vendorDiscounts, minus: true),
-          row('Deligro commission ($pct%)', b.commission, minus: true),
+          // No rate here: these orders can have been paid at different ones, and
+          // the server sends only today's. Each statement shows its own.
+          row('Deligro commission', b.commission, minus: true),
           row('GST on commission', b.commissionGst, minus: true),
           if (b.otherCharges > 0) row('Other charges', b.otherCharges, minus: true),
           if (b.refunds > 0) row('Adjustments', b.refunds, minus: true),
@@ -270,13 +273,10 @@ class _Figure extends StatelessWidget {
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text(label, style: TextStyle(color: c.muted, fontSize: 12.5)),
+          OneLine(label, style: TextStyle(color: c.muted, fontSize: 12.5)),
           const SizedBox(height: 2),
-          FittedBox(
-            child: Text(value, style: dataStyle(context, size: 18, weight: FontWeight.w800)),
-          ),
+          OneLine(value, style: dataStyle(context, size: 18, weight: FontWeight.w800)),
           if (note != null)
             Text(
               note!,

@@ -1,3 +1,4 @@
+import 'package:deligro_motion/deligro_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -10,6 +11,7 @@ import '../../models/order.dart';
 import '../../state/orders.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/stage.dart';
 import '../../widgets/states.dart';
 import 'accept_wait.dart';
@@ -101,17 +103,22 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
         ),
         data: (o) => RefreshIndicator(
           onRefresh: () async => ref.invalidate(orderDetailProvider(widget.orderId)),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-            children: [
-              _Header(order: o),
-              if (o.stage == OrderStage.ready || o.status == 'on_the_way') _Pickup(order: o),
-              _Customer(order: o),
-              _Items(order: o),
-              _Bill(order: o),
-              if (o.stage == OrderStage.cancelled) _Cancelled(order: o),
-              _Timeline(order: o),
-            ],
+          child: FadeRise(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              children: [
+                SwapFade(
+                  value: o.status == 'on_the_way' ? o.status : o.stage,
+                  child: _Header(order: o),
+                ),
+                if (o.stage == OrderStage.ready || o.status == 'on_the_way') _Pickup(order: o),
+                _Customer(order: o),
+                _Items(order: o),
+                _Bill(order: o),
+                if (o.stage == OrderStage.cancelled) _Cancelled(order: o),
+                _Timeline(order: o),
+              ],
+            ),
           ),
         ),
       ),
@@ -133,7 +140,7 @@ class _Section extends StatelessWidget {
     final c = context.colors;
     return Container(
       margin: const EdgeInsets.only(top: 12),
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      padding: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
         color: c.surface,
         borderRadius: BorderRadius.circular(radiusBlock),
@@ -142,19 +149,24 @@ class _Section extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  title,
-                  style: TextStyle(color: c.muted, fontSize: 13, fontWeight: FontWeight.w700),
+          // One height with or without a button in it.
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Row(
+              children: [
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: TextStyle(color: c.muted, fontSize: 13, fontWeight: FontWeight.w700),
+                  ),
                 ),
-              ),
-              ?trailing,
-            ],
+                ?trailing,
+                const SizedBox(width: 4),
+              ],
+            ),
           ),
-          const SizedBox(height: 10),
-          child,
+          Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: child),
         ],
       ),
     );
@@ -272,7 +284,10 @@ class _Customer extends ConsumerWidget {
               onPressed: () => launchUrl(Uri(scheme: 'tel', path: phone)),
               icon: const Icon(Icons.call_rounded, size: 18),
               label: Text('Call'),
-              style: TextButton.styleFrom(minimumSize: const Size(44, 36), visualDensity: VisualDensity.compact),
+              style: TextButton.styleFrom(
+                minimumSize: const Size(44, 44),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
             ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -298,6 +313,10 @@ class _Items extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
+    // On a small screen a long dish name needs the full width, so the amount
+    // moves down beside the price of one.
+    final tight = tightWidth(context);
+    Widget amount(OrderLine l) => Text(rupees(l.amount), style: dataStyle(context, size: 14));
     return _Section(
       title: 'Items (${order.itemCount})',
       child: Column(
@@ -308,9 +327,12 @@ class _Items extends ConsumerWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox(
-                    width: 34,
-                    child: Text('${l.qty}×', style: dataStyle(context, size: 14, weight: FontWeight.w800)),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minWidth: 34),
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: Text('${l.qty}×', style: dataStyle(context, size: 14, weight: FontWeight.w800)),
+                    ),
                   ),
                   Expanded(
                     child: Column(
@@ -322,11 +344,18 @@ class _Items extends ConsumerWidget {
                             '+ ${l.addons.join(', ')}',
                             style: TextStyle(color: c.accentInk, fontSize: 13, fontWeight: FontWeight.w700),
                           ),
-                        Text('${rupees(l.price)} each', style: TextStyle(color: c.muted, fontSize: 12.5)),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text('${rupees(l.price)} each', style: TextStyle(color: c.muted, fontSize: 12.5)),
+                            ),
+                            if (tight) amount(l),
+                          ],
+                        ),
                       ],
                     ),
                   ),
-                  Text(rupees(l.amount), style: dataStyle(context, size: 14)),
+                  if (!tight) ...[const SizedBox(width: 8), amount(l)],
                 ],
               ),
             ),
@@ -394,8 +423,8 @@ class _Bill extends ConsumerWidget {
               o.paidInFull
                   ? 'Paid in full to Deligro. No cash to collect.'
                   : o.isCod
-                      ? 'Cash on delivery. The rider collects it.'
-                      : 'Paid online to Deligro.',
+                  ? 'Cash on delivery. The rider collects it.'
+                  : 'Paid online to Deligro.',
               style: TextStyle(color: c.muted, fontSize: 12.5),
             ),
           ),
@@ -530,8 +559,11 @@ class _ActionBar extends ConsumerWidget {
               style: OutlinedButton.styleFrom(
                 foregroundColor: c.deal,
                 side: BorderSide(color: c.deal),
+                // As tall as Accept beside it, and room for its word on a small phone.
+                minimumSize: const Size(48, 52),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
               ),
-              child: Text('Reject'),
+              child: const OneLine('Reject', alignment: Alignment.center),
             ),
           ),
         if (canReject) const SizedBox(width: 10),
@@ -544,7 +576,7 @@ class _ActionBar extends ConsumerWidget {
             builder: (context, wait) => FilledButton.icon(
               onPressed: busy || wait > 0 ? null : () => onAccept(o),
               icon: Icon(wait > 0 ? Icons.hourglass_top_rounded : Icons.check_rounded),
-              label: Text(acceptLabel(wait)),
+              label: OneLine(acceptLabel(wait)),
             ),
           ),
         ),

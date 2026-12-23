@@ -169,7 +169,7 @@ class _StoreEditFormState extends ConsumerState<_StoreEditForm> {
       body: Form(
         key: _form,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
           children: [
             AspectRatio(
               aspectRatio: 16 / 7,
@@ -198,11 +198,13 @@ class _StoreEditFormState extends ConsumerState<_StoreEditForm> {
             ),
             const SizedBox(height: 20),
             TextFormField(controller: _name, decoration: deco('Shop name'), maxLength: 80, validator: required),
+            const SizedBox(height: 8),
             TextFormField(
               controller: _tagline,
               decoration: deco('Tagline', hint: 'e.g. Fresh rolls since 1998'),
               maxLength: 120,
             ),
+            const SizedBox(height: 8),
             TextFormField(
               controller: _description,
               decoration: deco('About the shop'),
@@ -210,6 +212,7 @@ class _StoreEditFormState extends ConsumerState<_StoreEditForm> {
               minLines: 2,
               maxLines: 5,
             ),
+            const SizedBox(height: 8),
             TextFormField(
               controller: _cuisines,
               decoration: deco('Cuisines', hint: 'North Indian, Chinese'),
@@ -231,7 +234,7 @@ class _StoreEditFormState extends ConsumerState<_StoreEditForm> {
               'LOCATION',
               style: TextStyle(color: c.muted, fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: .4),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 14),
             TextFormField(
               controller: _address,
               decoration: deco('Address'),
@@ -240,7 +243,9 @@ class _StoreEditFormState extends ConsumerState<_StoreEditForm> {
               maxLines: 3,
               validator: required,
             ),
+            const SizedBox(height: 8),
             TextFormField(controller: _landmark, decoration: deco('Landmark'), maxLength: 120),
+            const SizedBox(height: 8),
             TextFormField(
               controller: _pincode,
               decoration: deco('Pincode'),
@@ -250,6 +255,7 @@ class _StoreEditFormState extends ConsumerState<_StoreEditForm> {
             ),
             const SizedBox(height: 8),
             Panel(
+              margin: EdgeInsets.zero,
               padding: const EdgeInsets.all(14),
               child: Row(
                 children: [

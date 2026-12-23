@@ -39,7 +39,7 @@ class OfferChip extends StatelessWidget {
     final c = context.colors;
     final (bg, fg, icon, text) = held
         ? (c.greenSoft, c.green, Icons.lock_clock_rounded, 'Held for you')
-        : (c.surface2, c.muted, Icons.public_rounded, 'Open to everyone');
+        : (c.surface, c.muted, Icons.public_rounded, 'Open to everyone');
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
@@ -325,8 +325,10 @@ class OfferRow extends StatelessWidget {
         children: [
           Row(
             children: [
-              Flexible(child: OfferChip(held: held)),
-              const Spacer(),
+              Expanded(
+                child: Align(alignment: Alignment.centerLeft, child: OfferChip(held: held)),
+              ),
+              if (held) const SizedBox(width: 8),
               if (held)
                 Text(
                   formatCountdown(timing.left!),

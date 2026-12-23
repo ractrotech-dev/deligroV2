@@ -1,8 +1,10 @@
+import 'package:deligro_motion/deligro_motion.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/format.dart';
 import '../../models/orders.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/fit.dart';
 import 'order_labels.dart';
 
 /// One order in the list: code and status, vendor and customer, when, how
@@ -22,7 +24,14 @@ class OrderTile extends StatelessWidget {
     final c = context.colors;
     final o = order;
     final who = [o.vendor.name, if (o.customerName != null && o.customerName!.isNotEmpty) o.customerName!].join(' → ');
-    return Material(
+    final tight = tightWidth(context);
+    final status = SwapFade(
+      value: o.status,
+      alignment: Alignment.centerLeft,
+      child: StatusText(statusLabel(o.status), color: statusColor(c, o.status)),
+    );
+    return PressScale(
+      child: Material(
       color: selected ? c.accentSoft : c.surface,
       borderRadius: BorderRadius.circular(radiusBlock),
       child: InkWell(
@@ -47,40 +56,50 @@ class OrderTile extends StatelessWidget {
                         semanticLabel: 'Phone order'),
                   ],
                   const SizedBox(width: 10),
-                  Expanded(child: StatusText(statusLabel(o.status), color: statusColor(c, o.status))),
+                  Expanded(child: tight ? const SizedBox.shrink() : status),
                   Text(rupees(o.total), style: dataStyle(context, size: 15, weight: FontWeight.w700)),
                 ],
               ),
+              // Beside a big amount there is no room for "On the way".
+              if (tight) ...[const SizedBox(height: 4), status],
               const SizedBox(height: 6),
               Text(who,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.ink)),
               const SizedBox(height: 4),
-              Row(
+              // Whole words on a second line rather than "Cash · pen…": how it
+              // is paid is what the manager looks for.
+              Wrap(
+                spacing: 12,
+                runSpacing: 4,
                 children: [
                   Text(placedAt(o.createdAt), style: TextStyle(fontSize: 12.5, color: c.muted)),
-                  _dot(c),
-                  Flexible(
-                    child: Text(
-                      paymentLabel(o.payment),
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: paymentColor(c, o.payment)),
-                    ),
+                  Text(
+                    paymentLabel(o.payment),
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: paymentColor(c, o.payment)),
                   ),
-                  _dot(c),
-                  Icon(Icons.two_wheeler_outlined, size: 14, color: o.rider == null ? c.deal : c.muted),
-                  const SizedBox(width: 3),
-                  Flexible(
-                    child: Text(
-                      o.rider?.name ?? 'No rider',
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.two_wheeler_outlined,
+                        size: 14,
                         color: o.rider == null && o.status.isActive ? c.deal : c.muted,
                       ),
-                    ),
+                      const SizedBox(width: 3),
+                      Flexible(
+                        child: Text(
+                          o.rider?.name ?? 'No rider',
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: o.rider == null && o.status.isActive ? c.deal : c.muted,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -99,13 +118,9 @@ class OrderTile extends StatelessWidget {
           ),
         ),
       ),
+      ),
     );
   }
-
-  Widget _dot(AppColors c) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6),
-        child: Text('·', style: TextStyle(color: c.muted)),
-      );
 }
 
 /// A grey placeholder the shape of a tile, for the first load.

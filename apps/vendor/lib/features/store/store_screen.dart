@@ -1,3 +1,4 @@
+import 'package:deligro_motion/deligro_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +9,7 @@ import '../../models/store.dart';
 import '../../state/session.dart';
 import '../../state/store.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/form_bits.dart';
 import 'open_close.dart';
 
@@ -35,7 +37,7 @@ class StoreScreen extends ConsumerWidget {
       body: switch (async) {
         AsyncData(:final value) => RefreshIndicator(
           onRefresh: () => ref.read(storeProvider.notifier).refresh(),
-          child: _StoreBody(state: value),
+          child: FadeRise(child: _StoreBody(state: value)),
         ),
         AsyncError(:final error) => LoadFailed(error: error, onRetry: () => ref.invalidate(storeProvider)),
         _ => const Center(child: CircularProgressIndicator()),
@@ -144,21 +146,25 @@ class _StatusCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 12,
-                height: 12,
-                decoration: BoxDecoration(color: open ? c.green : c.muted, shape: BoxShape.circle),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  words,
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: open ? c.green : c.ink),
+          SwapFade(
+            value: words,
+            alignment: Alignment.centerLeft,
+            child: Row(
+              children: [
+                Container(
+                  width: 12,
+                  height: 12,
+                  decoration: BoxDecoration(color: open ? c.green : c.muted, shape: BoxShape.circle),
                 ),
-              ),
-            ],
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    words,
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: open ? c.green : c.ink),
+                  ),
+                ),
+              ],
+            ),
           ),
           if (!s.approved) ...[
             const SizedBox(height: 8),
@@ -226,10 +232,9 @@ class _BusyPanel extends ConsumerWidget {
                 : 'Kitchen slammed? Add time to what customers are told, for an hour.',
             style: TextStyle(color: store.busy ? c.ink : c.muted, fontWeight: store.busy ? FontWeight.w700 : null),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 4),
           Wrap(
             spacing: 8,
-            runSpacing: 8,
             children: [
               for (final m in const [10, 20, 30])
                 ChoiceChip(
@@ -292,6 +297,24 @@ class _HoursPanel extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final hasHours = store.openingTime != null && store.closingTime != null;
+    // Two buttons beside the hours leave them too little room on a small phone.
+    final tight = tightWidth(context);
+    final buttons = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (hasHours)
+          IconButton(
+            tooltip: 'Clear hours',
+            icon: const Icon(Icons.close_rounded),
+            onPressed: () => _save(context, ref, {'openingTime': null, 'closingTime': null}),
+          ),
+        IconButton(
+          tooltip: 'Set hours',
+          icon: const Icon(Icons.edit_outlined),
+          onPressed: () => _pickHours(context, ref),
+        ),
+      ],
+    );
     const short = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     return Panel(
       padding: const EdgeInsets.fromLTRB(16, 8, 8, 16),
@@ -301,36 +324,20 @@ class _HoursPanel extends ConsumerWidget {
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: Icon(Icons.schedule_rounded, color: c.ink),
-            title: Text(
+            horizontalTitleGap: 12,
+            title: OneLine(
               hasHours ? '${clock12(store.openingTime)} – ${clock12(store.closingTime)}' : 'No fixed hours',
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
             subtitle: Text(hasHours ? 'The shop opens and closes by itself' : 'Open whenever the shop is switched on'),
-            trailing: canEdit
-                ? Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (hasHours)
-                        IconButton(
-                          tooltip: 'Clear hours',
-                          icon: const Icon(Icons.close_rounded),
-                          onPressed: () => _save(context, ref, {'openingTime': null, 'closingTime': null}),
-                        ),
-                      IconButton(
-                        tooltip: 'Set hours',
-                        icon: const Icon(Icons.edit_outlined),
-                        onPressed: () => _pickHours(context, ref),
-                      ),
-                    ],
-                  )
-                : null,
+            trailing: canEdit && !tight ? buttons : null,
           ),
           const SizedBox(height: 4),
+          if (canEdit && tight) Align(alignment: Alignment.centerRight, child: buttons),
           Text('Weekly off', style: TextStyle(color: c.muted, fontSize: 12.5)),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
           Wrap(
             spacing: 6,
-            runSpacing: 6,
             children: [
               for (var i = 0; i < 7; i++)
                 FilterChip(
@@ -466,10 +473,9 @@ class _OrdersPanel extends ConsumerWidget {
                 'How long does an order usually take?',
                 style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 6),
               Wrap(
                 spacing: 8,
-                runSpacing: 8,
                 children: [
                   for (final m in const [10, 15, 20, 25, 30, 40, 45, 60])
                     ChoiceChip(

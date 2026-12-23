@@ -1,3 +1,4 @@
+import 'package:deligro_motion/deligro_motion.dart' show sheetInset;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/api.dart';
 import '../../core/customer_features.dart';
+import '../../core/format.dart';
 import '../../data/account_repository.dart';
 import '../../state/prefs.dart';
 import '../../state/providers.dart';
@@ -115,9 +117,10 @@ class _Body extends ConsumerWidget {
                 radius: 32,
                 tint: 'linear-gradient(135deg,#ff9a4d,#f2660c)',
                 fallback: _initials(name).isEmpty
-                    ? Icon(Icons.person_rounded, color: context.colors.onAccent, size: 30)
+                    // The circle stays orange under a festival theme, so its ink does too.
+                    ? Icon(Icons.person_rounded, color: AppColors.light.onAccent, size: 30)
                     : Text(_initials(name),
-                        style: TextStyle(color: context.colors.onAccent, fontSize: 22, fontWeight: FontWeight.w800)),
+                        style: TextStyle(color: AppColors.light.onAccent, fontSize: 22, fontWeight: FontWeight.w800)),
               ),
             ),
             const SizedBox(width: 14),
@@ -157,13 +160,13 @@ class _Body extends ConsumerWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.badge_outlined, size: 18, color: c.popInk),
+                Icon(Icons.badge_outlined, size: 18, color: c.ink),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     'This is an operator account (${p.role}), so it can\'t place customer orders. '
                     'Sign in with a customer number to order food.',
-                    style: TextStyle(color: c.popInk, fontSize: 13, fontWeight: FontWeight.w600, height: 1.4),
+                    style: TextStyle(color: c.ink, fontSize: 13, fontWeight: FontWeight.w600, height: 1.4),
                   ),
                 ),
               ],
@@ -200,7 +203,7 @@ class _Body extends ConsumerWidget {
             _Row(
               icon: Icons.savings_outlined,
               tone: c.green,
-              label: walletBalance == null ? 'Wallet' : '$walletBalance points',
+              label: walletBalance == null ? 'Wallet' : '${points(walletBalance)} points',
               detail: 'Change from cash orders. 1 point = ₹1.',
               onTap: () => context.push('/profile/wallet'),
             ),
@@ -363,7 +366,7 @@ class _EditNameSheetState extends ConsumerState<_EditNameSheet> {
   Widget build(BuildContext context) {
     final c = context.colors;
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
+      padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + sheetInset(context)),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,

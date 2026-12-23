@@ -1,3 +1,4 @@
+import 'package:deligro_motion/deligro_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -74,11 +75,13 @@ class OrderDetailBody extends ConsumerWidget {
           Expanded(
             child: RefreshIndicator(
               onRefresh: notifier.refresh,
-              child: ListView(
-                key: const Key('order-detail'),
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                children: _sections(context, d),
+              child: FadeRise(
+                child: ListView(
+                  key: const Key('order-detail'),
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                  children: _sections(context, d),
+                ),
               ),
             ),
           ),
@@ -126,7 +129,11 @@ class OrderDetailBody extends ConsumerWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(o.code, style: dataStyle(context, size: 20, weight: FontWeight.w800)),
-                  StatusText(statusLabel(o.status), color: statusColor(c, o.status), size: 13.5),
+                  SwapFade(
+                    value: o.status,
+                    alignment: Alignment.centerLeft,
+                    child: StatusText(statusLabel(o.status), color: statusColor(c, o.status), size: 13.5),
+                  ),
                 ],
               ),
             ),
@@ -176,21 +183,21 @@ class OrderDetailBody extends ConsumerWidget {
           title: d.drop.label ?? 'Customer address',
           subtitle: d.drop.address,
         ),
+        if (d.drop.landmark != null && d.drop.landmark!.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(left: 34, top: 2),
+            child: Text(d.drop.landmark!, style: TextStyle(fontSize: 13, color: c.muted)),
+          ),
         if (d.drop.note != null && d.drop.note!.isNotEmpty)
           Padding(
             key: const Key('drop-note'),
-            padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8),
+            padding: const EdgeInsets.only(top: 8),
             child: Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(color: c.surface2, borderRadius: BorderRadius.circular(10)),
               child: Text('Note for the rider: ${d.drop.note!}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
             ),
-          ),
-        if (d.drop.landmark != null && d.drop.landmark!.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(left: 34, top: 2),
-            child: Text(d.drop.landmark!, style: TextStyle(fontSize: 13, color: c.muted)),
           ),
       ]),
       if (d.pickup.hasPoint || d.drop.hasPoint || fix != null) ...[
@@ -204,8 +211,12 @@ class OrderDetailBody extends ConsumerWidget {
       ],
       _Heading('Delivery'),
       _Block(children: [
-        Text(deliveryStatusLabel(del?.status ?? o.deliveryStatus),
-            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.ink)),
+        SwapFade(
+          value: del?.status ?? o.deliveryStatus,
+          alignment: Alignment.centerLeft,
+          child: Text(deliveryStatusLabel(del?.status ?? o.deliveryStatus),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.ink)),
+        ),
         const SizedBox(height: 6),
         if (del?.rider != null || o.rider != null)
           _PersonRow(

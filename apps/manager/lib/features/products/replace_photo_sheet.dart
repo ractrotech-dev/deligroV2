@@ -12,6 +12,7 @@ import '../../state/providers.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/fit.dart';
 import 'product_tile.dart';
 
 /// Takes or picks a photo. One seam so tests can hand back a file. The photo
@@ -198,7 +199,7 @@ class _LibraryPickerState extends ConsumerState<_LibraryPicker> {
     final c = context.colors;
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: const Text('Deligro photo library'), backgroundColor: c.bg),
+      appBar: AppBar(title: const OneLine('Deligro photo library'), backgroundColor: c.bg),
       body: Column(
         children: [
           Padding(
@@ -207,7 +208,7 @@ class _LibraryPickerState extends ConsumerState<_LibraryPicker> {
               key: const Key('library-search'),
               decoration: InputDecoration(
                 prefixIcon: const Icon(Icons.search),
-                hintText: 'Search photos (best matches for ${widget.dishName} shown)',
+                hint: HintLine('Search photos (best matches for ${widget.dishName} shown)'),
                 border: const OutlineInputBorder(),
               ),
               onChanged: _search,

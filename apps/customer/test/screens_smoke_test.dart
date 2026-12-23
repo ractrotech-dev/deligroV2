@@ -294,6 +294,26 @@ void main() {
     await tester.pump(const Duration(seconds: 6));
   });
 
+  testWidgets('a menu search opened far down the page shows its first result', (tester) async {
+    await _pump(tester, const RestaurantScreen(slug: 'sonna-da-dhaba'));
+    final page = find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first;
+    for (var i = 0; i < 8; i++) {
+      await tester.drag(page, const Offset(0, -150));
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    await tester.tap(find.byTooltip('Search the menu'));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.enterText(find.byType(TextField), 'biryani');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final heading = find.textContaining(RegExp(r'^\d+ dish(es)?$'));
+    expect(tester.getTopLeft(heading).dy, greaterThanOrEqualTo(tester.getBottomLeft(find.byType(TextField)).dy));
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 6));
+  });
+
   testWidgets('cart state survives into checkout bill', (tester) async {
     _prefs.setString(
       'deligro-cart',

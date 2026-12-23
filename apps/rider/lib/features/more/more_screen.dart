@@ -91,10 +91,16 @@ class MoreScreen extends ConsumerWidget {
                   title: 'Notifications',
                   subtitle: unread > 0 ? '$unread unread' : 'Offers, replies and news',
                   trailing: unread > 0
-                      ? Badge(
-                          key: const Key('notifications-badge'),
-                          label: Text(unread > 99 ? '99+' : '$unread'),
-                          child: Icon(Icons.chevron_right_rounded, color: c.muted),
+                      ? Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Badge(
+                              key: const Key('notifications-badge'),
+                              label: Text(unread > 99 ? '99+' : '$unread'),
+                            ),
+                            const SizedBox(width: 4),
+                            Icon(Icons.chevron_right_rounded, color: c.muted),
+                          ],
                         )
                       : null,
                   onTap: () => context.push(notificationsPath),
@@ -114,6 +120,7 @@ class MoreScreen extends ConsumerWidget {
                               height: 10,
                               decoration: BoxDecoration(color: c.deal, shape: BoxShape.circle),
                             ),
+                            const SizedBox(width: 4),
                             Icon(Icons.chevron_right_rounded, color: c.muted),
                           ],
                         )

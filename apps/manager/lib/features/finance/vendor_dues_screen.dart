@@ -7,6 +7,7 @@ import '../../models/finance.dart';
 import '../../state/finance.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/zone_picker.dart';
 import '../orders/order_labels.dart' show StatusText;
 import 'finance_list.dart';
@@ -33,7 +34,7 @@ class _VendorDuesScreenState extends ConsumerState<VendorDuesScreen> {
     return Scaffold(
       backgroundColor: c.bg,
       appBar: AppBar(
-        title: const Text('Vendor payments due'),
+        title: const OneLine('Vendor payments due'),
         backgroundColor: c.bg,
         actions: const [Padding(padding: EdgeInsets.only(right: 12), child: ZonePickerChip())],
       ),
@@ -57,7 +58,7 @@ class _VendorDuesScreenState extends ConsumerState<VendorDuesScreen> {
             ),
           ),
           if (data != null)
-            TotalsLine(text: '${count(data.counts.count)} shops · ${rupees(data.counts.payable)} due'),
+            TotalsLine(text: '${counted(data.counts.count, 'shop')} · ${rupees(data.counts.payable)} due'),
         ],
         itemBuilder: (context, d) => VendorDueRow(due: d, canInitiate: canInitiate),
       ),
@@ -79,18 +80,16 @@ class VendorDueRow extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(child: Text(d.vendor.name, style: TextStyle(fontWeight: FontWeight.w800, color: c.ink, fontSize: 15))),
-              Text(rupees(d.payable), style: dataStyle(context, size: 16, weight: FontWeight.w800)),
-            ],
+          AmountLine(
+            Text(d.vendor.name, style: TextStyle(fontWeight: FontWeight.w800, color: c.ink, fontSize: 15)),
+            Text(rupees(d.payable), style: dataStyle(context, size: 16, weight: FontWeight.w800)),
           ),
           const SizedBox(height: 3),
           Text(
             [
               if (d.zone != null) d.zone!.name,
               d.cycle == 'monthly' ? 'Paid monthly' : 'Paid weekly',
-              '${count(d.unsettledOrders)} unsettled orders',
+              counted(d.unsettledOrders, 'unsettled order'),
               if (d.oldestUnsettledAt != null) 'oldest ${placedAt(d.oldestUnsettledAt)}',
             ].join(' · '),
             style: TextStyle(fontSize: 12.5, color: c.muted),

@@ -293,7 +293,7 @@ class TicketStatusChip extends StatelessWidget {
                 : (c.accentSoft, c.accentInk);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(8)),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
       child: Text(
         ticket.statusLabel,
         style: TextStyle(color: fg, fontWeight: FontWeight.w800, fontSize: 12.5),

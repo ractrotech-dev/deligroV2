@@ -1,3 +1,4 @@
+import 'package:deligro_motion/deligro_motion.dart' show Motion;
 import 'package:flutter/material.dart';
 
 import '../../models/jobs.dart';
@@ -19,8 +20,9 @@ const _steps = <_Step>[
   (wire: 'cancelled', label: 'Cancelled'),
 ];
 
-/// All nine statuses in a row the rider can glance at: done ones ticked, the
-/// current one filled, the two ways a delivery can end badly at the end.
+/// The steps in a row the rider can glance at: done ones ticked, the current
+/// one filled. "Failed" and "Cancelled" show only on a delivery that ended that
+/// way: after "Delivered" they read as if they were still to come.
 /// Scrolls itself so the current step is in view.
 class StepTracker extends StatefulWidget {
   const StepTracker({super.key, required this.status});
@@ -32,7 +34,8 @@ class StepTracker extends StatefulWidget {
 }
 
 class _StepTrackerState extends State<StepTracker> {
-  final _current = GlobalKey();
+  /// One per step, so a step's colour can glide from one state to the next.
+  final _places = [for (final _ in _steps) GlobalKey()];
 
   @override
   void initState() {
@@ -48,15 +51,18 @@ class _StepTrackerState extends State<StepTracker> {
 
   void _reveal() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final ctx = _current.currentContext;
-      if (ctx == null || !mounted) return;
+      final at = _steps.indexWhere((s) => s.wire == widget.status.wire);
+      if (at < 0 || !mounted) return;
+      final ctx = _places[at].currentContext;
+      if (ctx == null) return;
       // Only the tracker's own row scrolls; the page stays where it is.
       final box = ctx.findRenderObject();
       if (box == null) return;
       Scrollable.of(ctx).position.ensureVisible(
             box,
             alignment: 0.5,
-            duration: const Duration(milliseconds: 250),
+            duration: Motion.off(ctx) ? Duration.zero : Motion.normal,
+            curve: Motion.curve,
           );
     });
   }
@@ -78,13 +84,18 @@ class _StepTrackerState extends State<StepTracker> {
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
         children: [
-          for (var i = 0; i < _steps.length; i++) ...[
+          for (var i = 0; i < _steps.length; i++)
+            if (i < 7 || i == at) ...[
             if (i > 0) _Joint(done: i <= reached && i < 7, color: c.green, idle: c.line),
             _Pill(
-              key: i == at ? _current : null,
+              key: _places[i],
               step: _steps[i],
               state: i == at
-                  ? (ended ? _PillState.bad : _PillState.current)
+                  ? (ended
+                      ? _PillState.bad
+                      : current == RiderDeliveryStatus.delivered
+                          ? _PillState.done
+                          : _PillState.current)
                   : (i < 7 && i <= reached ? _PillState.done : _PillState.todo),
             ),
           ],
@@ -119,8 +130,9 @@ class _Pill extends StatelessWidget {
       selected: current,
       label: current ? 'Current step: ${step.label}' : step.label,
       excludeSemantics: true,
-      child: Container(
-        key: current ? Key('step-current-${step.wire}') : Key('step-${step.wire}'),
+      child: AnimatedContainer(
+        duration: Motion.off(context) ? Duration.zero : Motion.normal,
+        curve: Motion.curve,
         padding: EdgeInsets.symmetric(horizontal: current ? 12 : 10, vertical: current ? 8 : 6),
         decoration: BoxDecoration(
           color: bg,
@@ -128,6 +140,7 @@ class _Pill extends StatelessWidget {
           border: Border.all(color: border, width: 1.4),
         ),
         child: Row(
+          key: Key(current ? 'step-current-${step.wire}' : 'step-${step.wire}'),
           mainAxisSize: MainAxisSize.min,
           children: [
             if (icon != null) ...[

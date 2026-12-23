@@ -10,6 +10,7 @@ import '../../state/providers.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/fit.dart';
 import '../orders/reason_dialog.dart';
 
 /// Categories whose new dishes and price changes need a manager's approval
@@ -89,7 +90,7 @@ class RestrictedCategoriesScreen extends ConsumerWidget {
     final admin = ref.watch(managerMeProvider).value?.isAdmin ?? false;
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: const Text('Restricted categories'), backgroundColor: c.bg),
+      appBar: AppBar(title: const OneLine('Restricted categories'), backgroundColor: c.bg),
       floatingActionButton: admin
           ? FloatingActionButton.extended(
               key: const Key('restricted-add'),

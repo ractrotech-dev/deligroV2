@@ -1,3 +1,4 @@
+import 'package:deligro_motion/deligro_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -91,7 +92,7 @@ class RestaurantCard extends ConsumerWidget {
         ),
       ),
     );
-    return CampaignImpression(campaignId: featuredId, child: card);
+    return CampaignImpression(campaignId: featuredId, child: PressScale(child: card));
   }
 }
 

@@ -11,6 +11,7 @@ import '../../models/order.dart';
 import '../../state/orders.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/fit.dart';
 import 'accept_wait.dart';
 import 'order_actions.dart';
 
@@ -192,17 +193,17 @@ class _IncomingOrderDialogState extends ConsumerState<IncomingOrderDialog> {
                     ExcludeSemantics(child: Icon(Icons.notifications_active_rounded, color: c.onAccent, size: 20)),
                     const SizedBox(width: 8),
                     // A live alert's title, set at 16 and untracked so it is not a caps label.
-                    Text(
-                      'NEW ORDER',
-                      style: TextStyle(color: c.onAccent, fontWeight: FontWeight.w800, fontSize: 16),
+                    Expanded(
+                      child: OneLine(
+                        'NEW ORDER',
+                        style: TextStyle(color: c.onAccent, fontWeight: FontWeight.w800, fontSize: 16),
+                      ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: Text(
+                      child: OneLine(
                         'Waiting ${waitedText(waited)}',
-                        textAlign: TextAlign.end,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        alignment: Alignment.centerRight,
                         // Tabular figures, so the ticking clock does not jitter.
                         style: TextStyle(
                           color: c.onAccent,
@@ -226,11 +227,12 @@ class _IncomingOrderDialogState extends ConsumerState<IncomingOrderDialog> {
                         textBaseline: TextBaseline.alphabetic,
                         children: [
                           Expanded(
-                            child: Text(
+                            child: OneLine(
                               'Order ${o.code}',
                               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
                             ),
                           ),
+                          const SizedBox(width: 8),
                           Text(rupees(o.total), style: dataStyle(context, size: 20, weight: FontWeight.w800)),
                         ],
                       ),
@@ -252,9 +254,12 @@ class _IncomingOrderDialogState extends ConsumerState<IncomingOrderDialog> {
                                 child: Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    SizedBox(
-                                      width: 36,
-                                      child: Text('${l.qty} ×', style: const TextStyle(fontWeight: FontWeight.w800)),
+                                    ConstrainedBox(
+                                      constraints: const BoxConstraints(minWidth: 36),
+                                      child: Padding(
+                                        padding: const EdgeInsets.only(right: 8),
+                                        child: Text('${l.qty} ×', style: const TextStyle(fontWeight: FontWeight.w800)),
+                                      ),
                                     ),
                                     Expanded(
                                       child: Text(
@@ -265,7 +270,7 @@ class _IncomingOrderDialogState extends ConsumerState<IncomingOrderDialog> {
                                   ],
                                 ),
                               ),
-                            if (o.lines.isEmpty) Text('${o.itemCount} items', style: TextStyle(color: c.muted)),
+                            if (o.lines.isEmpty) Text('${o.itemCount} ${o.itemCount == 1 ? 'item' : 'items'}', style: TextStyle(color: c.muted)),
                           ],
                         ),
                       ),
@@ -278,8 +283,8 @@ class _IncomingOrderDialogState extends ConsumerState<IncomingOrderDialog> {
                             o.paidInFull
                                 ? 'Paid in full'
                                 : o.isCod
-                                    ? 'Cash on delivery'
-                                    : (o.paymentStatus == 'paid' ? 'Paid online' : 'Online'),
+                                ? 'Cash on delivery'
+                                : (o.paymentStatus == 'paid' ? 'Paid online' : 'Online'),
                             fg: o.isCod && !o.paidInFull ? c.accentInk : c.green,
                             bg: o.isCod && !o.paidInFull ? c.accentSoft : c.greenSoft,
                           ),

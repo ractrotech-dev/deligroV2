@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../core/format.dart';
 import '../../models/stats.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/chart_axis.dart';
 
 String _axisLabel(String date, String granularity) {
   final d = DateTime.tryParse(granularity == 'month' ? '$date-01' : (granularity == 'year' ? '$date-01-01' : date));
@@ -30,6 +31,8 @@ class SalesLineChart extends StatelessWidget {
       height: 180,
       child: LineChart(LineChartData(
         minY: 0,
+        minX: -.3,
+        maxX: (points.isEmpty ? 1 : points.length) - .7,
         maxY: maxY == 0 ? 1 : maxY * 1.15,
         gridData: FlGridData(
           drawVerticalLine: false,
@@ -45,20 +48,19 @@ class SalesLineChart extends StatelessWidget {
               reservedSize: 52,
               getTitlesWidget: (v, meta) => v == meta.max
                   ? const SizedBox.shrink()
-                  : Text(rupees(v), style: TextStyle(fontSize: 10, color: c.muted)),
+                  : ChartFigure(rupees(v)),
             ),
           ),
           bottomTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
               interval: 1,
-              getTitlesWidget: (v, _) {
+              minIncluded: false,
+              maxIncluded: false,
+              getTitlesWidget: (v, meta) {
                 final i = v.round();
                 if (i < 0 || i >= points.length || i % step != 0) return const SizedBox.shrink();
-                return Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(_axisLabel(points[i].date, 'day'), style: TextStyle(fontSize: 10, color: c.muted)),
-                );
+                return ChartDay(_axisLabel(points[i].date, 'day'), meta);
               },
             ),
           ),
@@ -116,19 +118,16 @@ class OrdersBarChart extends StatelessWidget {
               reservedSize: 30,
               getTitlesWidget: (v, meta) => v == meta.max || v != v.roundToDouble()
                   ? const SizedBox.shrink()
-                  : Text(count(v), style: TextStyle(fontSize: 10, color: c.muted)),
+                  : ChartFigure(count(v)),
             ),
           ),
           bottomTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              getTitlesWidget: (v, _) {
+              getTitlesWidget: (v, meta) {
                 final i = v.round();
                 if (i < 0 || i >= points.length || i % step != 0) return const SizedBox.shrink();
-                return Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(_axisLabel(points[i].date, granularity), style: TextStyle(fontSize: 10, color: c.muted)),
-                );
+                return ChartDay(_axisLabel(points[i].date, granularity), meta);
               },
             ),
           ),

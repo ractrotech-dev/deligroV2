@@ -13,6 +13,7 @@ import '../../state/providers.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/fit.dart';
 import '../orders/order_labels.dart' show StatusText;
 import '../orders/reason_dialog.dart';
 import '../payments/payment_labels.dart';
@@ -27,7 +28,7 @@ class SettlementDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: context.colors.bg,
-        appBar: AppBar(title: const Text('Settlement'), backgroundColor: context.colors.bg),
+        appBar: AppBar(title: const OneLine('Settlement'), backgroundColor: context.colors.bg),
         body: SettlementDetailBody(settlementId: settlementId),
       );
 }
@@ -78,7 +79,7 @@ class _Detail extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Text(
             [
-              s.kind == SettlementKind.instant ? 'One order' : '${s.periodStart} to ${s.periodEnd}',
+              s.kind == SettlementKind.instant ? 'One order' : periodDays(s.periodStart, s.periodEnd),
               if (s.zone != null) s.zone!.name,
             ].join(' · '),
             style: TextStyle(color: c.muted),

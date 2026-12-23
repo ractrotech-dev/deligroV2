@@ -1,3 +1,4 @@
+import 'package:deligro_motion/deligro_motion.dart' show sheetInset;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -292,7 +293,7 @@ class _FormSheetState extends State<FormSheet> {
     return PopScope(
       canPop: !_busy,
       child: Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        padding: EdgeInsets.only(bottom: sheetInset(context)),
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
           child: Column(
@@ -323,6 +324,7 @@ class _FormSheetState extends State<FormSheet> {
               Row(
                 children: [
                   Expanded(
+                    flex: 2,
                     child: OutlinedButton(
                       key: const Key('sheet-cancel'),
                       onPressed: _busy ? null : () => Navigator.pop(context, false),
@@ -331,13 +333,13 @@ class _FormSheetState extends State<FormSheet> {
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    flex: 2,
+                    flex: 3,
                     child: FilledButton(
                       key: const Key('sheet-submit'),
                       onPressed: _busy ? null : _submit,
                       child: _busy
                           ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
-                          : Text(widget.submitLabel),
+                          : Text(widget.submitLabel, textAlign: TextAlign.center),
                     ),
                   ),
                 ],

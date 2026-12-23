@@ -10,7 +10,7 @@ import '../../state/safety.dart';
 import '../../state/support.dart';
 import '../../state/providers.dart' show riderKeyProvider;
 import '../../theme/app_theme.dart';
-import '../../widgets/common.dart' show showSnack;
+import '../../widgets/common.dart' show ButtonPair, showSnack;
 
 // The words of §15. Nothing here may say that emergency services were
 // contacted: Call 112 is the phone's own call, and Alert Deligro reaches
@@ -53,6 +53,8 @@ const addContactPath = '/more/profile';
 Future<void> showSosSheet(BuildContext context) {
   return showModalBottomSheet<void>(
     context: context,
+    // Over the tabs too: a tap there must not leave the sheet behind.
+    useRootNavigator: true,
     isScrollControlled: true,
     showDragHandle: true,
     useSafeArea: true,
@@ -78,7 +80,8 @@ class SosButton extends StatelessWidget {
           foregroundColor: c.onDeal,
           minimumSize: const Size(52, 48),
           padding: const EdgeInsets.symmetric(horizontal: 14),
-          textStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
+          // The theme's own style, so the word keeps the app's font.
+          textStyle: Theme.of(context).filledButtonTheme.style?.textStyle?.resolve({})?.copyWith(fontSize: 15),
         ),
         child: const Text('SOS'),
       ),
@@ -235,7 +238,7 @@ class _SosActionsState extends ConsumerState<SosActions> {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          _Caption([contact.relation, contact.phone].whereType<String>().join(' · ')),
+          _Caption([contact.relation, contact.phone?.replaceAll(' ', '\u00a0')].whereType<String>().join(' · ')),
         ] else
           Container(
             key: const Key('no-emergency-contact'),
@@ -341,25 +344,22 @@ class _AlertStatus extends StatelessWidget {
               ],
               if (status.phase == SosPhase.stale) ...[
                 const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: FilledButton(
-                        key: const Key('sos-send-now'),
-                        onPressed: onSendNow,
-                        child: const Text('Send now'),
-                      ),
+                ButtonPair(
+                  FilledButton(
+                    key: const Key('sos-send-now'),
+                    onPressed: onSendNow,
+                    child: const Text('Send now'),
+                  ),
+                  OutlinedButton(
+                    key: const Key('sos-discard'),
+                    onPressed: onDiscard,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(48, 52),
+                      foregroundColor: fg,
+                      side: BorderSide(color: fg),
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: OutlinedButton(
-                        key: const Key('sos-discard'),
-                        onPressed: onDiscard,
-                        style: OutlinedButton.styleFrom(foregroundColor: fg, side: BorderSide(color: fg)),
-                        child: const Text('Discard'),
-                      ),
-                    ),
-                  ],
+                    child: const Text('Discard'),
+                  ),
                 ),
               ],
               if (status.phase == SosPhase.refused) ...[

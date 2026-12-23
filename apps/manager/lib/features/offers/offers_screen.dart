@@ -8,6 +8,7 @@ import '../../core/format.dart';
 import '../../models/offers.dart';
 import '../../state/offers.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/paged_list_view.dart';
 import '../../widgets/zone_picker.dart';
 import '../orders/order_labels.dart' show StatusText;
@@ -46,7 +47,7 @@ class _OffersScreenState extends ConsumerState<OffersScreen> {
     return Scaffold(
       backgroundColor: c.bg,
       appBar: AppBar(
-        title: const Text('Offers'),
+        title: const OneLine('Offers'),
         backgroundColor: c.bg,
         actions: const [Padding(padding: EdgeInsets.only(right: 12), child: ZonePickerChip())],
       ),
@@ -121,7 +122,7 @@ class OfferRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final o = offer;
-    final uses = o.maxRedemptions == null ? '${count(o.redemptions)} uses' : '${count(o.redemptions)} / ${count(o.maxRedemptions!)} uses';
+    final uses = o.maxRedemptions == null ? '${count(o.redemptions)} ${o.redemptions == 1 ? 'use' : 'uses'}' : '${count(o.redemptions)} / ${count(o.maxRedemptions!)} used';
     return RowCard(
       key: Key('offer-row-${o.code}'),
       onTap: onTap,

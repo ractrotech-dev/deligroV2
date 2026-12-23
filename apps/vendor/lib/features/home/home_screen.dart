@@ -1,3 +1,4 @@
+import 'package:deligro_motion/deligro_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,10 +8,13 @@ import '../../core/feature_gates.dart';
 import '../../core/format.dart';
 import '../../models/dashboard.dart';
 import '../../state/dashboard.dart';
+import '../../state/festival.dart';
 import '../../state/growth.dart';
 import '../../state/session.dart';
 import '../../state/store.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/fit.dart';
+import '../../widgets/form_bits.dart';
 import '../../widgets/stage.dart';
 import '../../widgets/states.dart';
 import '../shell/shop_switcher.dart';
@@ -39,14 +43,13 @@ class HomeScreen extends ConsumerWidget {
               child: const Icon(Icons.notifications_none_rounded),
             ),
           ),
-          const SizedBox(width: 4),
+          // Room for a "99+" on the bell.
+          const SizedBox(width: 16),
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: () => Future.wait([
-          ref.read(dashboardProvider.notifier).refresh(),
-          ref.read(storeProvider.notifier).refresh(),
-        ]),
+        onRefresh: () =>
+            Future.wait([ref.read(dashboardProvider.notifier).refresh(), ref.read(storeProvider.notifier).refresh()]),
         child: dash.when(
           // The shop card and the figure grid, in the shape they load into.
           loading: () => Semantics(
@@ -57,15 +60,7 @@ class HomeScreen extends ConsumerWidget {
                 children: [
                   const SkeletonBlock(height: 68, radius: radiusBlock),
                   const SizedBox(height: 12),
-                  GridView.count(
-                    crossAxisCount: 2,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 10,
-                    crossAxisSpacing: 10,
-                    childAspectRatio: 1.45,
-                    children: [for (var i = 0; i < 8; i++) const SkeletonBlock(radius: radiusBlock)],
-                  ),
+                  TwoUp(children: [for (var i = 0; i < 8; i++) const SkeletonBlock(height: 108, radius: radiusBlock)]),
                 ],
               ),
             ),
@@ -82,7 +77,7 @@ class HomeScreen extends ConsumerWidget {
               ),
             ],
           ),
-          data: (d) => _Body(d: d),
+          data: (d) => FadeRise(child: _Body(d: d)),
         ),
       ),
     );
@@ -96,6 +91,7 @@ class _Body extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final me = ref.watch(vendorMeProvider).value;
+    final festival = ref.watch(festivalProvider);
     final money = d.money;
     final c = context.colors;
     // Sections the shop's switches turn off: the tiles stay, the way in goes.
@@ -105,24 +101,26 @@ class _Body extends ConsumerWidget {
     void toReports() => context.go('/reports');
 
     final tiles = <Widget>[
-      if (earningsOn) _Tile(
-        icon: Icons.today_rounded,
-        tint: c.muted,
-        label: 'Today\'s sale',
-        value: rupees(d.todaySale),
-        change: d.todayChange,
-        changeNote: 'vs yesterday',
-        onTap: reportsOn ? toReports : null,
-      ),
-      if (earningsOn) _Tile(
-        icon: Icons.storefront_rounded,
-        tint: c.muted,
-        label: 'Total sale',
-        value: rupees(d.totalSale),
-        change: d.monthChange,
-        changeNote: 'this month vs last',
-        onTap: reportsOn ? toReports : null,
-      ),
+      if (earningsOn)
+        _Tile(
+          icon: Icons.today_rounded,
+          tint: c.muted,
+          label: 'Today\'s sale',
+          value: rupees(d.todaySale),
+          change: d.todayChange,
+          changeNote: 'vs yesterday',
+          onTap: reportsOn ? toReports : null,
+        ),
+      if (earningsOn)
+        _Tile(
+          icon: Icons.storefront_rounded,
+          tint: c.muted,
+          label: 'Total sale',
+          value: rupees(d.totalSale),
+          change: d.monthChange,
+          changeNote: 'this month vs last',
+          onTap: reportsOn ? toReports : null,
+        ),
       _Tile(
         icon: Icons.notifications_active_rounded,
         tint: c.accentInk,
@@ -189,17 +187,17 @@ class _Body extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
+        SoftReveal(
+          child: festival == null || festival.title.isEmpty
+              ? const SizedBox(width: double.infinity)
+              : Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: FestivalBanner(festival, compact: true, radius: radiusBlock),
+                ),
+        ),
         if (me != null) _ShopCard(name: me.activeShop.name, ordersToday: d.todayOrders),
         const SizedBox(height: 12),
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 10,
-          crossAxisSpacing: 10,
-          childAspectRatio: MediaQuery.textScalerOf(context).scale(1) > 1.15 ? 1.15 : 1.45,
-          children: tiles,
-        ),
+        TwoUp(children: tiles),
         if (money != null) ...[
           const SizedBox(height: 10),
           _WideTile(
@@ -228,10 +226,7 @@ class _Body extends ConsumerWidget {
             style: TextStyle(color: c.muted, fontSize: 13),
           ),
         ],
-        if (marketingOn) ...[
-          const SizedBox(height: 10),
-          _MarketingRow(m: d.marketing),
-        ],
+        if (marketingOn) ...[const SizedBox(height: 10), _MarketingRow(m: d.marketing)],
       ],
     );
   }
@@ -246,6 +241,7 @@ class _ShopCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final store = ref.watch(storeProvider).value?.store;
+    final closed = store == null || store.takingOrders ? null : statusWords(store);
     return Material(
       color: c.surface,
       shape: RoundedRectangleBorder(
@@ -263,7 +259,7 @@ class _ShopCard extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(12),
                 child: Image.asset('assets/brand/mark.png', width: 46, height: 46),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -277,10 +273,19 @@ class _ShopCard extends ConsumerWidget {
                     const SizedBox(height: 2),
                     Text('$ordersToday orders today', style: TextStyle(color: c.muted, fontSize: 13)),
                     // Why, and until when: the switch above only says off.
-                    if (store != null && !store.takingOrders) ...[
-                      const SizedBox(height: 2),
-                      Text(statusWords(store), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-                    ],
+                    SoftReveal(
+                      alignment: Alignment.topLeft,
+                      child: SwapFade(
+                        value: closed,
+                        alignment: Alignment.topLeft,
+                        child: closed == null
+                            ? const SizedBox.shrink()
+                            : Padding(
+                                padding: const EdgeInsets.only(top: 2),
+                                child: Text(closed, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                              ),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -321,7 +326,11 @@ class _Tile extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final up = (change ?? 0) >= 0;
-    return Material(
+    // On a narrow tile "Completed" needs every point it can get.
+    final tight = tightWidth(context);
+    // Two lines of label on every tile, so the figures of a row line up.
+    final labelHeight = MediaQuery.textScalerOf(context).scale(12.5) * 1.2 * 2;
+    final tile = Material(
       color: highlight ? c.accentSoft : c.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(radiusBlock),
@@ -338,50 +347,61 @@ class _Tile extends StatelessWidget {
               Row(
                 children: [
                   Container(
-                    width: 28,
-                    height: 28,
+                    width: tight ? 24 : 28,
+                    height: tight ? 24 : 28,
                     decoration: BoxDecoration(
                       color: tint.withValues(alpha: .13),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: Icon(icon, size: 17, color: tint),
+                    child: Icon(icon, size: tight ? 15 : 17, color: tint),
                   ),
-                  const SizedBox(width: 8),
+                  SizedBox(width: tight ? 5 : 8),
                   Expanded(
-                    child: Text(
-                      label,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: c.muted, fontSize: 12.5, fontWeight: FontWeight.w600, height: 1.2),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: labelHeight),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          label,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: c.muted, fontSize: 12.5, fontWeight: FontWeight.w600, height: 1.2),
+                        ),
+                      ),
                     ),
                   ),
                 ],
               ),
-              const Spacer(),
+              const SizedBox(height: 10),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
-                child: Text(value, style: dataStyle(context, size: 21, weight: FontWeight.w800)),
+                // The old figure fades out for the new one; it never counts through others.
+                child: SwapFade(
+                  value: value,
+                  alignment: Alignment.centerLeft,
+                  child: Text(value, softWrap: false, style: dataStyle(context, size: 21, weight: FontWeight.w800)),
+                ),
               ),
               if (change != null)
                 Text(
-                  '${up ? '↑' : '↓'} ${change!.abs().toStringAsFixed(change!.abs() < 10 ? 1 : 0)}%  ${changeNote ?? ''}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: up ? c.green : c.deal, fontSize: 11.5, fontWeight: FontWeight.w700),
+                  '${up ? '↑' : '↓'} ${change!.abs().toStringAsFixed(change!.abs() < 10 ? 1 : 0)}% ${changeNote ?? ''}',
+                  maxLines: 2,
+                  style: TextStyle(
+                    color: up ? c.green : c.deal,
+                    fontSize: 11.5,
+                    height: 1.2,
+                    fontWeight: FontWeight.w700,
+                  ),
                 )
               else if (note != null)
-                Text(
-                  note!,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: c.muted, fontSize: 11.5),
-                ),
+                OneLine(note!, style: TextStyle(color: c.muted, fontSize: 11.5)),
             ],
           ),
         ),
       ),
     );
+    return PressScale(enabled: onTap != null, child: tile);
   }
 }
 
@@ -423,7 +443,7 @@ class _WideTile extends StatelessWidget {
                 decoration: BoxDecoration(color: tint.withValues(alpha: .14), borderRadius: BorderRadius.circular(12)),
                 child: Icon(icon, color: tint),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -432,7 +452,11 @@ class _WideTile extends StatelessWidget {
                       label,
                       style: TextStyle(color: c.muted, fontSize: 12.5, fontWeight: FontWeight.w600),
                     ),
-                    Text(value, style: dataStyle(context, size: 22, weight: FontWeight.w800)),
+                    SwapFade(
+                      value: value,
+                      alignment: Alignment.centerLeft,
+                      child: OneLine(value, style: dataStyle(context, size: 22, weight: FontWeight.w800)),
+                    ),
                     Text(note, style: TextStyle(color: c.muted, fontSize: 11.5)),
                   ],
                 ),
@@ -469,6 +493,9 @@ class _MarketingRow extends ConsumerWidget {
       ),
       child: ListTile(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusBlock)),
+        // The same insets as the wide tiles above it.
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+        horizontalTitleGap: 12,
         leading: Container(
           width: 40,
           height: 40,
@@ -476,7 +503,7 @@ class _MarketingRow extends ConsumerWidget {
           child: Icon(Icons.campaign_rounded, color: c.muted),
         ),
         title: Text('Marketing requests', style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text(summary, maxLines: 2, overflow: TextOverflow.ellipsis),
+        subtitle: Text(summary, style: TextStyle(color: c.muted, fontSize: 13)),
         trailing: Icon(Icons.chevron_right_rounded, color: c.muted),
         onTap: () => context.push('/more/marketing'),
       ),

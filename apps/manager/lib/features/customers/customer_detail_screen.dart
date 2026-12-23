@@ -14,6 +14,7 @@ import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
 import '../../widgets/contact_buttons.dart';
+import '../../widgets/fit.dart';
 import '../marketing/form_bits.dart';
 import '../orders/order_labels.dart' show StatusText;
 import '../orders/reason_dialog.dart';
@@ -29,7 +30,7 @@ class CustomerDetailScreen extends ConsumerWidget {
     final c = context.colors;
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: const Text('Customer'), backgroundColor: c.bg),
+      appBar: AppBar(title: const OneLine('Customer'), backgroundColor: c.bg),
       body: CustomerDetailBody(customerId: customerId),
     );
   }
@@ -98,9 +99,9 @@ class _CustomerDetailBodyState extends ConsumerState<CustomerDetailBody> with Wi
     final c = context.colors;
     final id = widget.customerId;
     Widget fig(String v, String label) => SizedBox(
-          width: 110,
+          width: 130,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(v, style: dataStyle(context, size: 16, weight: FontWeight.w700)),
+            OneLine(v, style: dataStyle(context, size: 16, weight: FontWeight.w700)),
             Text(label, style: TextStyle(fontSize: 12, color: c.muted)),
           ]),
         );

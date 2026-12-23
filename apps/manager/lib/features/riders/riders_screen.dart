@@ -10,6 +10,7 @@ import '../../state/riders.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/polling.dart';
 import '../../widgets/zone_picker.dart';
 import 'rider_tile.dart';
@@ -127,7 +128,7 @@ class _RidersScreenState extends ConsumerState<RidersScreen> {
     return Scaffold(
       backgroundColor: c.bg,
       appBar: AppBar(
-        title: const Text('Riders'),
+        title: const OneLine('Riders'),
         backgroundColor: c.bg,
         actions: const [Padding(padding: EdgeInsets.only(right: 12), child: ZonePickerChip())],
       ),
@@ -188,7 +189,7 @@ class _RidersScreenState extends ConsumerState<RidersScreen> {
           decoration: InputDecoration(
             isDense: true,
             prefixIcon: const Icon(Icons.search),
-            hintText: 'Name, phone or rider code',
+            hint: HintLine('Name, phone or rider code'),
             filled: true,
             fillColor: c.surface,
             border: OutlineInputBorder(

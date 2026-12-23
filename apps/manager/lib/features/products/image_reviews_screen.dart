@@ -12,6 +12,7 @@ import '../../state/providers.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/fit.dart';
 import '../orders/reason_dialog.dart';
 import 'product_tile.dart';
 import 'replace_photo_sheet.dart';
@@ -134,7 +135,7 @@ class _ImageReviewsScreenState extends ConsumerState<ImageReviewsScreen> {
     final canReplace = ref.watch(managerMeProvider).value?.can('manager.products.replace_photo') ?? false;
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: const Text('Photos to review'), backgroundColor: c.bg),
+      appBar: AppBar(title: const OneLine('Photos to review'), backgroundColor: c.bg),
       body: AsyncView(
         value: ref.watch(imageReviewsProvider),
         onRetry: () => ref.invalidate(imageReviewsProvider),
@@ -239,10 +240,7 @@ class _ReviewCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          Wrap(
-            alignment: WrapAlignment.end,
-            spacing: 8,
-            runSpacing: 8,
+          ButtonGrid(
             children: [
               if (onReplace != null)
                 OutlinedButton.icon(

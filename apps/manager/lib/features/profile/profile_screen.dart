@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/zone_picker.dart';
 
 /// §15: who you are, where you work, what you may do, what you have done, and
@@ -18,7 +19,7 @@ class ProfileScreen extends ConsumerWidget {
     final c = context.colors;
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: Text('Profile & permissions')),
+      appBar: AppBar(title: OneLine('Profile & permissions')),
       body: AsyncView(
         value: meAsync,
         onRetry: () => ref.read(managerMeProvider.notifier).reload(),
@@ -56,7 +57,7 @@ class ProfileScreen extends ConsumerWidget {
                 ),
                 GroupLabel('Contact'),
                 _Fact(icon: Icons.phone_outlined, label: 'Mobile', value: p.phone ?? '—'),
-                _Fact(icon: Icons.mail_outline, label: 'Email', value: p.email ?? '—'),
+                _Fact(icon: Icons.mail_outline, label: 'Email', value: _realEmail(p.email) ?? 'Not added'),
                 GroupLabel('Zones'),
                 if (me.zones.all)
                   _Fact(icon: Icons.public, label: 'Access', value: 'Every zone (admin)')
@@ -123,6 +124,11 @@ class _RoleChip extends ConsumerWidget {
     );
   }
 }
+
+/// A login made from a mobile number carries a made-up address
+/// (`p91…@phone.deligro.app`). Nobody reads mail there, so it isn't shown.
+String? _realEmail(String? email) =>
+    email == null || email.endsWith('@phone.deligro.app') ? null : email;
 
 class _Fact extends StatelessWidget {
   const _Fact({required this.icon, required this.label, required this.value});

@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/env.dart';
 import '../../state/privacy.dart';
+import '../../widgets/fit.dart';
 
 /// Privacy & security: the screen all Deligro apps share.
 class PrivacyScreen extends ConsumerWidget {
@@ -24,7 +25,7 @@ class PrivacyScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-    appBar: AppBar(title: const Text('Privacy & security')),
+    appBar: AppBar(title: const OneLine('Privacy & security')),
     body: PrivacyView(
       gate: ref.watch(permissionGateProvider),
       api: ref.watch(privacyApiProvider),

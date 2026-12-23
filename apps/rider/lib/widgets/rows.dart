@@ -105,6 +105,7 @@ class NavRow extends StatelessWidget {
                   ],
                 ),
               ),
+              if (trailing != null || onTap != null) const SizedBox(width: 10),
               if (trailing != null)
                 trailing!
               else if (onTap != null)

@@ -8,7 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
   test('ApiClient identifies itself as the rider app', () async {
-    expect(Env.versionCode, 7);
+    expect(Env.versionCode, 8);
     final seen = <http.Request>[];
     final client = MockClient((req) async {
       seen.add(req);

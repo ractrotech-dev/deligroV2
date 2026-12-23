@@ -12,6 +12,7 @@ import '../../state/session.dart';
 import '../../state/vendors.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/zone_picker.dart';
 import 'product_detail_screen.dart';
 import 'product_filters_sheet.dart';
@@ -121,7 +122,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
     return Scaffold(
       backgroundColor: c.bg,
       appBar: AppBar(
-        title: const Text('Products'),
+        title: const OneLine('Products'),
         backgroundColor: c.bg,
         actions: [
           const ZonePickerChip(),

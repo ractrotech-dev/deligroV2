@@ -1,3 +1,4 @@
+import 'package:deligro_motion/deligro_motion.dart' show PressScale, SwapFade;
 import 'package:flutter/material.dart';
 
 import '../../models/dashboard.dart';
@@ -60,7 +61,8 @@ class CurrentDeliveryCard extends StatelessWidget {
       label:
           'Current delivery ${cur.code}, ${deliveryStatusLabel(cur.status)}. ${cur.next}',
       excludeSemantics: true,
-      child: Material(
+      child: PressScale(
+        child: Material(
         key: const Key('current-delivery'),
         color: c.accentSoft,
         borderRadius: BorderRadius.circular(radiusBlock),
@@ -104,12 +106,16 @@ class CurrentDeliveryCard extends StatelessWidget {
                               weight: FontWeight.w800,
                             ),
                           ),
-                          Text(
-                            deliveryStatusLabel(cur.status),
-                            style: TextStyle(
-                              color: c.accentInk,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
+                          SwapFade(
+                            value: cur.status,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              deliveryStatusLabel(cur.status),
+                              style: TextStyle(
+                                color: c.accentInk,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                           ),
                         ],
@@ -132,6 +138,7 @@ class CurrentDeliveryCard extends StatelessWidget {
               ],
             ),
           ),
+        ),
         ),
       ),
     );

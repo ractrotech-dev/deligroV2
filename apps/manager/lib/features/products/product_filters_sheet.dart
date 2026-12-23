@@ -35,7 +35,6 @@ Future<ProductFilters?> showProductFiltersSheet(
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
-                      runSpacing: 8,
                       children: [
                         ChoiceChip(
                           label: const Text('Any'),
@@ -61,7 +60,6 @@ Future<ProductFilters?> showProductFiltersSheet(
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
-                      runSpacing: 8,
                       children: [
                         ChoiceChip(label: const Text('Any'), selected: category == null, onSelected: (_) => setState(() => category = null)),
                         for (final cat in categories)

@@ -1,3 +1,4 @@
+import 'package:deligro_motion/deligro_motion.dart' show SystemBars;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,6 +8,7 @@ import 'core/push_routes.dart' show pendingPushProvider;
 import 'core/ring.dart';
 import 'core/update_check.dart';
 import 'router.dart';
+import 'state/festival.dart';
 import 'state/prefs.dart';
 import 'state/providers.dart';
 import 'state/support.dart' show inboxProvider;
@@ -35,6 +37,7 @@ class _RiderAppState extends ConsumerState<RiderApp> with WidgetsBindingObserver
         ref.read(pendingPushProvider),
         onForeground: () => ref.invalidate(inboxProvider),
       ).start();
+      ref.read(festivalProvider.notifier).refresh();
       _openFromRing();
     });
   }
@@ -47,7 +50,9 @@ class _RiderAppState extends ConsumerState<RiderApp> with WidgetsBindingObserver
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _openFromRing();
+    if (state != AppLifecycleState.resumed) return;
+    ref.read(festivalProvider.notifier).refresh();
+    _openFromRing();
   }
 
   /// A tap on the ringing notification opens the app; take it to the offer
@@ -70,17 +75,20 @@ class _RiderAppState extends ConsumerState<RiderApp> with WidgetsBindingObserver
     // Also for the whole session: on sign-out it clears what the rider left
     // on the phone (state/user_data.dart).
     ref.watch(userDataGuardProvider);
+    final festival = ref.watch(festivalProvider);
     return MaterialApp.router(
       title: 'Deligro Rider',
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(Brightness.light),
-      darkTheme: buildTheme(Brightness.dark),
+      theme: buildTheme(Brightness.light, festival?.light),
+      darkTheme: buildTheme(Brightness.dark, festival?.dark),
       themeMode: ref.watch(themeModeProvider),
       routerConfig: ref.watch(routerProvider),
-      builder: (context, child) => SplashOverlay(
-        child: UpdateGate(
-          navigatorKey: rootNavigatorKey,
-          child: child ?? const SizedBox.shrink(),
+      builder: (context, child) => SystemBars(
+        child: SplashOverlay(
+          child: UpdateGate(
+            navigatorKey: rootNavigatorKey,
+            child: child ?? const SizedBox.shrink(),
+          ),
         ),
       ),
     );

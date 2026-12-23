@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:deligro_motion/deligro_motion.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/api.dart';
@@ -320,6 +321,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 style: dataStyle(context, size: 17, weight: FontWeight.w700),
                 decoration: InputDecoration(
                   hintText: 'Mobile number',
+                  // In the app's own letters: the digits' font cuts it off.
+                  hintStyle: TextStyle(fontFamily: interFamily, fontSize: 15, color: context.colors.muted),
                   counterText: '',
                 ),
                 onSubmitted: (_) => _requestCode(),
@@ -338,7 +341,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ? const _Spinner()
               : Text(_blocked
                   ? 'Try again in ${_waitText(_blockLeft)}'
-                  : 'Get code'),
+                  : 'Get code', textAlign: TextAlign.center),
         ),
       ],
     );
@@ -498,7 +501,10 @@ class _BrandHeader extends StatelessWidget {
               BoxShadow(color: Color(0x59E69A02), blurRadius: 24, offset: Offset(0, 8)),
             ],
           ),
-          child: Image.asset('assets/brand/mark.png', width: 72, height: 72),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(18),
+            child: Image.asset('assets/brand/mark.png', width: 72, height: 72),
+          ),
         ),
         const SizedBox(height: 12),
         Semantics(

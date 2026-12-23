@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:deligro_motion/deligro_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
@@ -143,17 +144,23 @@ class QtyStepper extends StatelessWidget {
   final bool enabled;
   final bool compact;
 
+  /// The same as Material's padded buttons, so Add and the stepper take equal room.
+  static const _touch = 48.0;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final h = compact ? 32.0 : 38.0;
+    // The box you see; the touch area around it is always [_touch] high.
+    final h = compact ? 36.0 : 42.0;
     if (qty == 0) {
-      return SizedBox(
-        height: h,
+      return PressScale(
+        enabled: enabled,
         child: OutlinedButton(
           onPressed: enabled ? onAdd : null,
           style: OutlinedButton.styleFrom(
             minimumSize: Size(compact ? 64 : 84, h),
+            tapTargetSize: MaterialTapTargetSize.padded,
+            visualDensity: VisualDensity.standard,
             padding: const EdgeInsets.symmetric(horizontal: 14),
             foregroundColor: c.accentInk,
             backgroundColor: c.surface,
@@ -165,22 +172,38 @@ class QtyStepper extends StatelessWidget {
         ),
       );
     }
-    return Container(
-      height: h,
-      decoration: BoxDecoration(color: c.accent, borderRadius: BorderRadius.circular(10)),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+    return SizedBox(
+      height: _touch,
+      child: Stack(
         children: [
-          _StepButton(icon: Icons.remove_rounded, onTap: onRemove, label: 'Remove one'),
-          ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 22),
-            child: Text(
-              '$qty',
-              textAlign: TextAlign.center,
-              style: dataStyle(context, size: 15, weight: FontWeight.w800).copyWith(color: c.onAccent),
+          Positioned.fill(
+            top: (_touch - h) / 2,
+            bottom: (_touch - h) / 2,
+            child: DecoratedBox(
+              decoration: BoxDecoration(color: c.accent, borderRadius: BorderRadius.circular(10)),
             ),
           ),
-          _StepButton(icon: Icons.add_rounded, onTap: onAdd, label: 'Add one'),
+          Material(
+            type: MaterialType.transparency,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _StepButton(icon: Icons.remove_rounded, onTap: onRemove, label: 'Remove one'),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minWidth: 20),
+                  child: SwapFade(
+                    value: qty,
+                    child: Text(
+                      '$qty',
+                      textAlign: TextAlign.center,
+                      style: dataStyle(context, size: 15, weight: FontWeight.w800).copyWith(color: c.onAccent),
+                    ),
+                  ),
+                ),
+                _StepButton(icon: Icons.add_rounded, onTap: onAdd, label: 'Add one'),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -200,9 +223,10 @@ class _StepButton extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(10),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: Icon(icon, size: 18, color: context.colors.onAccent),
+          child: SizedBox(
+            width: 44,
+            height: double.infinity,
+            child: Icon(icon, size: 20, color: context.colors.onAccent),
           ),
         ),
       );
@@ -228,30 +252,35 @@ class EmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 72,
-              height: 72,
-              decoration: BoxDecoration(color: c.accentSoft, shape: BoxShape.circle),
-              child: Icon(icon, size: 34, color: c.accentInk),
+      child: FadeRise(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(color: c.accentSoft, shape: BoxShape.circle),
+                child: Icon(icon, size: 34, color: c.accentInk),
+              ),
+              const SizedBox(height: 16),
+              Text(title,
+                  textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),
+              if (body != null) ...[
+                const SizedBox(height: 6),
+                Text(body!, textAlign: TextAlign.center, style: TextStyle(color: c.muted)),
+              ],
+              if (action != null && onAction != null) ...[
+                const SizedBox(height: 18),
+                FilledButton(
+                  onPressed: onAction,
+                  child: FittedBox(fit: BoxFit.scaleDown, child: Text(action!, maxLines: 1)),
+                ),
+              ],
+            ],
+          ),
             ),
-            const SizedBox(height: 16),
-            Text(title,
-                textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),
-            if (body != null) ...[
-              const SizedBox(height: 6),
-              Text(body!, textAlign: TextAlign.center, style: TextStyle(color: c.muted)),
-            ],
-            if (action != null && onAction != null) ...[
-              const SizedBox(height: 18),
-              FilledButton(onPressed: onAction, child: Text(action!)),
-            ],
-          ],
-        ),
       ),
     );
   }
@@ -279,8 +308,9 @@ class ErrorRetry extends StatelessWidget {
   }
 }
 
-/// AsyncValue → loading spinner / [ErrorRetry] / content.
-class AsyncBody<T> extends StatelessWidget {
+/// AsyncValue → loading spinner / [ErrorRetry] / content. Content that had to be
+/// waited for fades in over its placeholder; content already here just shows.
+class AsyncBody<T> extends StatefulWidget {
   const AsyncBody({
     super.key,
     required this.value,
@@ -295,12 +325,22 @@ class AsyncBody<T> extends StatelessWidget {
   final Widget? loading;
 
   @override
-  Widget build(BuildContext context) => value.when(
+  State<AsyncBody<T>> createState() => _AsyncBodyState<T>();
+}
+
+class _AsyncBodyState<T> extends State<AsyncBody<T>> {
+  bool _waited = false;
+
+  @override
+  Widget build(BuildContext context) => widget.value.when(
         skipLoadingOnRefresh: true,
         skipLoadingOnReload: true,
-        data: builder,
-        loading: () => loading ?? const Center(child: CircularProgressIndicator()),
-        error: (e, _) => ErrorRetry(error: e, onRetry: onRetry),
+        data: (d) => _waited ? FadeRise(rise: 6, child: widget.builder(d)) : widget.builder(d),
+        loading: () {
+          _waited = true;
+          return widget.loading ?? const Center(child: CircularProgressIndicator());
+        },
+        error: (e, _) => ErrorRetry(error: e, onRetry: widget.onRetry),
       );
 }
 
@@ -467,7 +507,9 @@ class CardListSkeleton extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
         label: 'Loading',
         excludeSemantics: true,
-        child: Padding(
+        // Cut off at the bottom of a short screen, like the list it stands for.
+        child: SingleChildScrollView(
+          physics: const NeverScrollableScrollPhysics(),
           padding: padding,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -500,7 +542,9 @@ class RowListSkeleton extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
         label: 'Loading',
         excludeSemantics: true,
-        child: Padding(
+        // Cut off at the bottom of a short screen, like the list it stands for.
+        child: SingleChildScrollView(
+          physics: const NeverScrollableScrollPhysics(),
           padding: padding,
           child: Column(
             children: [

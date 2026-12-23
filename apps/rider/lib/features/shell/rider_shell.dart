@@ -257,6 +257,8 @@ class _RiderShellState extends ConsumerState<RiderShell>
     ];
     final selected = shown.indexOf(shell.currentIndex);
     return Scaffold(
+      // Not for Jobs (see its screen).
+      resizeToAvoidBottomInset: riderTabs[shell.currentIndex].id != 'jobs',
       body: Column(
         children: [
           const OfflineBanner(),

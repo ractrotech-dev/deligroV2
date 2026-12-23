@@ -48,7 +48,7 @@ class MoreScreen extends ConsumerWidget {
         children: [
           if (me != null)
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
               child: Row(
                 children: [
                   CircleAvatar(

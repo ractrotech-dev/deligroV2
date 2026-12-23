@@ -6,6 +6,7 @@ import '../../core/format.dart';
 import '../../models/settlement.dart';
 import '../../state/finance.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/zone_picker.dart';
 import '../orders/order_labels.dart' show StatusText;
 import 'finance_list.dart';
@@ -49,7 +50,7 @@ class _SettlementsScreenState extends ConsumerState<SettlementsScreen> {
     return Scaffold(
       backgroundColor: c.bg,
       appBar: AppBar(
-        title: const Text('Settlement history'),
+        title: const OneLine('Settlement history'),
         backgroundColor: c.bg,
         actions: const [Padding(padding: EdgeInsets.only(right: 12), child: ZonePickerChip())],
       ),
@@ -79,7 +80,7 @@ class _SettlementsScreenState extends ConsumerState<SettlementsScreen> {
               ]),
             ),
             if (data != null)
-              TotalsLine(text: '${count(data.counts.count)} settlements · ${rupees(data.counts.payable)} net'),
+              TotalsLine(text: '${counted(data.counts.count, 'settlement')} · ${rupees(data.counts.payable)} net'),
           ],
           itemBuilder: (context, s) => SettlementRow(
             settlement: s,
@@ -108,22 +109,22 @@ class SettlementRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final s = settlement;
-    final period = s.periodStart == s.periodEnd ? '${s.periodStart}' : '${s.periodStart} to ${s.periodEnd}';
+    final period = periodDays(s.periodStart, s.periodEnd);
     return FinanceRow(
       selected: selected,
       onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(children: [
-            Expanded(child: Text(s.vendor.name, style: TextStyle(fontWeight: FontWeight.w800, color: c.ink, fontSize: 15))),
+          AmountLine(
+            Text(s.vendor.name, style: TextStyle(fontWeight: FontWeight.w800, color: c.ink, fontSize: 15)),
             Text(rupeesSigned(s.netPayable), style: dataStyle(context, size: 16, weight: FontWeight.w800)),
-          ]),
+          ),
           const SizedBox(height: 3),
           Text(
             [
               s.kind == SettlementKind.instant ? 'One order' : period,
-              '${count(s.orders)} orders',
+              counted(s.orders, 'order'),
               if (s.zone != null) s.zone!.name,
             ].join(' · '),
             style: TextStyle(fontSize: 12.5, color: c.muted),

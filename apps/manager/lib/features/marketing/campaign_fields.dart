@@ -55,8 +55,8 @@ class CampaignFields extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (!lockKind)
-          FormSection(title: 'Type', children: [
-            Wrap(spacing: 8, runSpacing: 8, children: [
+          FormSection(title: 'Type', gap: 12, children: [
+            Wrap(spacing: 8, children: [
               for (final k in CampaignKind.pickable)
                 ChoiceChip(
                   key: Key('kind-${k.wire}'),
@@ -66,7 +66,7 @@ class CampaignFields extends ConsumerWidget {
                 ),
             ]),
           ]),
-        FormSection(title: 'Campaign', children: [
+        FormSection(title: 'Campaign', gap: 12, children: [
           TextFormField(
             key: const Key('campaign-title'),
             initialValue: v.title,
@@ -75,7 +75,6 @@ class CampaignFields extends ConsumerWidget {
             decoration: InputDecoration(labelText: 'Title', errorText: errors['title']),
             onChanged: (t) => onChanged(v.copyWith(title: t)),
           ),
-          const SizedBox(height: 8),
           if (zones.length > 1 && !lockVendor)
             DropdownButtonFormField<String>(
               key: const Key('campaign-zone'),
@@ -131,8 +130,8 @@ class CampaignFields extends ConsumerWidget {
             ),
         ]),
         if (v.kind == CampaignKind.featuredStore)
-          FormSection(title: 'Slot on the home feed', children: [
-            Wrap(spacing: 6, runSpacing: 6, children: [
+          FormSection(title: 'Slot on the home feed', gap: 12, children: [
+            Wrap(spacing: 6, children: [
               for (var s = 1; s <= 10; s++)
                 ChoiceChip(
                   key: Key('slot-$s'),
@@ -143,11 +142,11 @@ class CampaignFields extends ConsumerWidget {
             ]),
             if (errors['slotPosition'] != null)
               Padding(
-                padding: const EdgeInsets.only(top: 6),
+                padding: EdgeInsets.zero,
                 child: Text(errors['slotPosition']!, style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 12.5)),
               ),
           ]),
-        FormSection(title: 'Dates', children: [
+        FormSection(title: 'Dates', gap: 12, children: [
           IstDateTimeField(
             key: const Key('campaign-start'),
             label: 'Starts',
@@ -156,7 +155,6 @@ class CampaignFields extends ConsumerWidget {
             errorText: errors['startsAt'],
             onChanged: (d) => onChanged(v.copyWith(startsAt: d)),
           ),
-          const SizedBox(height: 10),
           IstDateTimeField(
             key: const Key('campaign-end'),
             label: 'Ends',
@@ -166,7 +164,7 @@ class CampaignFields extends ConsumerWidget {
             onChanged: (d) => onChanged(v.copyWith(endsAt: d)),
           ),
         ]),
-        FormSection(title: 'Budget and funding', children: [
+        FormSection(title: 'Budget and funding', gap: 12, children: [
           IntField(
             key: const Key('campaign-budget'),
             label: 'Budget (record only)',
@@ -176,7 +174,6 @@ class CampaignFields extends ConsumerWidget {
             helper: 'Recorded for the campaign; nothing is charged.',
             onChanged: (n) => onChanged(v.copyWith(budget: n)),
           ),
-          const SizedBox(height: 10),
           Wrap(spacing: 8, children: [
             for (final f in Funding.pickable)
               ChoiceChip(
@@ -190,14 +187,13 @@ class CampaignFields extends ConsumerWidget {
           ]),
           if (lockFunding)
             Padding(
-              padding: const EdgeInsets.only(top: 6),
+              padding: EdgeInsets.zero,
               child: Text(
                 "Vendor or shared funding needs that vendor's approved request — approve it from Requests.",
                 style: TextStyle(fontSize: 12.5, color: context.colors.muted),
               ),
             ),
           if (v.fundedBy == Funding.shared) ...[
-            const SizedBox(height: 8),
             Text(
               "Vendor's share: ${v.vendorSharePct ?? 50}%  ·  Deligro: ${100 - (v.vendorSharePct ?? 50)}%",
               key: const Key('share-label'),
@@ -222,7 +218,7 @@ class CampaignFields extends ConsumerWidget {
         ]),
         if (v.kind.hasBanner) _BannerFields(value: v, errors: errors, onChanged: onChanged),
         if (v.kind == CampaignKind.seasonal)
-          FormSection(title: 'Linked offer (optional)', children: [
+          FormSection(title: 'Linked offer (optional)', gap: 12, children: [
             TextFormField(
               key: const Key('campaign-offer'),
               initialValue: v.offerCode ?? '',
@@ -236,7 +232,7 @@ class CampaignFields extends ConsumerWidget {
               onChanged: (t) => onChanged(v.copyWith(offerCode: t.trim().isEmpty ? null : t.trim().toUpperCase())),
             ),
           ]),
-        FormSection(title: 'Notes', children: [
+        FormSection(title: 'Notes', gap: 12, children: [
           TextFormField(
             key: const Key('campaign-notes'),
             initialValue: v.notes ?? '',
@@ -260,7 +256,7 @@ class _BannerFields extends StatelessWidget {
   Widget build(BuildContext context) {
     final b = value.banner ?? const BannerFields();
     void set(BannerFields n) => onChanged(value.copyWith(banner: n));
-    return FormSection(title: 'Banner', children: [
+    return FormSection(title: 'Banner', gap: 12, children: [
       TextFormField(
         key: const Key('banner-headline'),
         initialValue: b.headline,
@@ -304,7 +300,6 @@ class _BannerFields extends StatelessWidget {
         ),
         onChanged: (t) => set(b.copyWith(targetValue: t.trim().isEmpty ? null : t.trim())),
       ),
-      const SizedBox(height: 12),
       BannerPreview(banner: b),
     ]);
   }

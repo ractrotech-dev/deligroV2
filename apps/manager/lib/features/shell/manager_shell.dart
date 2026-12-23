@@ -22,21 +22,21 @@ class ManagerShell extends ConsumerWidget {
 
     return Scaffold(
       body: shell,
-      bottomNavigationBar: NavigationBar(
-        key: const Key('manager-tabs'),
-        selectedIndex: selected < 0 ? 0 : selected,
-        onDestinationSelected: (i) {
-          final branch = tabs.indexOf(visible[i]);
-          shell.goBranch(branch, initialLocation: branch == shell.currentIndex);
-        },
-        destinations: [
-          for (final t in visible)
-            NavigationDestination(
-              icon: Icon(t.icon),
-              selectedIcon: Icon(t.selectedIcon),
-              label: t.en,
-            ),
-        ],
+      // Five labels have to stay on one line each, however large the text.
+      bottomNavigationBar: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.1,
+        child: NavigationBar(
+          key: const Key('manager-tabs'),
+          selectedIndex: selected < 0 ? 0 : selected,
+          onDestinationSelected: (i) {
+            final branch = tabs.indexOf(visible[i]);
+            shell.goBranch(branch, initialLocation: branch == shell.currentIndex);
+          },
+          destinations: [
+            for (final t in visible)
+              NavigationDestination(icon: Icon(t.icon), selectedIcon: Icon(t.selectedIcon), label: t.en),
+          ],
+        ),
       ),
     );
   }

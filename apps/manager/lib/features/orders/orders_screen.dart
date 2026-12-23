@@ -12,6 +12,8 @@ import '../../state/vendors.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/entrance.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/polling.dart';
 import '../../widgets/zone_picker.dart';
 import 'order_detail_screen.dart';
@@ -46,6 +48,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
   late OrderFilters _filters;
   late final TextEditingController _search;
   final _scroll = ScrollController();
+  final _entrances = Entrances();
   Timer? _debounce;
   QueueCounts _counts = const QueueCounts();
   OrderFilters? _effective;
@@ -159,7 +162,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
     return Scaffold(
       backgroundColor: c.bg,
       appBar: AppBar(
-        title: Text('Orders'),
+        title: OneLine('Orders'),
         backgroundColor: c.bg,
         actions: const [Padding(padding: EdgeInsets.only(right: 12), child: ZonePickerChip())],
       ),
@@ -221,7 +224,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
               decoration: InputDecoration(
                 isDense: true,
                 prefixIcon: const Icon(Icons.search),
-                hintText: orderSearchHint,
+                hint: HintLine(orderSearchHint),
                 errorText: _searchProblem,
                 errorMaxLines: 3,
                 filled: true,
@@ -385,7 +388,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
             );
           }
           final o = data.items[i];
-          return OrderTile(order: o, selected: _wide && o.id == _selected, onTap: () => _open(o));
+          return _entrances.row(o.id, i, OrderTile(order: o, selected: _wide && o.id == _selected, onTap: () => _open(o)));
         },
       ),
     );

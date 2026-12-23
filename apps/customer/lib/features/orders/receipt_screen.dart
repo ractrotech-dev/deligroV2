@@ -76,8 +76,8 @@ class _Receipt extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Column(
+              // Takes the width it needs; the number and date fit what is left.
+              Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('Deligro',
@@ -87,15 +87,17 @@ class _Receipt extends StatelessWidget {
                         style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.4)),
                   ],
                 ),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(o.shortId,
-                      style: dataStyle(context, size: 13, weight: FontWeight.w800)),
-                  const SizedBox(height: 2),
-                  Text(placedOn, style: TextStyle(fontSize: 12, color: c.muted)),
-                ],
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(o.shortId,
+                        style: dataStyle(context, size: 13, weight: FontWeight.w800)),
+                    const SizedBox(height: 2),
+                    Text(placedOn, textAlign: TextAlign.right, style: TextStyle(fontSize: 12, color: c.muted)),
+                  ],
+                ),
               ),
             ],
           ),
@@ -113,7 +115,7 @@ class _Receipt extends StatelessWidget {
                 child: Text('Qty', textAlign: TextAlign.right, style: Theme.of(context).textTheme.labelSmall),
               ),
               SizedBox(
-                width: 84,
+                width: 92,
                 child: Text('Amount', textAlign: TextAlign.right, style: Theme.of(context).textTheme.labelSmall),
               ),
             ],
@@ -142,8 +144,12 @@ class _Receipt extends StatelessWidget {
                         textAlign: TextAlign.right, style: TextStyle(color: c.muted, fontSize: 14)),
                   ),
                   SizedBox(
-                    width: 84,
-                    child: Text(rupees(l.qty * l.price), textAlign: TextAlign.right, style: dataStyle(context)),
+                    width: 92,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Text(rupees(l.qty * l.price), style: dataStyle(context)),
+                    ),
                   ),
                 ],
               ),
@@ -174,7 +180,7 @@ class _Receipt extends StatelessWidget {
           Text(
             'This is a customer receipt for an order placed through Deligro. Prices are in Indian '
             'rupees and include any taxes shown above.',
-            style: TextStyle(fontSize: 11, height: 1.5, color: c.muted),
+            style: TextStyle(fontSize: 12, height: 1.5, color: c.muted),
           ),
         ],
       ),

@@ -61,6 +61,12 @@ String _mimeLabel(String? mime) => switch (mime) {
 /// its real type (by its first bytes, never its name), its size, the number
 /// and the expiry date. Nothing is sent until all four are fine, and the
 /// picked copy is deleted once it is sent or the screen is left.
+/// Two of these share a row: less padding, so the words stay on one line.
+final _pickStyle = OutlinedButton.styleFrom(
+  minimumSize: const Size(48, 48),
+  padding: const EdgeInsets.symmetric(horizontal: 8),
+);
+
 class DocumentUploadScreen extends ConsumerStatefulWidget {
   const DocumentUploadScreen({super.key, required this.type});
 
@@ -253,7 +259,7 @@ class _DocumentUploadScreenState extends ConsumerState<DocumentUploadScreen> {
     final file = _file;
     final hidden = type.id == 'aadhaar' && !_showNumber;
     return Scaffold(
-      appBar: AppBar(title: Text('Upload ${type.label}')),
+      appBar: AppBar(title: FittedBox(fit: BoxFit.scaleDown, child: Text('Upload ${type.label}'))),
       body: SafeArea(
         bottom: false,
         child: ListView(
@@ -281,26 +287,21 @@ class _DocumentUploadScreenState extends ConsumerState<DocumentUploadScreen> {
             Text('A photo (JPEG or PNG), or a PDF up to 4 MB.', style: TextStyle(color: c.muted)),
             const SizedBox(height: 12),
             if (file == null)
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      key: const Key('pick-camera'),
-                      onPressed: _busy ? null : () => _pick(DocSource.camera),
-                      icon: const Icon(Icons.photo_camera_outlined),
-                      label: const Text('Take a photo'),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      key: const Key('pick-file'),
-                      onPressed: _busy ? null : () => _pick(DocSource.file),
-                      icon: const Icon(Icons.attach_file_rounded),
-                      label: const Text('Choose a file'),
-                    ),
-                  ),
-                ],
+              ButtonPair(
+                OutlinedButton.icon(
+                  key: const Key('pick-camera'),
+                  style: _pickStyle,
+                  onPressed: _busy ? null : () => _pick(DocSource.camera),
+                  icon: const Icon(Icons.photo_camera_outlined),
+                  label: const Text('Take a photo'),
+                ),
+                OutlinedButton.icon(
+                  key: const Key('pick-file'),
+                  style: _pickStyle,
+                  onPressed: _busy ? null : () => _pick(DocSource.file),
+                  icon: const Icon(Icons.attach_file_rounded),
+                  label: const Text('Choose a file'),
+                ),
               )
             else
               Container(

@@ -61,8 +61,8 @@ Future<void> closeShop(BuildContext context, WidgetRef ref, StoreInfo store) asy
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Padding(
-              padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
-              child: Text('Close the shop', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text('Close the shop', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
             ),
             if (toOpening != null)
               ListTile(

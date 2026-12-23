@@ -9,6 +9,7 @@ import '../../core/format.dart';
 import '../../models/money.dart';
 import '../../state/money.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/form_bits.dart';
 import '../documents/document_screen.dart';
 
@@ -116,19 +117,16 @@ class _Body extends StatelessWidget {
     final c = context.colors;
     Widget row(String k, int v, {bool bold = false, bool minus = false}) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(k, style: TextStyle(fontWeight: bold ? FontWeight.w800 : FontWeight.w500)),
-          ),
-          Text(
-            minus && v != 0 ? '− ${rupees(v)}' : rupees(v),
-            style: dataStyle(context, size: bold ? 17 : 14, weight: bold ? FontWeight.w800 : FontWeight.w600),
-          ),
-        ],
+      child: AmountLine(
+        Text(k, style: TextStyle(fontWeight: bold ? FontWeight.w800 : FontWeight.w500)),
+        Text(
+          minus && v != 0 ? '− ${rupees(v)}' : rupees(v),
+          style: dataStyle(context, size: bold ? 17 : 14, weight: bold ? FontWeight.w800 : FontWeight.w600),
+        ),
+        crossAxisAlignment: CrossAxisAlignment.center,
       ),
     );
-    final pct = s.commissionPct % 1 == 0 ? s.commissionPct.toStringAsFixed(0) : s.commissionPct.toStringAsFixed(1);
+
     return ListView(
       padding: const EdgeInsets.only(bottom: 32),
       children: [
@@ -156,7 +154,7 @@ class _Body extends StatelessWidget {
           child: Column(
             children: [
               row('Food sales', s.foodGross),
-              row('Commission ($pct%)', s.commission, minus: true),
+              row(withRate('Commission', s.commissionPct), s.commission, minus: true),
               row('GST on commission', s.commissionGst, minus: true),
               if (s.otherCharges > 0) row('Other charges', s.otherCharges, minus: true),
               if (s.refundsRecovered > 0) row('Adjustments', s.refundsRecovered, minus: true),
@@ -165,7 +163,7 @@ class _Body extends StatelessWidget {
             ],
           ),
         ),
-        SectionHeading('${s.lines.length} orders'),
+        SectionHeading('${s.lines.length} ${s.lines.length == 1 ? 'order' : 'orders'}'),
         for (final l in s.lines)
           ListTile(
             dense: true,

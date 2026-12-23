@@ -5,6 +5,9 @@ final _inr = NumberFormat.decimalPattern('en_IN');
 /// ₹1,23,456 — whole rupees, Indian grouping (formatINR on the web).
 String rupees(num amount) => '₹${_inr.format(amount.round())}';
 
+/// 1,23,456 — wallet points, grouped the same way.
+String points(int amount) => _inr.format(amount);
+
 /// "Today, 8:24 PM" / "Yesterday, 1:05 PM" / "12 Oct, 7:40 PM".
 String placedAt(DateTime? at) {
   if (at == null) return '';

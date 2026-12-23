@@ -1,3 +1,4 @@
+import 'package:deligro_motion/deligro_motion.dart' show Motion;
 import 'package:flutter/material.dart';
 
 import '../../core/money.dart';
@@ -118,8 +119,9 @@ class HistoryFilter {
       Object.hash(range, customFrom, customTo, outcome, notDelivered);
 }
 
-/// The two chip rows on top of History.
-class HistoryFilterBar extends StatelessWidget {
+/// The two chip rows on top of History. Each row scrolls itself so the chosen
+/// chip is in view.
+class HistoryFilterBar extends StatefulWidget {
   const HistoryFilterBar({
     super.key,
     required this.filter,
@@ -137,10 +139,55 @@ class HistoryFilterBar extends StatelessWidget {
   final VoidCallback onNotDelivered;
 
   @override
+  State<HistoryFilterBar> createState() => _HistoryFilterBarState();
+}
+
+class _HistoryFilterBarState extends State<HistoryFilterBar> {
+  /// One per chip, by its test key, to find the chosen one's place.
+  final _places = <Key, GlobalKey>{};
+  final _chosen = <Key>{};
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Also when the page comes back from behind another one: it had no layout.
+    TickerMode.valuesOf(context);
+    _reveal(first: true);
+  }
+
+  @override
+  void didUpdateWidget(covariant HistoryFilterBar old) {
+    super.didUpdateWidget(old);
+    if (old.filter != widget.filter) _reveal();
+  }
+
+  void _reveal({bool first = false}) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      for (final key in _chosen) {
+        final ctx = _places[key]?.currentContext;
+        final box = ctx?.findRenderObject();
+        if (ctx == null || box is! RenderBox || !box.hasSize) continue;
+        // Only the chip's own row scrolls; the page stays where it is.
+        Scrollable.of(ctx).position.ensureVisible(
+              box,
+              alignment: 0.5,
+              duration: first || Motion.off(context) ? Duration.zero : Motion.normal,
+              curve: Motion.curve,
+            );
+      }
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    Widget chip(Key key, String label, bool selected, VoidCallback onTap) =>
-        Padding(
+    final HistoryFilterBar(:filter, :onRange, :onOutcome, :onNotDelivered) = widget;
+    _chosen.clear();
+    Widget chip(Key key, String label, bool selected, VoidCallback onTap) {
+      if (selected) _chosen.add(key);
+      return Padding(
+          key: _places.putIfAbsent(key, GlobalKey.new),
           padding: const EdgeInsets.only(right: 8),
           child: ChoiceChip(
             key: key,
@@ -152,6 +199,8 @@ class HistoryFilterBar extends StatelessWidget {
             side: BorderSide(color: selected ? c.accent : c.line),
           ),
         );
+    }
+
     String customLabel() {
       final f = filter.customFrom;
       final t = filter.customTo;

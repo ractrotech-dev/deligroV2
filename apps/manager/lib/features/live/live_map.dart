@@ -195,9 +195,13 @@ class _LiveMapState extends ConsumerState<LiveMap> {
                                 borderRadius: BorderRadius.circular(6),
                                 border: Border.all(color: c.line),
                               ),
+                              // One small line on the map, whatever the text size.
                               child: Text(
                                 fixAgeText(r.lastFixAgeSeconds),
-                                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: c.muted),
+                                maxLines: 1,
+                                softWrap: false,
+                                textScaler: TextScaler.noScaling,
+                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: c.muted),
                               ),
                             ),
                         ],

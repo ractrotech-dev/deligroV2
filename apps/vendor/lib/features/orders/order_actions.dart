@@ -1,8 +1,10 @@
+import 'package:deligro_motion/deligro_motion.dart' show sheetInset;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../theme/app_theme.dart';
+import '../../widgets/fit.dart';
 
 /// Prep times a kitchen picks most; anything else via "Other".
 const prepChoices = [10, 15, 20, 30, 45, 60];
@@ -60,7 +62,7 @@ class _AcceptSheetState extends ConsumerState<_AcceptSheet> {
   Widget build(BuildContext context) {
     final c = context.colors;
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
+      padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + sheetInset(context)),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -68,10 +70,9 @@ class _AcceptSheetState extends ConsumerState<_AcceptSheet> {
           Text('Accept order', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 4),
           Text('How long until it\'s ready for pickup?', style: TextStyle(color: c.muted)),
-          const SizedBox(height: 16),
+          const SizedBox(height: 8),
           Wrap(
             spacing: 8,
-            runSpacing: 8,
             children: [
               for (final m in prepChoices)
                 ChoiceChip(
@@ -102,11 +103,11 @@ class _AcceptSheetState extends ConsumerState<_AcceptSheet> {
               onChanged: (_) => setState(() {}),
             ),
           ],
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
           FilledButton.icon(
             onPressed: _value == null ? null : () => Navigator.pop(context, _value),
             icon: const Icon(Icons.check_rounded),
-            label: Text(_value == null ? 'Accept' : 'Accept · ready in $_value min'),
+            label: OneLine(_value == null ? 'Accept' : 'Accept · ready in $_value min'),
           ),
         ],
       ),
@@ -150,7 +151,7 @@ class _RejectSheetState extends ConsumerState<_RejectSheet> {
     final c = context.colors;
     final otherIndex = rejectReasons.length;
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
+      padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + sheetInset(context)),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -158,10 +159,7 @@ class _RejectSheetState extends ConsumerState<_RejectSheet> {
           children: [
             Text('Reject order', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 4),
-            Text(
-              'The customer sees this reason. Deligro will contact them.',
-              style: TextStyle(color: c.muted),
-            ),
+            Text('The customer sees this reason. Deligro will contact them.', style: TextStyle(color: c.muted)),
             const SizedBox(height: 12),
             RadioGroup<int>(
               groupValue: _picked,

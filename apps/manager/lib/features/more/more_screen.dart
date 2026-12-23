@@ -6,6 +6,7 @@ import '../../state/cash.dart';
 import '../../state/payments.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/fit.dart';
 import '../shell/nav.dart';
 
 /// Everything without a bottom tab, filtered to what this person may open.
@@ -19,7 +20,7 @@ class MoreScreen extends ConsumerWidget {
     final items = me == null ? const <MoreItem>[] : moreItemsFor(me);
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: Text('More')),
+      appBar: AppBar(title: OneLine('More')),
       body: ListView.separated(
         padding: const EdgeInsets.symmetric(vertical: 8),
         itemCount: items.length,

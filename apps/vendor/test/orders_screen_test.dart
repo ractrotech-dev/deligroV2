@@ -86,7 +86,7 @@ void main() {
     await t.tap(find.text('Past'));
     await t.pumpAndSettle();
     expect(find.text('#D-FF66'), findsOneWidget);
-    expect(find.text('1 orders'), findsOneWidget);
+    expect(find.text('1 order'), findsOneWidget);
   });
 
   testPartner('tapping an order opens it', (t) async {

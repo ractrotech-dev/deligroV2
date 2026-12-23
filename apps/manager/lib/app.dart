@@ -1,3 +1,4 @@
+import 'package:deligro_motion/deligro_motion.dart' show SystemBars;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,6 +7,7 @@ import 'core/secure_screens.dart';
 import 'core/updates.dart';
 import 'models/account.dart';
 import 'router.dart';
+import 'state/festival.dart';
 import 'state/prefs.dart';
 import 'state/providers.dart';
 import 'theme/app_theme.dart';
@@ -70,14 +72,15 @@ class _ManagerAppState extends ConsumerState<ManagerApp> with WidgetsBindingObse
   @override
   Widget build(BuildContext context) {
     ref.listen(updateProvider, (_, next) => _offerUpdate(next.value));
+    final festival = ref.watch(festivalProvider);
     return MaterialApp.router(
       title: 'Deligro Manager',
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(Brightness.light),
-      darkTheme: buildTheme(Brightness.dark),
+      theme: buildTheme(Brightness.light, festival?.light),
+      darkTheme: buildTheme(Brightness.dark, festival?.dark),
       themeMode: ref.watch(themeModeProvider),
       routerConfig: ref.watch(routerProvider),
-      builder: (context, child) => SplashOverlay(child: child ?? const SizedBox.shrink()),
+      builder: (context, child) => SystemBars(child: SplashOverlay(child: child ?? const SizedBox.shrink())),
     );
   }
 }

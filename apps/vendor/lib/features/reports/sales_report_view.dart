@@ -8,6 +8,7 @@ import '../../core/format.dart';
 import '../../models/money.dart';
 import '../../state/money.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/form_bits.dart';
 import '../documents/document_screen.dart';
 
@@ -139,26 +140,21 @@ class _SalesReportViewState extends ConsumerState<SalesReportView> {
       child: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
-          SizedBox(
-            height: 52,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
-              children: [
-                chip('today', 'Today'),
-                chip('yesterday', 'Yesterday'),
-                chip('last_7', 'Last 7 days'),
-                chip('this_month', 'This month'),
-                chip('last_month', 'Last month'),
-                chip('custom', _preset == 'custom' ? reportRangeLabel(_q.from, _q.to) : 'Custom…'),
-              ],
-            ),
+          const SizedBox(height: 4),
+          ChipStrip(
+            children: [
+              chip('today', 'Today'),
+              chip('yesterday', 'Yesterday'),
+              chip('last_7', 'Last 7 days'),
+              chip('this_month', 'This month'),
+              chip('last_month', 'Last month'),
+              chip('custom', _preset == 'custom' ? reportRangeLabel(_q.from, _q.to) : 'Custom…'),
+            ],
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Wrap(
               spacing: 8,
-              runSpacing: 4,
               children: [
                 menu('Status', _q.status, const {
                   'all': 'All statuses',
@@ -181,7 +177,7 @@ class _SalesReportViewState extends ConsumerState<SalesReportView> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 10, 12, 4),
+            padding: const EdgeInsets.fromLTRB(20, 2, 12, 0),
             child: Row(
               children: [
                 Expanded(
@@ -199,7 +195,7 @@ class _SalesReportViewState extends ConsumerState<SalesReportView> {
                       PopupMenuItem(value: 'csv', child: Text('CSV')),
                     ],
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
                       child: Row(
                         children: [
                           Icon(Icons.download_rounded, color: c.accentInk, size: 20),
@@ -273,17 +269,9 @@ class _Results extends StatelessWidget {
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text(
-                        k,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: c.muted, fontSize: 12),
-                      ),
-                      FittedBox(
-                        child: Text(v, style: dataStyle(context, size: 16, weight: FontWeight.w800)),
-                      ),
+                      OneLine(k, style: TextStyle(color: c.muted, fontSize: 12)),
+                      OneLine(v, style: dataStyle(context, size: 16, weight: FontWeight.w800)),
                     ],
                   ),
                 ),
@@ -298,7 +286,7 @@ class _Results extends StatelessWidget {
               style: TextStyle(color: c.muted, fontSize: 12.5),
             ),
           ),
-        SectionHeading('${r.rows.length} orders'),
+        SectionHeading('${r.rows.length} ${r.rows.length == 1 ? 'order' : 'orders'}'),
         if (r.rows.isEmpty)
           Padding(
             padding: const EdgeInsets.all(32),

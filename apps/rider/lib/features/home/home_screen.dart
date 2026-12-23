@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:deligro_motion/deligro_motion.dart' show FadeRise, FestivalBanner;
 import 'package:deligro_privacy/deligro_privacy.dart' show PermissionCard;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +12,7 @@ import '../../models/dashboard.dart';
 import '../../models/rider_me.dart';
 import '../../state/availability.dart';
 import '../../state/clock.dart';
+import '../../state/festival.dart';
 import '../../state/insights.dart';
 import '../../state/privacy.dart';
 import '../../state/providers.dart';
@@ -173,6 +175,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final dash = me == null
         ? const AsyncValue<RiderDashboard>.loading()
         : _watchDashboard(me.id);
+    // A greeting only while the rider has nothing to carry, and only once that
+    // is known: this is a work screen.
+    final festival = ref.watch(festivalProvider);
+    final free = dash.value != null && dash.value!.current == null && me?.activeDeliveryId == null;
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -184,6 +190,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             children: [
               // Also before the rider's details arrive: it holds the switch.
               _RiderHeader(me: me),
+              if (festival != null && festival.title.isNotEmpty && free)
+                Padding(
+                  key: const Key('festival-greeting'),
+                  padding: const EdgeInsets.only(top: 16),
+                  child: FestivalBanner(festival, compact: true, radius: radiusBlock),
+                ),
               const AvailabilityCard(),
               // The app puts riders online by itself, where nothing may be asked.
               PermissionCard(
@@ -219,6 +231,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               children: [
                 Text(
                   "Couldn't load today's figures",
+                  textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 4),
@@ -239,26 +252,27 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           const CashPanel(),
         ];
       }
-      return [
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: 32),
-          child: Center(child: CircularProgressIndicator()),
-        ),
-        const CashPanel(),
-      ];
+      return const [_FiguresSkeleton(), CashPanel()];
     }
     final historyOn = me?.feature(_historyFeature) ?? true;
     return [
-      CurrentDeliveryCard(current: d.current, onTap: () => context.go('/jobs')),
+      FadeRise(
+        key: const ValueKey('figures-delivery'),
+        child: CurrentDeliveryCard(current: d.current, onTap: () => context.go('/jobs')),
+      ),
       const SizedBox(height: 16),
-      CountGrid(
-        today: d.today,
-        toJobs: () => context.go('/jobs'),
-        toHistory: historyOn
-            ? (outcome) => context.go(
-                historyLink(range: HistoryRange.today, outcome: outcome),
-              )
-            : null,
+      FadeRise(
+        key: const ValueKey('figures-counts'),
+        index: 1,
+        child: CountGrid(
+          today: d.today,
+          toJobs: () => context.go('/jobs'),
+          toHistory: historyOn
+              ? (outcome) => context.go(
+                  historyLink(range: HistoryRange.today, outcome: outcome),
+                )
+              : null,
+        ),
       ),
       const CashPanel(),
       const SizedBox(height: 14),
@@ -268,6 +282,49 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         stale: dash.hasError,
       ),
     ];
+  }
+}
+
+/// Today's figures while they load: the shape of what is coming, so nothing
+/// jumps when it arrives.
+class _FiguresSkeleton extends StatelessWidget {
+  const _FiguresSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    Widget box(double height, List<Widget> lines) => Container(
+      constraints: BoxConstraints(minHeight: height),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(radiusBlock),
+        border: Border.all(color: c.line),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: lines),
+    );
+    final tile = box(96, const [
+      SkeletonBlock(width: 96),
+      SizedBox(height: 14),
+      SkeletonBlock(width: 36, height: 24),
+    ]);
+    return Semantics(
+      key: const Key('figures-loading'),
+      label: "Loading today's figures",
+      liveRegion: true,
+      excludeSemantics: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          box(58, const [SkeletonBlock(width: 170, height: 22)]),
+          const SizedBox(height: 16),
+          for (var row = 0; row < 3; row++) ...[
+            if (row > 0) const SizedBox(height: 10),
+            Row(children: [Expanded(child: tile), const SizedBox(width: 10), Expanded(child: tile)]),
+          ],
+        ],
+      ),
+    );
   }
 }
 

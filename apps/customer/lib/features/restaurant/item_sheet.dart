@@ -1,3 +1,4 @@
+import 'package:deligro_motion/deligro_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -209,8 +210,10 @@ class _ItemSheetState extends ConsumerState<_ItemSheet> {
                 ],
                 Expanded(
                   child: FilledButton(
+                    style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 10)),
                     onPressed: canAdd && !_busy ? _add : null,
-                    child: Text(commit, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    // The price is never cut: a long one makes the whole label smaller.
+                    child: FittedBox(fit: BoxFit.scaleDown, child: Text(commit, maxLines: 1)),
                   ),
                 ),
               ],
@@ -276,10 +279,12 @@ class _OptionsPicker extends StatelessWidget {
 
   Widget _heading(BuildContext context, String title, String rule) => Padding(
         padding: const EdgeInsets.only(top: 14, bottom: 4),
-        child: Row(
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 2,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text(title, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
-            const SizedBox(width: 8),
             Text(rule, style: TextStyle(color: context.colors.muted, fontSize: 12.5, fontWeight: FontWeight.w600)),
           ],
         ),
@@ -310,6 +315,7 @@ class _OptionsPicker extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               Expanded(child: Text(name, style: const TextStyle(fontSize: 15))),
+              const SizedBox(width: 8),
               Text(price, style: dataStyle(context, size: 14.5, weight: FontWeight.w700)),
             ],
           ),
@@ -405,7 +411,10 @@ class _LocalStepper extends StatelessWidget {
           ),
           SizedBox(
             width: 26,
+            child: SwapFade(
+              value: qty,
             child: Text('$qty', textAlign: TextAlign.center, style: dataStyle(context, size: 16, weight: FontWeight.w800)),
+            ),
           ),
           IconButton(
             tooltip: 'Add one',

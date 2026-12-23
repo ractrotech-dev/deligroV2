@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:deligro_motion/deligro_motion.dart' show FadeRise;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -171,10 +172,29 @@ class AsyncBody<T> extends StatelessWidget {
   Widget build(BuildContext context) => value.when(
         skipLoadingOnRefresh: true,
         skipLoadingOnReload: true,
-        data: builder,
+        // The content fades in over the place of the spinner, once.
+        data: (d) => FadeRise(rise: 0, child: builder(d)),
         loading: () => loading ?? const Center(child: CircularProgressIndicator()),
         error: (e, _) => ErrorRetry(error: e, onRetry: onRetry),
       );
+}
+
+/// Two buttons side by side, as wide as each other; in large text one above
+/// the other, where their words fit on a line.
+class ButtonPair extends StatelessWidget {
+  const ButtonPair(this.first, this.second, {super.key, this.gap = 10});
+
+  final Widget first;
+  final Widget second;
+  final double gap;
+
+  @override
+  Widget build(BuildContext context) => MediaQuery.textScalerOf(context).scale(10) > 12
+      ? Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [first, SizedBox(height: gap), second],
+        )
+      : Row(children: [Expanded(child: first), SizedBox(width: gap), Expanded(child: second)]);
 }
 
 class SectionTitle extends StatelessWidget {

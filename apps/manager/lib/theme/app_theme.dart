@@ -1,5 +1,5 @@
+import 'package:deligro_motion/deligro_motion.dart' show FestivalPalette, interFamily, interStyle, monoStyle;
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Deligro's colour tokens, copied from src/app/globals.css so the app and the
 /// website look like one product. Read them with `context.colors`.
@@ -90,6 +90,29 @@ class AppColors extends ThemeExtension<AppColors> {
     violet: Color(0xFFB39DF2),
   );
 
+  /// These colours with a festival's accent. Success, error, warning and status
+  /// colours mean something, so a festival never changes them.
+  AppColors festive(FestivalPalette p) => AppColors(
+    bg: bg,
+    surface: surface,
+    surface2: surface2,
+    ink: ink,
+    muted: muted,
+    line: line,
+    accent: p.accent,
+    accentSoft: p.accentSoft,
+    accentInk: p.accentInk,
+    onAccent: p.onAccent,
+    green: green,
+    greenSoft: greenSoft,
+    deal: deal,
+    dealSoft: dealSoft,
+    pop: pop,
+    popInk: popInk,
+    blue: blue,
+    violet: violet,
+  );
+
   @override
   AppColors copyWith() => this;
 
@@ -107,29 +130,46 @@ const radiusSheet = 20.0;
 
 /// JetBrains Mono, for numbers (`.text-data`).
 TextStyle dataStyle(BuildContext context, {double size = 14, FontWeight weight = FontWeight.w600}) =>
-    GoogleFonts.jetBrainsMono(fontSize: size, fontWeight: weight, color: context.colors.ink);
+    monoStyle(
+      fontSize: size,
+      fontWeight: weight,
+      color: context.colors.ink,
+      // The font has no ₹; Inter's, not whatever the phone happens to carry.
+    ).copyWith(fontFamilyFallback: const [interFamily]);
 
-ThemeData buildTheme(Brightness brightness) {
-  final c = brightness == Brightness.light ? AppColors.light : AppColors.dark;
-  final scheme = ColorScheme.fromSeed(
-    seedColor: c.accent,
-    brightness: brightness,
-  ).copyWith(
+bool _off(Set<WidgetState> s) => !s.contains(WidgetState.selected) && !s.contains(WidgetState.disabled);
+
+/// [festival] is the running festival's palette for this [brightness]; without
+/// one this is Deligro's own look.
+ThemeData buildTheme(Brightness brightness, [FestivalPalette? festival]) {
+  final own = brightness == Brightness.light ? AppColors.light : AppColors.dark;
+  final c = festival == null ? own : own.festive(festival);
+  // The soft accent as a solid colour: the dark one is see-through, and a
+  // floating button has a list under it.
+  final soft = Color.alphaBlend(c.accentSoft, c.surface);
+  final scheme = ColorScheme.fromSeed(seedColor: c.accent, brightness: brightness).copyWith(
     primary: c.accent,
     onPrimary: c.onAccent,
     surface: c.surface,
     onSurface: c.ink,
     error: c.deal,
     outline: c.line,
+    // The seed would tint dialogs, menus and selected segments pink.
+    primaryContainer: soft,
+    onPrimaryContainer: c.accentInk,
+    secondaryContainer: soft,
+    onSecondaryContainer: c.accentInk,
+    surfaceContainerLow: c.surface,
+    surfaceContainer: c.surface,
+    surfaceContainerHigh: c.surface,
+    surfaceContainerHighest: c.surface2,
+    onSurfaceVariant: c.muted,
   );
-  // Font family rather than GoogleFonts.interTextTheme: google_fonts 9 builds
-  // its TextTheme on the separate material_ui package, which is not
-  // Flutter's TextTheme type.
   final base = ThemeData(
     brightness: brightness,
     colorScheme: scheme,
     useMaterial3: true,
-    fontFamily: GoogleFonts.inter().fontFamily,
+    fontFamily: interFamily,
   );
   final text = base.textTheme.apply(bodyColor: c.ink, displayColor: c.ink);
 
@@ -141,11 +181,14 @@ ThemeData buildTheme(Brightness brightness) {
       headlineSmall: text.headlineSmall?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.4),
       titleLarge: text.titleLarge?.copyWith(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.3),
       titleMedium: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-      bodyLarge: text.bodyLarge?.copyWith(fontSize: 15),
+      // Material's tracking is meant for Roboto; Inter is already wide.
+      bodyLarge: text.bodyLarge?.copyWith(fontSize: 15, letterSpacing: 0),
+      bodyMedium: text.bodyMedium?.copyWith(letterSpacing: 0),
+      bodySmall: text.bodySmall?.copyWith(letterSpacing: 0),
       labelSmall: text.labelSmall?.copyWith(
         fontSize: 11,
         fontWeight: FontWeight.w700,
-        letterSpacing: 0.6,
+        letterSpacing: 0,
         color: c.muted,
       ),
     ),
@@ -155,7 +198,7 @@ ThemeData buildTheme(Brightness brightness) {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      titleTextStyle: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w800, color: c.ink),
+      titleTextStyle: interStyle(fontSize: 18, fontWeight: FontWeight.w800, color: c.ink),
     ),
     cardTheme: CardThemeData(
       color: c.surface,
@@ -167,14 +210,23 @@ ThemeData buildTheme(Brightness brightness) {
       ),
     ),
     dividerTheme: DividerThemeData(color: c.line, space: 1, thickness: 1),
+    // Off has to be as easy to see as on. Null leaves on and disabled alone.
+    switchTheme: SwitchThemeData(
+      // On but locked ("Always delivered") is still on, only paler.
+      trackColor: WidgetStateProperty.resolveWith(
+        (s) => s.containsAll(const {WidgetState.selected, WidgetState.disabled}) ? c.accent.withValues(alpha: .4) : null,
+      ),
+      thumbColor: WidgetStateProperty.resolveWith((s) => _off(s) ? c.muted : null),
+      trackOutlineColor: WidgetStateProperty.resolveWith((s) => _off(s) ? c.muted : null),
+    ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: c.accent,
         foregroundColor: c.onAccent,
         disabledBackgroundColor: c.surface2,
         disabledForegroundColor: c.muted,
-        minimumSize: const Size(48, 52),
-        textStyle: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w800),
+        minimumSize: const Size(48, 48),
+        textStyle: interStyle(fontSize: 16, fontWeight: FontWeight.w800),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusBlock)),
       ),
     ),
@@ -183,21 +235,33 @@ ThemeData buildTheme(Brightness brightness) {
         foregroundColor: c.ink,
         minimumSize: const Size(48, 48),
         side: BorderSide(color: c.line),
-        textStyle: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w700),
+        textStyle: interStyle(fontSize: 15, fontWeight: FontWeight.w700),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusBlock)),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: c.accentInk,
-        textStyle: GoogleFonts.inter(fontWeight: FontWeight.w700),
+        textStyle: interStyle(fontWeight: FontWeight.w700),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: c.surface,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      hintStyle: TextStyle(color: c.muted),
+      hintStyle: TextStyle(color: c.muted, fontSize: 14),
+      labelStyle: WidgetStateTextStyle.resolveWith(
+        (s) => TextStyle(
+          fontSize: 14,
+          color: s.contains(WidgetState.error)
+              ? c.deal
+              : s.contains(WidgetState.focused)
+              ? c.accentInk
+              : c.muted,
+        ),
+      ),
+      helperMaxLines: 2,
+      errorMaxLines: 2,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(radiusBlock),
         borderSide: BorderSide(color: c.line),
@@ -215,7 +279,7 @@ ThemeData buildTheme(Brightness brightness) {
       backgroundColor: c.surface,
       selectedColor: c.accentSoft,
       side: BorderSide(color: c.line),
-      labelStyle: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600, color: c.ink),
+      labelStyle: interStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.ink),
       shape: const StadiumBorder(),
     ),
     bottomSheetTheme: BottomSheetThemeData(
@@ -232,7 +296,7 @@ ThemeData buildTheme(Brightness brightness) {
       surfaceTintColor: Colors.transparent,
       height: 66,
       labelTextStyle: WidgetStateProperty.resolveWith(
-        (s) => GoogleFonts.inter(
+        (s) => interStyle(
           fontSize: 11.5,
           fontWeight: s.contains(WidgetState.selected) ? FontWeight.w800 : FontWeight.w600,
           color: s.contains(WidgetState.selected) ? c.accentInk : c.muted,
@@ -245,7 +309,7 @@ ThemeData buildTheme(Brightness brightness) {
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: c.ink,
-      contentTextStyle: GoogleFonts.inter(color: c.bg, fontWeight: FontWeight.w600),
+      contentTextStyle: interStyle(color: c.bg, fontWeight: FontWeight.w600),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     ),
   );

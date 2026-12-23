@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:deligro_motion/deligro_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +9,7 @@ import '../../core/api.dart';
 import '../../data/auth_repository.dart';
 import '../../state/providers.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/fit.dart';
 
 enum _Method { password, otp, email }
 
@@ -274,8 +276,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             onPressed: _verifyCode,
           ),
           const SizedBox(height: 6),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
             children: [
               TextButton(
                 onPressed: _busy
@@ -338,6 +340,8 @@ class _MethodPicker extends StatelessWidget {
         children: [
           for (final m in _Method.values)
             Expanded(
+              // "Mobile & password" is twice as long as the other two.
+              flex: m == _Method.password ? 2 : 1,
               child: Semantics(
                 selected: m == value,
                 button: true,
@@ -348,14 +352,14 @@ class _MethodPicker extends StatelessWidget {
                     duration: const Duration(milliseconds: 150),
                     constraints: const BoxConstraints(minHeight: 44),
                     alignment: Alignment.center,
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
                     decoration: BoxDecoration(
                       color: m == value ? c.surface : Colors.transparent,
                       borderRadius: BorderRadius.circular(radiusBlock - 4),
                     ),
-                    child: Text(
+                    child: OneLine(
                       labels[m]!,
-                      textAlign: TextAlign.center,
+                      alignment: Alignment.center,
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: m == value ? FontWeight.w700 : FontWeight.w600,
@@ -418,13 +422,13 @@ class _Submit extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) => FilledButton(
+  Widget build(BuildContext context) => PressScale(child: FilledButton(
         onPressed: busy ? null : onPressed,
         style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
         child: busy
             ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.4))
             : Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-      );
+      ));
 }
 
 class _ErrorLine extends StatelessWidget {

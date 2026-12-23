@@ -9,6 +9,7 @@ import '../../state/marketing.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/fit.dart';
 import '../offers/offer_fields.dart';
 import 'campaign_fields.dart';
 import 'form_bits.dart';
@@ -102,7 +103,7 @@ class _RequestDecideScreenState extends ConsumerState<RequestDecideScreen> {
     final c = context.colors;
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: Text('Approve #${r.number}'), backgroundColor: c.bg),
+      appBar: AppBar(title: OneLine('Approve #${r.number}'), backgroundColor: c.bg),
       body: ListView(
         key: const Key('decide-form'),
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),

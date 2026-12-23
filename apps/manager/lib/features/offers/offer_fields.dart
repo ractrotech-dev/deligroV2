@@ -100,7 +100,7 @@ class OfferFields extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        FormSection(title: 'Code', children: [
+        FormSection(title: 'Code', gap: 12, children: [
           TextFormField(
             key: const Key('offer-code'),
             initialValue: t.code,
@@ -117,7 +117,7 @@ class OfferFields extends ConsumerWidget {
             onChanged: (s) => onChanged(_with(t, label: s.trim().isEmpty ? null : s.trim())),
           ),
         ]),
-        FormSection(title: 'Discount', children: [
+        FormSection(title: 'Discount', gap: 12, children: [
           SegmentedButton<OfferKind>(
             key: const Key('offer-kind'),
             segments: const [
@@ -127,7 +127,6 @@ class OfferFields extends ConsumerWidget {
             selected: {t.kind == OfferKind.percent ? OfferKind.percent : OfferKind.flat},
             onSelectionChanged: (s) => onChanged(_with(t, kind: s.first, maxDiscount: s.first == OfferKind.flat ? null : t.maxDiscount)),
           ),
-          const SizedBox(height: 8),
           IntField(
             key: const Key('offer-value'),
             label: t.kind == OfferKind.percent ? 'Percent off' : 'Rupees off',
@@ -154,14 +153,13 @@ class OfferFields extends ConsumerWidget {
               onChanged: (n) => onChanged(_with(t, maxDiscount: n)),
             ),
         ]),
-        FormSection(title: 'Validity', children: [
+        FormSection(title: 'Validity', gap: 12, children: [
           IstDateTimeField(
             key: const Key('offer-start'),
             label: 'Starts (optional — now if empty)',
             value: t.startsAt,
             onChanged: (d) => onChanged(_with(t, startsAt: d)),
           ),
-          const SizedBox(height: 10),
           IstDateTimeField(
             key: const Key('offer-expiry'),
             label: 'Expires',
@@ -171,7 +169,7 @@ class OfferFields extends ConsumerWidget {
             onChanged: (d) => onChanged(_with(t, expiresAt: d)),
           ),
         ]),
-        FormSection(title: 'Limits', children: [
+        FormSection(title: 'Limits', gap: 12, children: [
           IntField(
             key: const Key('offer-per-customer'),
             label: 'Uses per customer (optional)',
@@ -187,7 +185,7 @@ class OfferFields extends ConsumerWidget {
             onChanged: (n) => onChanged(_with(t, maxRedemptions: n)),
           ),
         ]),
-        FormSection(title: 'Where it applies', children: [
+        FormSection(title: 'Where it applies', gap: 12, children: [
           PickedRow(
             key: const Key('offer-vendors'),
             label: 'Shops (empty = every shop in the zones)',
@@ -216,7 +214,7 @@ class OfferFields extends ConsumerWidget {
             ]),
           if (zones.length == 1 && t.vendorIds.isEmpty && t.zoneIds.isEmpty)
             Padding(
-              padding: const EdgeInsets.only(top: 6),
+              padding: EdgeInsets.zero,
               child: Text('It will apply in ${zones.first.name}.', style: TextStyle(fontSize: 12.5, color: context.colors.muted)),
             ),
           PickedRow(
@@ -234,7 +232,7 @@ class OfferFields extends ConsumerWidget {
                   },
           ),
         ]),
-        FormSection(title: 'Who pays the discount', children: [
+        FormSection(title: 'Who pays the discount', gap: 12, children: [
           Wrap(spacing: 8, children: [
             for (final f in const [OfferFunding.platform, OfferFunding.vendor])
               ChoiceChip(
@@ -246,7 +244,7 @@ class OfferFields extends ConsumerWidget {
           ]),
           if (lockFunding)
             Padding(
-              padding: const EdgeInsets.only(top: 6),
+              padding: EdgeInsets.zero,
               child: Text(
                 "A vendor-funded offer comes from that vendor's approved request.",
                 style: TextStyle(fontSize: 12.5, color: context.colors.muted),

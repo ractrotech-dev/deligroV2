@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../state/reports.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/fit.dart';
 
 /// Reports (§13): the kinds this manager may run, each with a line on what
 /// it holds. Finance kinds appear only with Finance switched on.
@@ -17,7 +18,7 @@ class ReportsScreen extends ConsumerWidget {
     final value = ref.watch(reportKindsProvider);
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: const Text('Reports'), backgroundColor: c.bg),
+      appBar: AppBar(title: const OneLine('Reports'), backgroundColor: c.bg),
       body: AsyncView(
         value: value,
         onRetry: () => ref.invalidate(reportKindsProvider),

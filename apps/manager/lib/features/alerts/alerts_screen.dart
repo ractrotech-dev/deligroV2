@@ -11,6 +11,7 @@ import '../../state/providers.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/polling.dart';
 import '../../widgets/zone_picker.dart';
 import 'alert_labels.dart';
@@ -96,7 +97,7 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
     return Scaffold(
       backgroundColor: c.bg,
       appBar: AppBar(
-        title: const Text('Alerts'),
+        title: const OneLine('Alerts'),
         backgroundColor: c.bg,
         actions: [
           IconButton(
@@ -241,7 +242,7 @@ class _KindsSheetState extends State<_KindsSheet> {
           children: [
             Text('Show these kinds', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: c.ink)),
             const SizedBox(height: 10),
-            Wrap(spacing: 8, runSpacing: 6, children: [
+            Wrap(spacing: 8, children: [
               for (final k in AlertKind.values.where((k) => k != AlertKind.unknown))
                 FilterChip(
                   key: Key('alert-kind-${k.wire}'),

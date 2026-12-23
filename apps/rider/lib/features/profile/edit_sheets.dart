@@ -1,3 +1,4 @@
+import 'package:deligro_motion/deligro_motion.dart' show sheetInset;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -358,7 +359,7 @@ class _PhoneSheetState extends State<_PhoneSheet> {
   Widget build(BuildContext context) {
     final c = context.colors;
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      padding: EdgeInsets.only(bottom: sheetInset(context)),
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
         child: Column(
@@ -402,6 +403,7 @@ class _PhoneSheetState extends State<_PhoneSheet> {
             Row(
               children: [
                 Expanded(
+                  flex: 2,
                   child: OutlinedButton(
                     key: const Key('sheet-cancel'),
                     onPressed: _busy ? null : () => Navigator.pop(context, false),
@@ -410,13 +412,13 @@ class _PhoneSheetState extends State<_PhoneSheet> {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  flex: 2,
+                  flex: 3,
                   child: FilledButton(
                     key: const Key('sheet-submit'),
                     onPressed: _busy ? null : (_sent ? _verify : _sendCode),
                     child: _busy
                         ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
-                        : Text(_sent ? 'Change number' : 'Send code'),
+                        : Text(_sent ? 'Change number' : 'Send code', textAlign: TextAlign.center),
                   ),
                 ),
               ],

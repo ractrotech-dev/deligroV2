@@ -37,6 +37,9 @@ String distance(double km) =>
 /// 1,23,456 — a count in Indian grouping.
 String count(num n) => _inr.format(n.round());
 
+/// "1 order", "12 orders".
+String counted(num n, String one, [String? many]) => '${count(n)} ${n.round() == 1 ? one : many ?? '${one}s'}';
+
 /// Today's date in India (IST, UTC+5:30), as a local date with no time. The
 /// business — and the server's "today", and every range limit it checks —
 /// runs on India time whatever the phone's own time zone is set to.
@@ -58,3 +61,24 @@ String rupeesFlex(num amount) =>
 /// −₹177 / ₹905 — whole rupees with a real minus sign, for amounts that can
 /// go either way (a settlement line, a reconciliation difference).
 String rupeesSigned(num amount) => amount < 0 ? '−${rupees(amount.abs())}' : rupees(amount);
+
+/// A settlement's days: "23 Dec 2026", "16 – 22 Dec 2026", "28 Dec 2026 – 3 Jan
+/// 2027". The server sends either plain dates (the last one included) or India
+/// midnights, where the end is the midnight after the last day.
+String periodDays(String? start, String? end) {
+  DateTime? day(String? raw, {bool isEnd = false}) {
+    final at = raw == null ? null : DateTime.tryParse(raw);
+    if (at == null) return null;
+    if (!raw!.contains('T') && !raw.contains(':')) return DateTime(at.year, at.month, at.day);
+    final ist = at.toUtc().add(const Duration(hours: 5, minutes: 30));
+    return DateTime(ist.year, ist.month, ist.day - (isEnd && ist.hour == 0 && ist.minute == 0 ? 1 : 0));
+  }
+
+  final from = day(start), to = day(end, isEnd: true);
+  final full = DateFormat('d MMM y');
+  if (from == null && to == null) return '—';
+  if (from == null || to == null || !from.isBefore(to)) return full.format(from ?? to!);
+  if (from.year != to.year) return '${full.format(from)} – ${full.format(to)}';
+  final short = DateFormat(from.month == to.month ? 'd' : 'd MMM').format(from);
+  return '$short – ${full.format(to)}';
+}

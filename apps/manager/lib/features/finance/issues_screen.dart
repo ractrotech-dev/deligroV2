@@ -7,6 +7,7 @@ import '../../models/finance.dart';
 import '../../state/finance.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/zone_picker.dart';
 import '../orders/order_labels.dart' show StatusText;
 import 'finance_list.dart';
@@ -35,7 +36,7 @@ class IssuesScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: c.bg,
       appBar: AppBar(
-        title: const Text('Failed or delayed transactions'),
+        title: const OneLine('Failed or delayed transactions'),
         backgroundColor: c.bg,
         actions: const [Padding(padding: EdgeInsets.only(right: 12), child: ZonePickerChip())],
       ),
@@ -86,11 +87,13 @@ class _IssueRow extends StatelessWidget {
           Row(
             children: [
               Expanded(child: Text(i.subject.label, style: TextStyle(fontWeight: FontWeight.w800, color: c.ink, fontSize: 15))),
-              if (amount != null)
+              if (amount != null) ...[
+                const SizedBox(width: 12),
                 Text(i.subject.kind == IssueSubjectKind.rider || i.subject.kind == IssueSubjectKind.paymentRequest
                         ? rupeesFlex(amount)
                         : rupees(amount),
                     style: dataStyle(context, size: 15, weight: FontWeight.w800)),
+              ],
             ],
           ),
           const SizedBox(height: 2),

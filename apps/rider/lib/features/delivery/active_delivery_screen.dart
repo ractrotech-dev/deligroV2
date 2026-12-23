@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:deligro_motion/deligro_motion.dart' show FadeRise;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -18,7 +19,7 @@ import '../../state/jobs.dart';
 import '../../state/prefs.dart';
 import '../../state/providers.dart';
 import '../../theme/app_theme.dart';
-import '../../widgets/common.dart' show TitleWithChip;
+import '../../widgets/common.dart' show ButtonPair, TitleWithChip;
 import '../jobs/offer_card.dart' show PaymentBanner;
 import 'issue_sheets.dart';
 import 'proof_photo.dart';
@@ -577,6 +578,7 @@ class _ActiveDeliveryScreenState extends ConsumerState<ActiveDeliveryScreen> {
     // Admin → Feature access. The map stays; only the hand-off to a maps app goes.
     final canNavigate = ref.watch(currentMeProvider)?.feature(navigationFeature) ?? true;
     final notice = _notice;
+    final atDoor = status == RiderDeliveryStatus.arrivedDrop;
     return Column(
       key: const Key('active-delivery'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -629,11 +631,16 @@ class _ActiveDeliveryScreenState extends ConsumerState<ActiveDeliveryScreen> {
               _Header(code: a.code, onTimeline: () => showTimelineSheet(context, a)),
               const SizedBox(height: 10),
               if (!live) ...[
-                _EndPanel(
-                  active: a,
-                  status: status,
-                  end: done?.end,
-                  unsent: waiting.any((q) => q.action == 'deliver'),
+                // Fades in where it stands: nothing moves under the finger.
+                FadeRise(
+                  key: const ValueKey('end-panel'),
+                  rise: 0,
+                  child: _EndPanel(
+                    active: a,
+                    status: status,
+                    end: done?.end,
+                    unsent: waiting.any((q) => q.action == 'deliver'),
+                  ),
                 ),
                 const SizedBox(height: 12),
               ],
@@ -642,12 +649,14 @@ class _ActiveDeliveryScreenState extends ConsumerState<ActiveDeliveryScreen> {
                 const SizedBox(height: 12),
               ],
               if (status == RiderDeliveryStatus.arrivedPickup) ...[
-                const _PickupHint(),
+                const FadeRise(key: ValueKey('pickup-hint'), rise: 0, child: _PickupHint()),
                 const SizedBox(height: 12),
               ],
-              if (status == RiderDeliveryStatus.arrivedDrop) ...[
-                _DropHint(photo: a.podPhotoRequired),
+              if (atDoor) ...[
+                FadeRise(key: const ValueKey('drop-hint'), rise: 0, child: _DropHint(photo: a.podPhotoRequired)),
                 const SizedBox(height: 12),
+                // At the door the money comes first; everywhere else it sits lower down.
+                if (live) ...[..._payment(a), const SizedBox(height: 12)],
               ],
               if (live && (a.shop.point != null || a.drop.point != null || rider != null)) ...[
                 RouteMap(shop: a.shop.point, drop: a.drop.point, rider: rider, plan: _plan, toShop: toShop),
@@ -681,21 +690,7 @@ class _ActiveDeliveryScreenState extends ConsumerState<ActiveDeliveryScreen> {
                     ? () => _call(a, toShop ? a.drop : a.shop, toShop ? 'customer' : 'vendor', status)
                     : null,
               ),
-              // Only while it is live: "Collect ₹485" on a failed or
-              // cancelled order would send the rider asking for money.
-              if (live) ...[
-                const SizedBox(height: 10),
-                PaymentBanner(payment: a.payment),
-                if (a.payment.walletChange?.added == true) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    '${rupees(a.payment.walletChange!.addedChange!)} added to the customer\'s wallet. '
-                    'Hand over the full ${rupees(a.payment.walletChange!.addedReceived!)}.',
-                    key: const Key('wallet-change-done'),
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ],
-              ],
+              if (live && !atDoor) ...[const SizedBox(height: 10), ..._payment(a)],
               if (a.items.isNotEmpty) ...[
                 const SizedBox(height: 10),
                 _Items(items: a.items),
@@ -729,6 +724,21 @@ class _ActiveDeliveryScreenState extends ConsumerState<ActiveDeliveryScreen> {
     ].join(' · ').ifEmpty;
   }
 
+
+  /// Only while the delivery is live: "Collect ₹485" on a failed or cancelled
+  /// order would send the rider asking for money.
+  List<Widget> _payment(RiderActive a) => [
+        PaymentBanner(payment: a.payment),
+        if (a.payment.walletChange?.added == true) ...[
+          const SizedBox(height: 8),
+          Text(
+            '${rupees(a.payment.walletChange!.addedChange!)} added to the customer\'s wallet. '
+            'Hand over the full ${rupees(a.payment.walletChange!.addedReceived!)}.',
+            key: const Key('wallet-change-done'),
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+        ],
+      ];
 
   List<Widget> _actions(AppColors c, RiderActive a, RiderDeliveryStatus status, FinishedDelivery? done, bool near) {
     // The step, with what can go wrong with it beside it.
@@ -836,8 +846,9 @@ class _ActiveDeliveryScreenState extends ConsumerState<ActiveDeliveryScreen> {
               child: OutlinedButton.icon(
                 key: const Key('wallet-change'),
                 onPressed: _busy ? null : () => _addWalletChange(a),
+                style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6)),
                 icon: const Icon(Icons.savings_outlined),
-                label: const Text('No change? Add to wallet'),
+                label: const Text('No change? Add to wallet', textAlign: TextAlign.center),
               ),
             ),
         ];
@@ -865,8 +876,8 @@ extension on String {
 
 // ---------- Pieces ----------
 
-/// The one big button. Pulses (gently, and only the button) when the rider is
-/// at the stop it is about.
+/// The one big button. Its glow breathes a few times, then stays on, when the
+/// rider is at the stop it is about.
 class _Primary extends StatelessWidget {
   const _Primary({required this.label, required this.icon, required this.busy, this.onPressed, this.pulse = false});
 
@@ -882,7 +893,7 @@ class _Primary extends StatelessWidget {
       onPressed: busy ? null : onPressed,
       style: FilledButton.styleFrom(
         minimumSize: const Size.fromHeight(60),
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
         textStyle: Theme.of(context).filledButtonTheme.style?.textStyle?.resolve({})?.copyWith(fontSize: 18),
       ),
       icon: busy
@@ -892,7 +903,8 @@ class _Primary extends StatelessWidget {
               child: CircularProgressIndicator(strokeWidth: 3, color: context.colors.muted),
             )
           : Icon(icon, size: 24),
-      label: Text(label, textAlign: TextAlign.center),
+      // One line: "I've arrived at the shop" is a little smaller on a narrow phone.
+      label: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1)),
     );
     return KeyedSubtree(
       key: const Key('primary-action'),
@@ -942,7 +954,24 @@ class _SideAction extends StatelessWidget {
   final VoidCallback? onPressed;
 
   @override
-  Widget build(BuildContext context) => Tooltip(
+  Widget build(BuildContext context) {
+    // Underneath the big button ([_StepRow]) it has the width for one line, and
+    // on a small phone the page above needs the height.
+    if (MediaQuery.textScalerOf(context).scale(10) > 12) {
+      return Tooltip(
+        message: tooltip,
+        child: OutlinedButton.icon(
+          onPressed: onPressed,
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size(48, 48),
+            foregroundColor: context.colors.accentInk,
+          ),
+          icon: Icon(icon, size: 20),
+          label: Text(label),
+        ),
+      );
+    }
+    return Tooltip(
         message: tooltip,
         child: OutlinedButton(
           onPressed: onPressed,
@@ -966,6 +995,7 @@ class _SideAction extends StatelessWidget {
           ),
         ),
       );
+  }
 }
 
 class _Pulse extends StatefulWidget {
@@ -979,6 +1009,7 @@ class _Pulse extends StatefulWidget {
 
 class _PulseState extends State<_Pulse> with SingleTickerProviderStateMixin {
   late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+  bool _started = false;
 
   /// With "remove animations" on, the glow holds at full strength instead of
   /// breathing: the button is still marked, it just does not move.
@@ -989,8 +1020,10 @@ class _PulseState extends State<_Pulse> with SingleTickerProviderStateMixin {
       _c
         ..stop()
         ..value = 1;
-    } else if (!_c.isAnimating) {
-      _c.repeat(reverse: true);
+    } else if (!_started) {
+      _started = true;
+      // Up, down, up, down, up: it ends lit.
+      _c.repeat(reverse: true, count: 5);
     }
   }
 
@@ -1054,26 +1087,31 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final title = Text('Active delivery', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 18));
+    final number = Text(code, style: dataStyle(context, size: 14).copyWith(color: c.muted));
+    final timeline = TextButton.icon(
+      key: const Key('timeline-button'),
+      onPressed: onTimeline,
+      style: TextButton.styleFrom(minimumSize: const Size(48, 48), padding: const EdgeInsets.symmetric(horizontal: 8)),
+      icon: const Icon(Icons.history_rounded, size: 20),
+      label: const Text('Timeline'),
+    );
+    // In large text the four do not fit on one row: two rows of two.
+    if (MediaQuery.textScalerOf(context).scale(10) > 12) {
+      return Column(
+        children: [
+          Row(children: [Expanded(child: title), const SizedBox(width: 8), const SosButton()]),
+          Row(children: [Expanded(child: number), timeline]),
+        ],
+      );
+    }
     return Row(
       children: [
-        Icon(Icons.two_wheeler_rounded, color: c.green, size: 26),
-        const SizedBox(width: 8),
         Expanded(
-          child: Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 10,
-            children: [
-              Text('Active delivery', style: Theme.of(context).textTheme.titleLarge),
-              Text(code, style: dataStyle(context, size: 15).copyWith(color: c.muted)),
-            ],
-          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [title, number]),
         ),
-        TextButton.icon(
-          key: const Key('timeline-button'),
-          onPressed: onTimeline,
-          icon: const Icon(Icons.history_rounded, size: 20),
-          label: const Text('Timeline'),
-        ),
+        timeline,
+        const SizedBox(width: 4),
         const SosButton(),
       ],
     );
@@ -1222,12 +1260,7 @@ class _PickupHint extends StatelessWidget {
           const SizedBox(height: 10),
           Row(
             children: [
-              SizedBox(
-                key: const Key('handover-spinner'),
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2.4, color: c.accent),
-              ),
+              Icon(Icons.hourglass_top_rounded, key: const Key('handover-waiting'), size: 20, color: c.accent),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -1390,6 +1423,28 @@ class _StopCard extends StatelessWidget {
     final c = context.colors;
     final hasPhone = (stop.phone ?? '').trim().isNotEmpty;
     final title = person?.trim().isNotEmpty == true ? person! : stop.name;
+    final navigate = onNavigate == null
+        ? null
+        : FilledButton.tonalIcon(
+            key: const Key('navigate'),
+            onPressed: onNavigate,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(50),
+              backgroundColor: c.ink,
+              foregroundColor: c.bg,
+            ),
+            icon: const Icon(Icons.navigation_rounded),
+            label: const Text('Navigate'),
+          );
+    final call = onCall == null || !hasPhone
+        ? null
+        : OutlinedButton.icon(
+            key: Key(callKey),
+            onPressed: onCall,
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+            icon: Icon(Icons.call_rounded, color: c.green),
+            label: Text('Call', semanticsLabel: callLabel),
+          );
     return _Card(
       highlight: next,
       child: Column(
@@ -1453,37 +1508,9 @@ class _StopCard extends StatelessWidget {
                 ],
               ),
             ),
-          if (onNavigate != null || (onCall != null && hasPhone)) ...[
+          if (navigate != null || call != null) ...[
             const SizedBox(height: 12),
-            Row(
-              children: [
-                if (onNavigate != null)
-                  Expanded(
-                    child: FilledButton.tonalIcon(
-                      key: const Key('navigate'),
-                      onPressed: onNavigate,
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size.fromHeight(50),
-                        backgroundColor: c.ink,
-                        foregroundColor: c.bg,
-                      ),
-                      icon: const Icon(Icons.navigation_rounded),
-                      label: const Text('Navigate'),
-                    ),
-                  ),
-                if (onNavigate != null && onCall != null && hasPhone) const SizedBox(width: 10),
-                if (onCall != null && hasPhone)
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      key: Key(callKey),
-                      onPressed: onCall,
-                      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-                      icon: Icon(Icons.call_rounded, color: c.green),
-                      label: Text('Call', semanticsLabel: callLabel),
-                    ),
-                  ),
-              ],
-            ),
+            if (navigate != null && call != null) ButtonPair(navigate, call) else (navigate ?? call)!,
           ],
         ],
       ),
@@ -1589,8 +1616,8 @@ class _StatusChip extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (status == 'pending') ...[
-            SizedBox(width: 10, height: 10, child: CircularProgressIndicator(strokeWidth: 1.6, color: fg)),
-            const SizedBox(width: 5),
+            Icon(Icons.hourglass_top_rounded, size: 13, color: fg),
+            const SizedBox(width: 4),
           ],
           Flexible(
             child: Text(issueStatusText(status), style: TextStyle(color: fg, fontWeight: FontWeight.w800, fontSize: 12.5)),

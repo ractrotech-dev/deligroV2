@@ -7,6 +7,7 @@ import '../../core/format.dart';
 import '../../models/finance.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/chart_axis.dart';
 import 'finance_figures.dart';
 
 /// Where the overview's numbers lead: one list per §7 tracking item.
@@ -114,7 +115,11 @@ class FigureRow extends StatelessWidget {
                 child: Text(f.label, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: c.ink)),
               ),
               Text(f.value, style: dataStyle(context, size: 16, weight: FontWeight.w800).copyWith(color: valueColor)),
-              if (f.route != null) Icon(Icons.chevron_right, size: 18, color: c.muted),
+              // The same width with or without the arrow, so amounts line up.
+              SizedBox(
+                width: 18,
+                child: f.route == null ? null : Icon(Icons.chevron_right, size: 18, color: c.muted),
+              ),
             ],
           ),
           if (f.detail != null && f.detail!.isNotEmpty)
@@ -154,6 +159,8 @@ class FinanceLineChart extends StatelessWidget {
           height: 180,
           child: LineChart(LineChartData(
             minY: 0,
+            minX: -.3,
+            maxX: (days.isEmpty ? 1 : days.length) - .7,
             maxY: maxY == 0 ? 1 : maxY * 1.15,
             gridData: FlGridData(
               drawVerticalLine: false,
@@ -169,22 +176,20 @@ class FinanceLineChart extends StatelessWidget {
                   reservedSize: 56,
                   getTitlesWidget: (v, meta) => v == meta.max
                       ? const SizedBox.shrink()
-                      : Text(rupees(v), style: TextStyle(fontSize: 10, color: c.muted)),
+                      : ChartFigure(rupees(v)),
                 ),
               ),
               bottomTitles: AxisTitles(
                 sideTitles: SideTitles(
                   showTitles: true,
                   interval: 1,
-                  getTitlesWidget: (v, _) {
+                  minIncluded: false,
+                  maxIncluded: false,
+                  getTitlesWidget: (v, meta) {
                     final i = v.round();
                     if (i < 0 || i >= days.length || i % step != 0) return const SizedBox.shrink();
                     final d = DateTime.tryParse(days[i].date);
-                    return Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text(d == null ? days[i].date : DateFormat('d MMM').format(d),
-                          style: TextStyle(fontSize: 10, color: c.muted)),
-                    );
+                    return ChartDay(d == null ? days[i].date : DateFormat('d MMM').format(d), meta);
                   },
                 ),
               ),

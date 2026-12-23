@@ -14,6 +14,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
 import '../../widgets/contact_buttons.dart';
 import '../../widgets/document_picker.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/polling.dart';
 import '../orders/order_labels.dart' show StatusText;
 import '../orders/reason_dialog.dart';
@@ -38,7 +39,7 @@ class TicketThreadScreen extends ConsumerWidget {
       child: Scaffold(
         backgroundColor: c.bg,
         appBar: AppBar(
-          title: Text(t == null ? 'Ticket' : 'Ticket #${t.summary.number}'),
+          title: OneLine(t == null ? 'Ticket' : 'Ticket #${t.summary.number}'),
           backgroundColor: c.bg,
           actions: [
             if (t != null && !t.summary.status.isFinal) _ActionsMenu(ticketId: ticketId, ticket: t),
@@ -420,7 +421,7 @@ class _ThreadState extends ConsumerState<_Thread> {
                     if (t.restaurant != null)
                       ActionChip(
                         avatar: const Icon(Icons.storefront_outlined, size: 16),
-                        label: Text(t.restaurant!.name),
+                        label: Text(t.restaurant!.name, overflow: TextOverflow.ellipsis),
                         onPressed: () => context.push('/more/vendors/${t.restaurant!.id}'),
                       ),
                     if (s.orderId != null)

@@ -10,6 +10,7 @@ import '../../state/providers.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/fit.dart';
 import '../orders/reason_dialog.dart';
 
 /// Weather notices (0178), per zone. Deligro reads the weather by itself every
@@ -77,7 +78,7 @@ class WeatherScreen extends ConsumerWidget {
     final time = DateFormat('h:mm a');
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: const Text('Weather notices'), backgroundColor: c.bg),
+      appBar: AppBar(title: const OneLine('Weather notices'), backgroundColor: c.bg),
       body: AsyncView(
         value: ref.watch(zoneWeatherProvider),
         onRetry: () => ref.invalidate(zoneWeatherProvider),
@@ -124,9 +125,7 @@ class WeatherScreen extends ConsumerWidget {
                       ),
                       if (canSet) ...[
                         const SizedBox(height: 10),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
+                        ButtonGrid(
                           children: [
                             FilledButton.tonal(
                               key: Key('weather-set-${z.zoneId}'),
@@ -137,7 +136,7 @@ class WeatherScreen extends ConsumerWidget {
                               OutlinedButton(
                                 key: Key('weather-auto-${z.zoneId}'),
                                 onPressed: () => _send(context, ref, z, level: 'auto'),
-                                child: const Text('Back to automatic'),
+                                child: const OneLine('Back to automatic'),
                               ),
                           ],
                         ),

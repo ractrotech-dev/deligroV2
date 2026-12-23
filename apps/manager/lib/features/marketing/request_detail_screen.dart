@@ -11,6 +11,7 @@ import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
 import '../../widgets/contact_buttons.dart';
+import '../../widgets/fit.dart';
 import '../orders/order_labels.dart' show StatusText;
 import '../orders/reason_dialog.dart';
 import 'form_bits.dart';
@@ -27,7 +28,7 @@ class RequestDetailScreen extends ConsumerWidget {
     final title = ref.watch(requestDetailProvider(requestId)).value?.request.number;
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: Text(title == null ? 'Request' : 'Request #$title'), backgroundColor: c.bg),
+      appBar: AppBar(title: OneLine(title == null ? 'Request' : 'Request #$title'), backgroundColor: c.bg),
       body: RequestDetailBody(requestId: requestId),
     );
   }
@@ -75,7 +76,8 @@ class _BodyState extends ConsumerState<_Body> {
     Widget fact(String label, String value, {Key? key}) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 5),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            SizedBox(width: 130, child: Text(label, style: TextStyle(color: c.muted, fontSize: 13.5))),
+            SizedBox(width: 118, child: Text(label, style: TextStyle(color: c.muted, fontSize: 13.5))),
+            const SizedBox(width: 10),
             Expanded(child: Text(value, key: key, style: TextStyle(color: c.ink, fontSize: 14))),
           ]),
         );

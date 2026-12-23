@@ -119,6 +119,7 @@ class _RejectSheetState extends State<_RejectSheet> {
                 child: Row(
                   children: [
                     Expanded(
+                      flex: 2,
                       child: OutlinedButton(
                         key: const Key('reject-cancel'),
                         onPressed: () => Navigator.pop(context),
@@ -127,7 +128,7 @@ class _RejectSheetState extends State<_RejectSheet> {
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      flex: 2,
+                      flex: 3,
                       child: FilledButton(
                         key: const Key('reject-send'),
                         onPressed: _reason == null ? null : _send,

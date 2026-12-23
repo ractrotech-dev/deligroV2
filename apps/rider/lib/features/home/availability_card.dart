@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:deligro_motion/deligro_motion.dart' show SwapFade;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -137,9 +138,13 @@ class _AvailabilityCardState extends ConsumerState<AvailabilityCard>
                       child: Semantics(
                         key: const Key('phase-chip'),
                         liveRegion: true,
-                        child: Text(
-                          onBreak ? _breakText(a.breakUntil) : 'Waiting for location',
-                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                        child: SwapFade(
+                          value: phase,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            onBreak ? _breakText(a.breakUntil) : 'Waiting for location',
+                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                          ),
                         ),
                       ),
                     ),
@@ -151,7 +156,6 @@ class _AvailabilityCardState extends ConsumerState<AvailabilityCard>
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size(48, 48),
                         padding: const EdgeInsets.symmetric(horizontal: 12),
-                        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
                       ),
                       child: const Text('Resume'),
                     ),
@@ -289,20 +293,28 @@ class AvailabilitySwitch extends StatelessWidget {
         key: const Key('availability-switch'),
         width: 60,
         height: 48,
-        child: busy
-            ? Center(
-                child: SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2.5, color: c.green),
+        child: SwapFade(
+          value: busy,
+          child: busy
+              ? Center(
+                  child: SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2.5, color: c.green),
+                  ),
+                )
+              : Switch(
+                  value: online,
+                  onChanged: (_) => onChanged(),
+                  activeThumbColor: c.onGreen,
+                  activeTrackColor: c.green,
+                  // Off must read as a switch too: the default is the line
+                  // colour on a pale track, hardly there in sunlight.
+                  inactiveThumbColor: c.surface,
+                  inactiveTrackColor: c.muted,
+                  trackOutlineColor: WidgetStatePropertyAll(online ? c.green : c.muted),
                 ),
-              )
-            : Switch(
-                value: online,
-                onChanged: (_) => onChanged(),
-                activeThumbColor: c.onGreen,
-                activeTrackColor: c.green,
-              ),
+        ),
       ),
     );
   }

@@ -9,6 +9,8 @@ import '../../models/support_ops.dart';
 import '../../state/support.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/chart_axis.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/zone_picker.dart';
 
 /// Support metrics (§11.10, §11.11): how fast tickets get a first answer and
@@ -56,7 +58,7 @@ class _SupportMetricsScreenState extends ConsumerState<SupportMetricsScreen> {
     return Scaffold(
       backgroundColor: c.bg,
       appBar: AppBar(
-        title: const Text('Support metrics'),
+        title: const OneLine('Support metrics'),
         backgroundColor: c.bg,
         actions: const [Padding(padding: EdgeInsets.only(right: 12), child: ZonePickerChip())],
       ),
@@ -262,6 +264,8 @@ class _DailyChart extends StatelessWidget {
           height: 170,
           child: LineChart(LineChartData(
             minY: 0,
+            minX: -.3,
+            maxX: (days.isEmpty ? 1 : days.length) - .7,
             maxY: maxY * 1.2,
             gridData: FlGridData(
               drawVerticalLine: false,
@@ -277,20 +281,19 @@ class _DailyChart extends StatelessWidget {
                   reservedSize: 28,
                   getTitlesWidget: (v, meta) => v == meta.max || v != v.roundToDouble()
                       ? const SizedBox.shrink()
-                      : Text('${v.round()}', style: TextStyle(fontSize: 10, color: c.muted)),
+                      : ChartFigure('${v.round()}'),
                 ),
               ),
               bottomTitles: AxisTitles(
                 sideTitles: SideTitles(
                   showTitles: true,
                   interval: 1,
-                  getTitlesWidget: (v, _) {
+                  minIncluded: false,
+                  maxIncluded: false,
+                  getTitlesWidget: (v, meta) {
                     final i = v.round();
                     if (i < 0 || i >= days.length || i % step != 0) return const SizedBox.shrink();
-                    return Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text(DateFormat('d MMM').format(days[i].date), style: TextStyle(fontSize: 10, color: c.muted)),
-                    );
+                    return ChartDay(DateFormat('d MMM').format(days[i].date), meta);
                   },
                 ),
               ),

@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:math' as math;
 
+import 'package:deligro_motion/deligro_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -11,10 +13,12 @@ import '../../models/restaurant.dart';
 import '../../models/taxonomy.dart';
 import '../../models/weather.dart';
 import '../../state/campaigns.dart';
+import '../../state/festival.dart';
 import '../../state/location.dart';
 import '../../state/providers.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/entrance.dart';
 import '../../widgets/restaurant_card.dart';
 
 /// Shop stars pulled toward the platform mean by how few people rated it
@@ -63,11 +67,22 @@ class HomeScreen extends ConsumerWidget {
     final slivers = <Widget>[
       const _HomeHeader(),
       const SliverPersistentHeader(pinned: true, delegate: _SearchBarDelegate()),
-      if (settings != null && !settings.acceptingOrders)
-        SliverToBoxAdapter(child: _MaintenanceBanner(message: settings.maintenanceMessage)),
-      if (weather.isNotEmpty) SliverToBoxAdapter(child: WeatherBanner(notices: weather)),
-      if (active != null && active.status.inFlight)
-        SliverToBoxAdapter(child: _ActiveOrderStrip(order: active)),
+      // These arrive after the feed: they open it up instead of making it jump.
+      SliverToBoxAdapter(
+        child: SoftReveal(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (settings != null && !settings.acceptingOrders)
+                _MaintenanceBanner(message: settings.maintenanceMessage),
+              if (weather.isNotEmpty) WeatherBanner(notices: weather),
+              if (active != null && active.status.inFlight) _ActiveOrderStrip(order: active),
+            ],
+          ),
+        ),
+      ),
+      // After what the customer needs to know: a greeting never pushes it down.
+      const SliverToBoxAdapter(child: _FestivalGreeting()),
       const SliverToBoxAdapter(child: SectionTitle('Categories')),
       const SliverToBoxAdapter(child: _CategoryStrip()),
       const SliverToBoxAdapter(child: _BannerSection()),
@@ -110,16 +125,18 @@ class HomeScreen extends ConsumerWidget {
         SliverToBoxAdapter(
           child: SectionTitle('Popular right now', trailing: _SeeAll(onTap: () => context.go('/search'))),
         ),
-        SliverToBoxAdapter(child: _PopularRail(restaurants: popular.take(6).toList())),
+        SliverToBoxAdapter(child: Entrance(child: _PopularRail(restaurants: popular.take(6).toList()))),
         SliverToBoxAdapter(
           child: SectionTitle('Restaurants near you', trailing: _SeeAll(onTap: () => context.go('/search'))),
         ),
-        SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          sliver: SliverList.separated(
-            itemCount: nearby.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 20),
-            itemBuilder: (_, i) => RestaurantCard(restaurant: nearby[i]),
+        Entrance(
+          child: SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            sliver: SliverList.separated(
+              itemCount: nearby.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 20),
+              itemBuilder: (_, i) => EntranceItem(index: i, child: RestaurantCard(restaurant: nearby[i])),
+            ),
           ),
         ),
         SliverToBoxAdapter(
@@ -140,6 +157,9 @@ class HomeScreen extends ConsumerWidget {
     return Scaffold(
       body: SafeArea(
         bottom: false,
+        child: FestivalLayer(
+          // Waits for the splash, or it would play underneath it.
+          festival: ref.watch(splashGoneProvider) ? ref.watch(festivalProvider) : null,
         child: RefreshIndicator(
           onRefresh: refresh,
           edgeOffset: 64,
@@ -148,7 +168,29 @@ class HomeScreen extends ConsumerWidget {
             slivers: slivers,
           ),
         ),
+        ),
       ),
+    );
+  }
+}
+
+/// The running festival's greeting, until it is closed for the day.
+class _FestivalGreeting extends ConsumerWidget {
+  const _FestivalGreeting();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final f = ref.watch(festivalProvider);
+    ref.watch(festivalGreetingProvider);
+    final greeting = ref.read(festivalGreetingProvider.notifier);
+    final show = f != null && f.title.isNotEmpty && !greeting.isClosed(f);
+    return SoftReveal(
+      child: show
+          ? Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: FestivalBanner(f, radius: radiusBlock, onClose: () => greeting.close(f)),
+            )
+          : const SizedBox(width: double.infinity),
     );
   }
 }
@@ -210,12 +252,19 @@ class _HomeHeader extends ConsumerWidget {
                       ),
                       Row(
                         children: [
-                          ConstrainedBox(
-                            constraints: BoxConstraints(
-                              maxWidth: MediaQuery.sizeOf(context).width * .4,
-                            ),
-                            child: Text(
-                              loc.label,
+                          // One line of text, cut once at the end: two cut halves read "Man… , Bem…".
+                          Flexible(
+                            child: Text.rich(
+                              TextSpan(
+                                text: loc.label,
+                                children: [
+                                  if (loc.sublabel != null && loc.sublabel!.isNotEmpty)
+                                    TextSpan(
+                                      text: ', ${loc.sublabel}',
+                                      style: TextStyle(fontWeight: FontWeight.w600, color: c.muted),
+                                    ),
+                                ],
+                              ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -226,19 +275,6 @@ class _HomeHeader extends ConsumerWidget {
                               ),
                             ),
                           ),
-                          if (loc.sublabel != null && loc.sublabel!.isNotEmpty)
-                            Flexible(
-                              child: Text(
-                                ', ${loc.sublabel}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w600,
-                                  color: c.muted,
-                                ),
-                              ),
-                            ),
                           Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: c.muted),
                         ],
                       ),
@@ -252,7 +288,7 @@ class _HomeHeader extends ConsumerWidget {
       ),
       actions: [
         Padding(
-          padding: const EdgeInsets.only(right: 12),
+          padding: const EdgeInsets.only(right: 16),
           child: IconButton(
             tooltip: 'Profile',
             onPressed: () => context.go('/profile'),
@@ -317,7 +353,7 @@ class _SearchBarDelegate extends SliverPersistentHeaderDelegate {
                       'Search for a dish, cuisine or restaurant',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: c.muted, fontSize: 15),
+                      style: TextStyle(color: c.muted, fontSize: 14.5),
                     ),
                   ),
                 ],
@@ -337,7 +373,8 @@ class _SeeAll extends StatelessWidget {
   @override
   Widget build(BuildContext context) => TextButton(
         onPressed: onTap,
-        style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
+        // No right padding: the arrow ends on the page's edge, like the cards.
+        style: TextButton.styleFrom(minimumSize: const Size(44, 44), padding: const EdgeInsets.only(left: 12)),
         child: const Row(
           mainAxisSize: MainAxisSize.min,
           children: [Text('See all'), Icon(Icons.chevron_right_rounded, size: 18)],
@@ -429,14 +466,14 @@ class _ActiveOrderStrip extends StatelessWidget {
         excludeSemantics: true,
         child: Material(
           color: c.surface,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(radiusBlock),
           child: InkWell(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(radiusBlock),
             onTap: () => context.push('/orders/${order.id}'),
             child: Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(radiusBlock),
                 border: Border.all(color: c.line),
               ),
               child: Row(
@@ -516,6 +553,8 @@ class _CategoryStrip extends ConsumerWidget {
             button: true,
             label: cat.label,
             excludeSemantics: true,
+            child: PressScale(
+              scale: .94,
             child: InkWell(
               borderRadius: BorderRadius.circular(radiusBlock),
               onTap: () => context.go('/search?category=${Uri.encodeComponent(cat.id)}'),
@@ -550,6 +589,7 @@ class _CategoryStrip extends ConsumerWidget {
                 ),
               ),
             ),
+            ),
           );
         },
       ),
@@ -561,19 +601,23 @@ class _PopularRail extends StatelessWidget {
   const _PopularRail({required this.restaurants});
   final List<Restaurant> restaurants;
 
+  static const _cardWidth = 210.0;
+
   @override
   Widget build(BuildContext context) => SizedBox(
-        height: 236,
+        // The card's own height: photo, then a name line and a details line that
+        // grow with the phone's text size.
+        height: _cardWidth / 1.35 + 14 + MediaQuery.textScalerOf(context).scale(43),
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 16),
           itemCount: restaurants.length,
           separatorBuilder: (_, _) => const SizedBox(width: 14),
           itemBuilder: (_, i) => SizedBox(
-            width: 210,
+            width: _cardWidth,
             child: Align(
               alignment: Alignment.topCenter,
-              child: RestaurantCard(restaurant: restaurants[i], compact: true),
+              child: EntranceItem(index: i, child: RestaurantCard(restaurant: restaurants[i], compact: true)),
             ),
           ),
         ),
@@ -588,10 +632,13 @@ class _BannerSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final banners = ref.watch(homeBannersProvider).value ?? const <PromoBanner>[];
-    if (banners.isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(top: 18),
-      child: _BannerCarousel(banners: banners),
+    return SoftReveal(
+      child: banners.isEmpty
+          ? const SizedBox(width: double.infinity)
+          : Padding(
+            padding: const EdgeInsets.only(top: 18),
+            child: _BannerCarousel(banners: banners),
+          ),
     );
   }
 }
@@ -672,14 +719,14 @@ class _BannerCarouselState extends ConsumerState<_BannerCarousel> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: SizedBox(
-        height: 160,
+        height: math.max(160, 60 + MediaQuery.textScalerOf(context).scale(100)),
         child: Listener(
           // Hold auto-advance while a finger is on the carousel.
           onPointerDown: (_) => _held = true,
           onPointerUp: (_) => _held = false,
           onPointerCancel: (_) => _held = false,
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(radiusBlock),
             child: Stack(
               children: [
                 PageView.builder(

@@ -8,6 +8,8 @@ import '../../core/api.dart';
 import '../../core/format.dart';
 import '../../state/orders.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/entrance.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/form_bits.dart';
 import '../../widgets/states.dart';
 import 'order_card.dart';
@@ -30,6 +32,7 @@ class _HistoryViewState extends ConsumerState<HistoryView> {
   String _search = '';
   final _searchCtl = TextEditingController();
   Timer? _debounce;
+  final _entrances = Entrances();
 
   @override
   void dispose() {
@@ -92,22 +95,17 @@ class _HistoryViewState extends ConsumerState<HistoryView> {
             ),
           ),
           SliverToBoxAdapter(
-            child: SizedBox(
-              height: 52,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
-                children: [
-                  rangeChip('all', 'All'),
-                  rangeChip('this_month', 'This month'),
-                  rangeChip('previous_month', 'Last month'),
-                  rangeChip(
-                    'date',
-                    _range == 'date' && _date != null ? DateFormat('d MMM y', 'en_IN').format(_date!) : 'Pick a date',
-                    onTap: _pickDate,
-                  ),
-                ],
-              ),
+            child: ChipStrip(
+              children: [
+                rangeChip('all', 'All'),
+                rangeChip('this_month', 'This month'),
+                rangeChip('previous_month', 'Last month'),
+                rangeChip(
+                  'date',
+                  _range == 'date' && _date != null ? DateFormat('d MMM y', 'en_IN').format(_date!) : 'Pick a date',
+                  onTap: _pickDate,
+                ),
+              ],
             ),
           ),
           SliverToBoxAdapter(
@@ -118,7 +116,7 @@ class _HistoryViewState extends ConsumerState<HistoryView> {
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
                   isDense: true,
-                  hintText: 'Search order ID, customer or dish',
+                  hint: const HintLine('Search order ID, customer or dish'),
                   prefixIcon: const Icon(Icons.search_rounded),
                 ),
                 onChanged: (v) {
@@ -129,9 +127,7 @@ class _HistoryViewState extends ConsumerState<HistoryView> {
             ),
           ),
           ...result.when(
-            loading: () => [
-              const SliverToBoxAdapter(child: OrderListSkeleton(label: 'Loading past orders')),
-            ],
+            loading: () => [const SliverToBoxAdapter(child: OrderListSkeleton(label: 'Loading past orders'))],
             error: (e, _) => [
               SliverFillRemaining(
                 hasScrollBody: false,
@@ -162,14 +158,14 @@ class _HistoryViewState extends ConsumerState<HistoryView> {
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
                         child: Text(
-                          '${r.total} orders',
+                          '${r.total} ${r.total == 1 ? 'order' : 'orders'}',
                           style: TextStyle(color: c.muted, fontWeight: FontWeight.w700, fontSize: 12.5),
                         ),
                       ),
                     ),
                     SliverList.builder(
                       itemCount: r.orders.length,
-                      itemBuilder: (_, i) => OrderCard(order: r.orders[i]),
+                      itemBuilder: (_, i) => _entrances.row(r.orders[i].id, i, OrderCard(order: r.orders[i])),
                     ),
                     if (r.orders.length < r.total)
                       SliverToBoxAdapter(

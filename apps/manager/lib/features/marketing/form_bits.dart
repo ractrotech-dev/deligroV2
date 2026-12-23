@@ -286,8 +286,12 @@ List<({String id, String name})> myZones(WidgetRef ref) {
 
 /// A labelled block inside a form.
 class FormSection extends StatelessWidget {
-  const FormSection({super.key, required this.title, required this.children});
+  const FormSection({super.key, required this.title, this.gap = 0, required this.children});
   final String title;
+
+  /// The space between [children]; form fields need some, fact rows bring
+  /// their own.
+  final double gap;
   final List<Widget> children;
 
   @override
@@ -301,7 +305,7 @@ class FormSection extends StatelessWidget {
               style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: context.colors.muted),
             ),
             const SizedBox(height: 8),
-            ...children,
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: gap, children: children),
           ],
         ),
       );

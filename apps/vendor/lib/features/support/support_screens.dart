@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:deligro_motion/deligro_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -12,6 +13,7 @@ import '../../core/format.dart';
 import '../../models/growth.dart';
 import '../../state/growth.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/form_bits.dart';
 
 /// Help & support (requirements §12): raise a ticket (with photos, linked to an
@@ -58,7 +60,9 @@ class SupportScreen extends ConsumerWidget {
                   style: TextStyle(color: c.muted),
                 ),
               ),
-              AsyncData(:final value) => Column(children: [for (final t in value) _TicketTile(t: t)]),
+              AsyncData(:final value) => FadeRise(
+                child: Column(children: [for (final t in value) _TicketTile(t: t)]),
+              ),
               AsyncError(:final error) => SizedBox(
                 height: 280,
                 child: LoadFailed(error: error, onRetry: () => ref.invalidate(ticketsProvider)),
@@ -94,23 +98,31 @@ class _TicketTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final (fg, word) = ticketStatusLook(context, t.status);
+    final status = Text(
+      word,
+      style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: 12.5),
+    );
+    final tight = tightWidth(context);
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
       onTap: () => context.push('/more/support/${t.id}'),
       title: Text(
         t.subject,
-        maxLines: 1,
+        maxLines: 2,
         overflow: TextOverflow.ellipsis,
         style: const TextStyle(fontWeight: FontWeight.w700),
       ),
-      subtitle: Text(
-        '#${t.number} · ${ticketCategories[t.category] ?? t.category} · ${placedAt(t.updatedAt)}',
-        style: TextStyle(color: c.muted, fontSize: 12.5),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '#${t.number} · ${ticketCategories[t.category] ?? t.category} · ${placedAt(t.updatedAt)}',
+            style: TextStyle(color: c.muted, fontSize: 12.5),
+          ),
+          if (tight) status,
+        ],
       ),
-      trailing: Text(
-        word,
-        style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: 12.5),
-      ),
+      trailing: tight ? null : status,
     );
   }
 }
@@ -234,26 +246,31 @@ class _NewTicketScreenState extends ConsumerState<NewTicketScreen> {
     bottomNavigationBar: SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-        child: FilledButton(onPressed: _sending ? null : _send, child: Text(_sending ? 'Sending…' : 'Send to Deligro')),
+        child: PressScale(
+          child: FilledButton(
+            onPressed: _sending ? null : _send,
+            child: Text(_sending ? 'Sending…' : 'Send to Deligro'),
+          ),
+        ),
       ),
     ),
     body: Form(
       key: _form,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           if (widget.orderCode != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: Panel(
+                margin: EdgeInsets.zero,
                 child: Text('About order ${widget.orderCode}', style: const TextStyle(fontWeight: FontWeight.w700)),
               ),
             ),
           const Text('What is it about?', style: TextStyle(fontWeight: FontWeight.w800)),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
           Wrap(
             spacing: 8,
-            runSpacing: 8,
             children: [
               for (final e in ticketCategories.entries)
                 ChoiceChip(
@@ -270,6 +287,7 @@ class _NewTicketScreenState extends ConsumerState<NewTicketScreen> {
             decoration: const InputDecoration(labelText: 'Subject'),
             validator: (v) => (v ?? '').trim().length < 3 ? 'At least 3 characters' : null,
           ),
+          const SizedBox(height: 8),
           TextFormField(
             controller: _body,
             maxLength: 4000,

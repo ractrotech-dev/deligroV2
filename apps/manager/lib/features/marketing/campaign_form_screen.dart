@@ -11,6 +11,7 @@ import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
 import '../../widgets/document_picker.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/zone_picker.dart';
 import '../orders/reason_dialog.dart';
 import 'campaign_fields.dart';
@@ -89,7 +90,7 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
     final errors = {..._errors, 'endsAt': ?_orderProblem ?? _errors['endsAt']};
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: Text(_editing ? 'Edit campaign' : 'New campaign'), backgroundColor: c.bg),
+      appBar: AppBar(title: OneLine(_editing ? 'Edit campaign' : 'New campaign'), backgroundColor: c.bg),
       body: ListView(
         key: const Key('campaign-form'),
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 140),

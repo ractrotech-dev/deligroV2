@@ -33,10 +33,19 @@ class SectionHeading extends StatelessWidget {
 
 /// A bordered block on the page background, like the dashboard tiles.
 class Panel extends StatelessWidget {
-  const Panel({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.tint});
+  const Panel({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(16),
+    this.margin = const EdgeInsets.symmetric(horizontal: 16),
+    this.tint,
+  });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
+
+  /// Zero inside a list that already has the page's side margins.
+  final EdgeInsetsGeometry margin;
   final Color? tint;
 
   @override
@@ -44,7 +53,7 @@ class Panel extends StatelessWidget {
     final c = context.colors;
     // A Material, not a decorated box, so list tiles inside keep their ink.
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: margin,
       child: Material(
         color: tint ?? c.surface,
         clipBehavior: Clip.antiAlias,
@@ -189,12 +198,31 @@ class TwoUp extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(child: children[i]),
-                SizedBox(width: gap),
-                Expanded(child: i + 1 < children.length ? children[i + 1] : const SizedBox()),
+                // A last tile on its own takes the whole row, not half of it.
+                if (i + 1 < children.length) ...[
+                  SizedBox(width: gap),
+                  Expanded(child: children[i + 1]),
+                ],
               ],
             ),
           ),
         ),
     ],
+  );
+}
+
+/// Filter chips in one sideways-scrolling row, edge to edge. Not a fixed-height
+/// list: that would cut the chips' 48-point touch area. Each chip brings its own
+/// 8-point gap on the right.
+class ChipStrip extends StatelessWidget {
+  const ChipStrip({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
+    child: Row(children: children),
   );
 }

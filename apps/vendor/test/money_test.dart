@@ -5,6 +5,7 @@ import 'package:deligro_partner/core/documents.dart';
 import 'package:deligro_partner/core/export.dart';
 import 'package:deligro_partner/data/money_repository.dart';
 import 'package:deligro_partner/features/payments/payments_screen.dart';
+import 'package:deligro_partner/features/payments/statement_screen.dart';
 import 'package:deligro_partner/features/reports/sales_report_view.dart';
 import 'package:deligro_partner/models/money.dart';
 import 'package:deligro_partner/models/order.dart';
@@ -256,7 +257,19 @@ void main() {
 
     test('report cells keep money as numbers and say when it is unknown', () {
       final r = SalesReport.fromJson(reportJson());
-      expect(reportCells(r.rows[0], true), ['#A1B2C3', isA<String>(), 'Completed', 'Online', 520, 20, 0, 500, 106, 394, 'Unsettled']);
+      expect(reportCells(r.rows[0], true), [
+        '#A1B2C3',
+        isA<String>(),
+        'Completed',
+        'Online',
+        520,
+        20,
+        0,
+        500,
+        106,
+        394,
+        'Unsettled',
+      ]);
       expect(reportCells(r.rows[1], true).sublist(8), [null, null, '']);
       expect(reportHeaders(true).length, reportCells(r.rows[0], true).length);
       expect(reportRangeLabel('2026-10-01', '2026-10-21'), '1 Oct – 21 Oct 2026');
@@ -284,11 +297,38 @@ void main() {
       expect(find.text('How it adds up'.toUpperCase()), findsOneWidget);
       await t.scrollUntilVisible(find.text('6–12 Oct 2026'), 300, scrollable: find.byType(Scrollable).first);
       expect(find.text('6–12 Oct 2026'), findsOneWidget);
+      await t.scrollUntilVisible(find.text('Voided · 3 orders'), 100, scrollable: find.byType(Scrollable).first);
       expect(find.text('Voided · 3 orders'), findsOneWidget);
       await t.tap(find.text('Unpaid · 2'));
       await t.pumpAndSettle();
       expect(find.text('-₹64 payout'.replaceFirst('-', '')), findsNothing);
       expect(find.text('−₹64 payout'), findsOneWidget);
+    });
+
+    testPartner('the total commission names no rate: the orders can have been paid at different ones', (t) async {
+      when(repo.payments).thenAnswer((_) async => Payments.fromJson(paymentsJson()));
+      await open(t, const PaymentsScreen());
+      await t.pumpAndSettle();
+      expect(find.text('Deligro commission'), findsOneWidget);
+      expect(find.textContaining('18%'), findsNothing);
+    });
+
+    testPartner('a statement shows the rate it was worked out with, or none when the server sends none', (t) async {
+      Future<void> statement(Map<String, Object?> rates) async {
+        when(() => repo.statement('s1')).thenAnswer(
+          (_) async =>
+              Statement.fromJson({'id': 's1', 'foodGross': 500, 'commission': 61, 'commissionGst': 11, ...rates}),
+        );
+        await t.pumpWidget(const SizedBox());
+        await open(t, const StatementScreen(settlementId: 's1'));
+        await t.pumpAndSettle();
+      }
+
+      await statement({'commissionPct': 12.25, 'commissionGstPct': 18});
+      expect(find.text('Commission (12.25%)'), findsOneWidget);
+      await statement({});
+      expect(find.text('Commission'), findsOneWidget);
+      expect(find.textContaining('%'), findsNothing);
     });
 
     testPartner('a negative balance says the shop owes Deligro', (t) async {

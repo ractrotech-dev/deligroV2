@@ -10,6 +10,7 @@ import '../../state/session.dart';
 import '../../state/vendors.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/zone_picker.dart';
 import 'vendor_detail_screen.dart';
 import 'vendor_filters_sheet.dart';
@@ -122,7 +123,7 @@ class _VendorsScreenState extends ConsumerState<VendorsScreen> {
     return Scaffold(
       backgroundColor: c.bg,
       appBar: AppBar(
-        title: const Text('Vendors'),
+        title: const OneLine('Vendors'),
         backgroundColor: c.bg,
         actions: const [Padding(padding: EdgeInsets.only(right: 12), child: ZonePickerChip())],
       ),
@@ -143,6 +144,7 @@ class _VendorsScreenState extends ConsumerState<VendorsScreen> {
               builder: (context, box) {
                 _wide = box.maxWidth >= vendorsWideBreakpoint;
                 final list = Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _searchRow(c, data?.items ?? const []),
                     _tabs(),

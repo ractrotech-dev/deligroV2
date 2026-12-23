@@ -1,3 +1,4 @@
+import 'package:deligro_motion/deligro_motion.dart';
 import 'package:deligro_privacy/deligro_privacy.dart' show PermissionCard;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +8,8 @@ import '../../models/order.dart';
 import '../../state/orders.dart';
 import '../../state/privacy.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/entrance.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/stage.dart';
 import '../../widgets/states.dart';
 import '../more/ring_setup.dart';
@@ -73,6 +76,7 @@ class _LiveBoardState extends ConsumerState<_LiveBoard> {
     _ => _Filter.all,
   };
   final _search = TextEditingController();
+  final _entrances = Entrances();
 
   @override
   void initState() {
@@ -156,29 +160,32 @@ class _LiveBoardState extends ConsumerState<_LiveBoard> {
               ),
             ),
           ),
-          if (state.stale)
-            SliverToBoxAdapter(
-              child: Semantics(
-                liveRegion: true,
-                child: Container(
-                  margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  decoration: BoxDecoration(color: c.dealSoft, borderRadius: BorderRadius.circular(12)),
-                  child: Row(
-                    children: [
-                      Icon(Icons.wifi_off_rounded, color: c.deal, size: 18),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Can\'t refresh. Showing the last orders we loaded.',
-                          style: TextStyle(color: c.deal, fontSize: 13, fontWeight: FontWeight.w600),
+          SliverToBoxAdapter(
+            child: SoftReveal(
+              child: !state.stale
+                  ? const SizedBox(width: double.infinity)
+                  : Semantics(
+                      liveRegion: true,
+                      child: Container(
+                        margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        decoration: BoxDecoration(color: c.dealSoft, borderRadius: BorderRadius.circular(12)),
+                        child: Row(
+                          children: [
+                            Icon(Icons.wifi_off_rounded, color: c.deal, size: 18),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Can\'t refresh. Showing the last orders we loaded.',
+                                style: TextStyle(color: c.deal, fontSize: 13, fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ],
-                  ),
-                ),
-              ),
+                    ),
             ),
+          ),
           SliverToBoxAdapter(
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -212,7 +219,7 @@ class _LiveBoardState extends ConsumerState<_LiveBoard> {
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
                   isDense: true,
-                  hintText: 'Search by order ID or customer name',
+                  hint: const HintLine('Search by order ID or customer name'),
                   prefixIcon: const Icon(Icons.search_rounded),
                   suffixIcon: _search.text.isEmpty
                       ? null
@@ -239,7 +246,12 @@ class _LiveBoardState extends ConsumerState<_LiveBoard> {
           else
             SliverList.builder(
               itemCount: shown.length,
-              itemBuilder: (_, i) => OrderCard(order: shown[i]),
+              // By order, so a new one comes in on its own and the rest stay put.
+              findChildIndexCallback: (key) {
+                final at = shown.indexWhere((o) => ValueKey(o.id) == key);
+                return at < 0 ? null : at;
+              },
+              itemBuilder: (_, i) => _entrances.row(shown[i].id, i, OrderCard(order: shown[i])),
             ),
           const SliverToBoxAdapter(child: SizedBox(height: 24)),
         ],

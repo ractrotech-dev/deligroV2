@@ -8,6 +8,7 @@ import '../../models/inbox.dart';
 import '../../state/inbox.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/fit.dart';
 
 /// Every alert and ticket notice this manager was sent (§14, §15.7): unread
 /// in bold, newest first. Tapping one marks it read and opens what it is
@@ -32,7 +33,7 @@ class InboxScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: c.bg,
       appBar: AppBar(
-        title: const Text('Notifications'),
+        title: const OneLine('Notifications'),
         backgroundColor: c.bg,
         actions: [
           TextButton(

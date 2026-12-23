@@ -195,6 +195,24 @@ void main() {
       expect(repo.calls[0].actionId, matches(RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')));
     });
 
+    testWidgets('fits a small phone in large text with the keyboard up: it scrolls to its last button', (t) async {
+      t.view.physicalSize = const Size(320, 640);
+      t.view.devicePixelRatio = 1;
+      t.view.viewInsets = const FakeViewPadding(bottom: 280);
+      t.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(t.view.reset);
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      await t.pumpWidget(_sheet(_Fake((_, _) => const WalletChangeResult.refused('Wrong code. 4 tries left.'))));
+      await _open(t);
+      await t.enterText(find.byKey(const Key('wallet-received')), '200');
+      await t.pump();
+      expect(t.takeException(), isNull, reason: 'nothing overflows');
+      final close = find.text('Close, give cash instead');
+      await t.ensureVisible(close);
+      await t.pumpAndSettle();
+      expect(t.getRect(close).bottom, lessThanOrEqualTo(640 - 280));
+    });
+
     testWidgets('a rider can always close it and give cash', (t) async {
       WalletChangeResult? done = const WalletChangeResult.refused('unset');
       await t.pumpWidget(_sheet(_Fake((_, _) => const WalletChangeResult.refused('x')), onDone: (r) => done = r));

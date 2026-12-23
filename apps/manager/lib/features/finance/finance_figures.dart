@@ -37,7 +37,7 @@ List<FinanceFigure> salesFigures(FinanceOverview o) {
       detail: 'Cancelled orders kept apart: ${count(s.cancelled.count)} · ${rupees(s.cancelled.amount)}',
     ),
     FinanceFigure(
-      'Platform commission',
+      'Commission (incl. not delivered yet)',
       rupees(s.commission.total),
       detail: 'Commission ${rupees(s.commission.commission)} · GST ${rupees(s.commission.commissionGst)}'
           ' · other charges ${rupees(s.commission.otherCharges)}',

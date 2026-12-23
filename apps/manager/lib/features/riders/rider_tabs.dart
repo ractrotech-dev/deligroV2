@@ -19,6 +19,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
 import '../../widgets/contact_buttons.dart';
 import '../../widgets/document_picker.dart';
+import '../../widgets/fit.dart';
 import '../orders/order_actions_bar.dart' show OrderActionFlows, refusalText;
 import '../orders/order_labels.dart' show StatusText;
 import '../orders/order_mini_map.dart';
@@ -663,9 +664,10 @@ class _RiderPerformanceTabState extends State<RiderPerformanceTab> {
     return _scroll([
       const SizedBox(height: 10),
       SegmentedButton<bool>(
+        showSelectedIcon: false,
         segments: const [
-          ButtonSegment(value: false, label: Text('Last 30 days')),
-          ButtonSegment(value: true, label: Text('By month')),
+          ButtonSegment(value: false, label: OneLine('Last 30 days')),
+          ButtonSegment(value: true, label: OneLine('By month')),
         ],
         selected: {_months},
         onSelectionChanged: (s) => setState(() => _months = s.first),

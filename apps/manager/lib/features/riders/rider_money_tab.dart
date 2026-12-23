@@ -8,6 +8,7 @@ import '../../models/rider.dart';
 import '../../state/riders.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/fit.dart';
 import '../cash/deposit_card.dart';
 import '../payments/payout_request_sheet.dart';
 import '../orders/order_labels.dart' show StatusText;
@@ -63,7 +64,7 @@ class RiderMoneyTab extends ConsumerWidget {
               key: const Key('rider-add-adjustment'),
               onPressed: () => addRiderAdjustment(context, ref, rider),
               icon: const Icon(Icons.add_card_outlined, size: 18),
-              label: const Text('Add deduction / adjustment'),
+              label: const OneLine('Add deduction / adjustment'),
             ),
           TextButton(
             key: const Key('rider-open-ledger'),
@@ -79,7 +80,7 @@ class RiderMoneyTab extends ConsumerWidget {
             : [
                 FactRow('Amount', rupeesPaise(last.amount), mono: true),
                 FactRow('Paid on', last.paidOn ?? '—', mono: true),
-                if (last.periodEnd != null) FactRow('For the period to', last.periodEnd!, mono: true),
+                if (last.periodEnd != null) FactRow('For the period to', periodDays(null, last.periodEnd), mono: true),
                 FactRow('Method', last.method.label),
                 if (last.reference != null) FactRow('Reference', last.reference!, mono: true),
               ],
@@ -106,21 +107,23 @@ class _RequestRow extends StatelessWidget {
       onTap: () => GoRouter.maybeOf(context)?.push('/more/approvals?id=${r.id}'),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(rupeesPaise(r.amount), style: dataStyle(context, size: 14, weight: FontWeight.w700)),
-                  Text(
-                    ['Asked by ${r.requestedBy?.name ?? 'someone'}', placedAt(r.requestedAt)].join(' · '),
-                    style: TextStyle(fontSize: 12.5, color: c.muted),
-                  ),
-                ],
-              ),
+            Wrap(
+              spacing: 12,
+              runSpacing: 2,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(rupeesPaise(r.amount), style: dataStyle(context, size: 14, weight: FontWeight.w700)),
+                StatusText(r.status.label, color: c.amberText),
+              ],
             ),
-            StatusText(r.status.label, color: c.amberText),
+            const SizedBox(height: 2),
+            Text(
+              ['Asked by ${r.requestedBy?.name ?? 'someone'}', placedAt(r.requestedAt)].join(' · '),
+              style: TextStyle(fontSize: 12.5, color: c.muted),
+            ),
           ],
         ),
       ),

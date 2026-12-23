@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/feature_gates.dart';
 import '../../state/session.dart';
+import '../../widgets/fit.dart';
 import 'analytics_view.dart';
 import 'sales_report_view.dart';
 
@@ -33,8 +34,8 @@ class ReportsScreen extends ConsumerWidget {
           title: Text('Reports'),
           bottom: TabBar(
             tabs: [
-              Tab(text: 'Sales analytics'),
-              Tab(text: 'Sales report'),
+              Tab(child: OneLine('Sales analytics')),
+              Tab(child: OneLine('Sales report')),
             ],
           ),
         ),

@@ -6,6 +6,7 @@ import '../../core/format.dart';
 import '../../models/marketing.dart';
 import '../../state/marketing.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/fit.dart';
 import '../../widgets/paged_list_view.dart';
 import '../../widgets/zone_picker.dart';
 import '../orders/order_labels.dart' show StatusText;
@@ -53,7 +54,7 @@ class _MarketingScreenState extends ConsumerState<MarketingScreen> with SingleTi
     return Scaffold(
       backgroundColor: c.bg,
       appBar: AppBar(
-        title: const Text('Marketing'),
+        title: const OneLine('Marketing'),
         backgroundColor: c.bg,
         actions: const [Padding(padding: EdgeInsets.only(right: 12), child: ZonePickerChip())],
         bottom: TabBar(

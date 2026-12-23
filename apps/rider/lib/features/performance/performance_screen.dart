@@ -360,15 +360,22 @@ class MonthlyChart extends StatelessWidget {
             leftTitles: AxisTitles(
               sideTitles: SideTitles(
                 showTitles: true,
-                reservedSize: 30,
+                reservedSize: 38,
                 getTitlesWidget: (v, meta) =>
                     v == meta.max || v != v.roundToDouble()
                     ? const SizedBox.shrink()
                     : SideTitleWidget(
                         meta: meta,
-                        child: Text(
-                          '${v.round()}',
-                          style: TextStyle(color: c.muted, fontSize: 10),
+                        child: SizedBox(
+                          width: 30,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: Text(
+                              '${v.round()}',
+                              style: TextStyle(color: c.muted, fontSize: 11),
+                            ),
+                          ),
                         ),
                       ),
               ),
@@ -379,7 +386,9 @@ class MonthlyChart extends StatelessWidget {
                 reservedSize: 28,
                 getTitlesWidget: (v, meta) {
                   final i = v.round();
-                  if (i < 0 || i >= ordered.length) {
+                  // Every other month in a long year, counting back from this one:
+                  // twelve names run into each other on a phone.
+                  if (i < 0 || i >= ordered.length || (ordered.length > 6 && (ordered.length - 1 - i).isOdd)) {
                     return const SizedBox.shrink();
                   }
                   return SideTitleWidget(
@@ -390,7 +399,7 @@ class MonthlyChart extends StatelessWidget {
                         fit: BoxFit.scaleDown,
                         child: Text(
                           _monthShort(ordered[i].month),
-                          style: TextStyle(color: c.muted, fontSize: 10),
+                          style: TextStyle(color: c.muted, fontSize: 11),
                         ),
                       ),
                     ),

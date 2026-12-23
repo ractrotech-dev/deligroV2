@@ -93,7 +93,7 @@ keyPassword=...
 
 ### Versions
 
-- `version: 2.2.1+6` in `pubspec.yaml` (codes used so far 3, 4, 5, 6) must match
+- `version: 2.3.0+8` in `pubspec.yaml` (codes used so far 3 to 8) must match
   `Env.versionCode` and `Env.versionName` (`lib/config/env.dart`; `test/boot_test.dart`
   and `test/shell_test.dart` check).
   The app sends it as `x-client: deligro-rider-flutter/<code>` and asks
