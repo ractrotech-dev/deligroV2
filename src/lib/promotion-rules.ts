@@ -30,15 +30,21 @@ export interface PromotionDraft {
   fundedBy: PromotionFunding;
 }
 
+/** The database's own limits on a code (`_ops_offer_write`, 0161 and 0211). */
+export const MAX_CODE_LENGTH = 20;
+export const MAX_PERCENT_OFF = 90;
+/** From this percentage a code needs a cap in rupees. */
+export const PERCENT_NEEDS_CAP = 50;
+
 /**
- * Uppercase letters and digits only, 4–24 characters.
+ * Uppercase letters and digits only, 4–20 characters.
  *
  * Not a style preference: the checkout uppercases what the customer types and
  * the RPC matches on that, so a lowercase or spaced code would be a code
  * nobody could enter. Punctuation is excluded for the same reason — a hyphen
  * that half the customers omit is a support ticket.
  */
-const PROMO_CODE_PATTERN = /^[A-Z0-9]{4,24}$/;
+const PROMO_CODE_PATTERN = new RegExp(`^[A-Z0-9]{4,${MAX_CODE_LENGTH}}$`);
 
 export function normalizeCode(raw: string): string {
   return raw.trim().toUpperCase().replace(/\s+/g, "");
@@ -49,8 +55,8 @@ function discountProblem(d: PromotionDraft): string | null {
   if (!Number.isFinite(d.value) || d.value <= 0) {
     return "The discount has to be more than zero.";
   }
-  if (d.kind === "percent" && d.value > 100) {
-    return "A percentage discount can't be more than 100%.";
+  if (d.kind === "percent" && d.value > MAX_PERCENT_OFF) {
+    return `A percentage discount can't be more than ${MAX_PERCENT_OFF}%.`;
   }
   if (d.minOrder < 0) return "The minimum order can't be negative.";
   if (d.maxDiscount != null && d.maxDiscount <= 0) {
@@ -85,7 +91,7 @@ function usageProblem(d: PromotionDraft): string | null {
 /** The first problem with this draft, or null. */
 export function validatePromotion(d: PromotionDraft): string | null {
   if (!PROMO_CODE_PATTERN.test(d.code)) {
-    return "A code is 4–24 characters, letters and numbers only.";
+    return `A code is 4–${MAX_CODE_LENGTH} characters, letters and numbers only.`;
   }
   const problem = discountProblem(d) ?? usageProblem(d);
   if (problem) return problem;
@@ -96,8 +102,8 @@ export function validatePromotion(d: PromotionDraft): string | null {
   // An uncapped percentage code is how a promotion becomes an unbounded
   // liability on a large order. Not fatal — an operator may mean it — but a
   // vendor typing "50%" rarely means "50% of a ₹4,000 party order".
-  if (d.kind === "percent" && d.value >= 50 && d.maxDiscount == null) {
-    return "A discount of 50% or more needs a cap in rupees.";
+  if (d.kind === "percent" && d.value >= PERCENT_NEEDS_CAP && d.maxDiscount == null) {
+    return `A discount of ${PERCENT_NEEDS_CAP}% or more needs a cap in rupees.`;
   }
   return null;
 }

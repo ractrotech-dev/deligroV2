@@ -103,6 +103,12 @@ const of = (x: unknown, opts = { requireExpiry: true }) => { const r = validateO
 const terms = { code: "diwali50", kind: "percent", value: 20, expiresAt: "2026-12-01T00:00:00Z", zoneIds: [Z] };
 check("valid terms; the code is upper-cased", (() => { const r = validateOfferTerms(terms, now, { requireExpiry: true }); return r.ok && r.value.code === "DIWALI50"; })());
 check("percent 95 → value", of({ ...terms, value: 95 }) === "value");
+check("50% with no cap → maxDiscount", of({ ...terms, value: 50 }) === "maxDiscount" && of({ ...terms, value: 90, maxDiscount: null }) === "maxDiscount");
+check("50% with a cap, 49% without one, and ₹50 off are fine", of({ ...terms, value: 50, maxDiscount: 80 }) === null && of({ ...terms, value: 49 }) === null && of({ ...terms, kind: "flat", value: 50 }) === null);
+check("an edit that takes the cap off a 50% code → maxDiscount; one that doesn't say is left to the database",
+  (() => { const e = (x: unknown) => { const r = validateOfferTerms(x, now, { partial: true }); return r.ok ? null : r.field; };
+    return e({ kind: "percent", value: 60, maxDiscount: null }) === "maxDiscount" && e({ value: 60 }) === null && e({ label: "x" }) === null; })());
+check("a 21-character code → code", of({ ...terms, code: "A".repeat(21) }) === "code" && of({ ...terms, code: "A".repeat(20) }) === null);
 check("no expiresAt for a manager → expiresAt", of({ ...terms, expiresAt: null }) === "expiresAt");
 check("400 days ahead → expiresAt", of({ ...terms, expiresAt: "2027-12-10T00:00:00Z" }) === "expiresAt");
 check("dishes without a vendor → vendorIds", of({ ...terms, itemIds: [I] }) === "vendorIds");

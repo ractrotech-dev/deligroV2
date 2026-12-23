@@ -19,11 +19,17 @@ import { DataTable, type Column } from "@/components/admin/data-table";
 import { SelectFilter } from "@/components/admin/select-filter";
 import { FilterForm, FilterSubmit } from "@/components/admin/admin-filters";
 import { formatINR } from "@/lib/utils/format";
+import { istDateKey } from "@/lib/utils/ist-time";
 import {
+  CASH_CHECK_SHOWN,
+  cashOnCancelledOrders,
   codDaySummary,
   codOutstandingSummary,
+  deliveredWithoutCash,
   listCashPeople,
   listCodHandovers,
+  type CashCheckList,
+  type CashCheckOrder,
   type CodHandoverRow,
   type ManagerCodOutstanding,
   type RiderCodOutstanding,
@@ -52,6 +58,15 @@ async function load<T>(read: () => Promise<T[]>): Promise<Loaded<T>> {
     return { rows: await read(), state: "ok" };
   } catch (e) {
     return { rows: [], state: isRiderSchemaPending(e) ? "pending" : "failed" };
+  }
+}
+/** One of the two order checks below the ledger, or null (shown as "could not load", and logged). */
+async function loadCheck(read: () => Promise<CashCheckList>): Promise<CashCheckList | null> {
+  try {
+    return await read();
+  } catch (e) {
+    console.error("[cash-ledger] order check failed", e);
+    return null;
   }
 }
 const unavailable = (state: "pending" | "failed", what: string) =>
@@ -213,6 +228,91 @@ const managerColumns: Column<ManagerCodOutstanding>[] = [
   },
 ];
 
+/* ---------- cash that needs a person: none recorded, or recorded on a cancelled order ---------- */
+const cashCheckColumns = (amountHeader: string): Column<CashCheckOrder>[] => [
+  {
+    key: "date",
+    header: "Ordered",
+    width: "w-[104px]",
+    cell: (o) => (
+      <span className="text-data text-[12px] text-ink">
+        {o.placedAt ? istDateKey(new Date(o.placedAt)) : "—"}
+      </span>
+    ),
+  },
+  {
+    key: "order",
+    header: "Order",
+    width: "w-[120px]",
+    cell: (o) => (
+      <Link href={`/admin/orders/${o.orderId}`} className="text-data text-[12.5px] font-semibold text-ink underline">
+        {o.code}
+      </Link>
+    ),
+  },
+  {
+    key: "shop",
+    header: "Shop",
+    cell: (o) => <span className="truncate text-[12.5px] text-ink">{o.shop}</span>,
+  },
+  {
+    key: "rider",
+    header: "Rider on the order",
+    width: "w-[190px]",
+    cell: (o) => <Person name={o.riderName} muted />,
+  },
+  {
+    key: "amount",
+    header: amountHeader,
+    align: "right",
+    width: "w-[150px]",
+    cell: (o) => (
+      <span className="text-data text-[12.5px] font-semibold text-[color:var(--c-ink-amber)]">
+        {formatINR(o.amount)}
+      </span>
+    ),
+  },
+];
+const noCashColumns = cashCheckColumns("Cash due");
+const cancelledCashColumns = cashCheckColumns("Cash recorded");
+
+/** The orders and their total; a failed read says so instead of showing none. */
+function CashCheckTable({
+  caption,
+  list,
+  columns,
+  empty,
+}: Readonly<{
+  caption: string;
+  list: CashCheckList | null;
+  columns: Column<CashCheckOrder>[];
+  empty: string;
+}>) {
+  if (!list) return <Empty>Could not load these orders. Refresh to try again.</Empty>;
+  return (
+    <DataTable
+      caption={caption}
+      columns={columns}
+      rows={list.orders}
+      rowKey={(o) => o.orderId}
+      dense
+      minWidth={680}
+      empty={<Empty>{empty}</Empty>}
+      totals={
+        list.count > 0
+          ? { label: `Total, ${list.count} ${list.count === 1 ? "order" : "orders"}`, cells: { amount: formatINR(list.total) } }
+          : undefined
+      }
+    />
+  );
+}
+const cashCheckMeta = (list: CashCheckList | null) =>
+  !list || list.count === 0
+    ? undefined
+    : list.count > CASH_CHECK_SHOWN
+      ? `${formatINR(list.total)}, newest ${CASH_CHECK_SHOWN} of ${list.count} orders`
+      : `${formatINR(list.total)} on ${list.count} ${list.count === 1 ? "order" : "orders"}`;
+
 /* ---------- handovers ---------- */
 const handoverColumns: Column<CodHandoverRow>[] = [
   {
@@ -361,7 +461,7 @@ const depositColumns: Column<RecentDeposit>[] = [
     header: "Declared",
     width: "w-[104px]",
     cell: (d) => (
-      <span className="text-data text-[12px] text-ink">{d.createdAt.slice(0, 10)}</span>
+      <span className="text-data text-[12px] text-ink">{istDateKey(new Date(d.createdAt))}</span>
     ),
   },
   { key: "rider", header: "Rider", cell: (d) => <Person name={d.riderName} /> },
@@ -493,6 +593,7 @@ export default async function AdminCashLedgerPage({
     load(() => listRecentDeposits(30)),
     load(() => listCashDisputes(30)),
   ]);
+  const cashChecksRead = Promise.all([loadCheck(deliveredWithoutCash), loadCheck(cashOnCancelledOrders)]);
   const walletRead = getWalletSummary().then(
     (summary) => ({ summary, failed: false }),
     () => ({ summary: null, failed: true })
@@ -509,7 +610,11 @@ export default async function AdminCashLedgerPage({
       listCashPeople(),
     ]);
 
-  const [[deposits, disputes], wallet] = await Promise.all([depositsRead, walletRead]);
+  const [[deposits, disputes], [noCash, cancelledCash], wallet] = await Promise.all([
+    depositsRead,
+    cashChecksRead,
+    walletRead,
+  ]);
   const walletSummary: Awaited<ReturnType<typeof getWalletSummary>> = wallet.summary;
   const walletFailed = wallet.failed;
 
@@ -679,6 +784,32 @@ export default async function AdminCashLedgerPage({
           dense
           minWidth={620}
           empty={<Empty>No manager is holding cash on record.</Empty>}
+        />
+      </Section>
+
+      <Section
+        title="Delivered, no cash recorded"
+        meta={cashCheckMeta(noCash)}
+        description="Cash orders that were delivered, but nobody recorded the cash. The record does not say who has this money, so it is not in any balance above. Ask the rider on the order."
+      >
+        <CashCheckTable
+          caption="Delivered cash orders with no cash recorded"
+          list={noCash}
+          columns={noCashColumns}
+          empty="Every delivered cash order has its cash recorded."
+        />
+      </Section>
+
+      <Section
+        title="Cash on cancelled orders"
+        meta={cashCheckMeta(cancelledCash)}
+        description="Cash a rider recorded before the order was cancelled. It is already counted in the balances above. Decide whether it goes back to the customer. Change added to the customer's wallet stays theirs."
+      >
+        <CashCheckTable
+          caption="Cash recorded on orders that were cancelled"
+          list={cancelledCash}
+          columns={cancelledCashColumns}
+          empty="No cancelled order has cash on record."
         />
       </Section>
 

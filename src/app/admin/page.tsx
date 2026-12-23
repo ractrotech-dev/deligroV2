@@ -104,6 +104,7 @@ const NO_COUNTS: AdminNavCounts = {
 
 const NO_EARNINGS: PlatformEarnings = {
   today: 0,
+  couponsToday: 0,
   trend: { pct: 0, direction: "flat" },
 };
 
@@ -223,9 +224,11 @@ export default async function AdminOverviewPage({
       href: "/admin/orders",
     },
     {
-      label: "Platform earnings today",
+      // Every order placed today that stands, as the manager's Finance screen counts
+      // it: not only delivered ones, and before what Deligro's own coupons cost.
+      label: "Commission today (incl. not delivered yet)",
       value: formatINR(earnings.today),
-      note: `all fees, ${TREND_WINDOW}`,
+      note: `before ${formatINR(earnings.couponsToday)} Deligro coupons, ${TREND_WINDOW}`,
       delta: {
         label: deltaLabel(earnings.trend),
         direction: earnings.trend.direction,

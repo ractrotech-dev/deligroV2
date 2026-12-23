@@ -56,6 +56,8 @@ export interface ManagerOrderRow {
   /** The rider carrying it, when one has been assigned. */
   rider: { id: string; name: string; phone: string | null } | null;
   deliveryStatus: string | null;
+  /** Cash already on record for this order, in rupees. 0: none. */
+  cashRecorded: number;
 }
 
 interface OrderRow {
@@ -76,6 +78,7 @@ interface DeliveryJoin {
   order_id: string;
   status: string | null;
   driver_id: string | null;
+  cod_collected_amount: number | null;
 }
 
 function one<T>(v: T | T[] | null | undefined): T | null {
@@ -197,7 +200,7 @@ export async function listActiveOrders(): Promise<ManagerOrderRow[]> {
   // One query for the delivery legs rather than one per order.
   const { data: legs } = await supabase
     .from("deliveries")
-    .select("order_id, status, driver_id")
+    .select("order_id, status, driver_id, cod_collected_amount")
     .in(
       "order_id",
       rows.map((r) => r.id)
@@ -241,6 +244,7 @@ export async function listActiveOrders(): Promise<ManagerOrderRow[]> {
       // in the app" are different claims, and the badge should stay off rather
       // than assert the second one.
       byPhone: r.channel === undefined ? undefined : r.channel === "phone",
+      cashRecorded: leg?.cod_collected_amount ?? 0,
       rider:
         leg?.driver_id && rider
           ? {

@@ -39,6 +39,8 @@ interface CartState {
   ) => string;
   remove: (key: string) => void;
   setQty: (key: string, qty: number) => void;
+  /** Put the shop's current unit prices on the lines named (by line key). */
+  reprice: (prices: Record<string, number>) => void;
   clear: () => void;
   /** Units of this dish in the basket, across all its sizes and add-ons. */
   qtyOf: (itemId: string) => number;
@@ -115,6 +117,11 @@ export const useCart = create<CartState>()(
               ),
             };
           }),
+
+        reprice: (prices) =>
+          set((state) => ({
+            lines: state.lines.map((l) => ({ ...l, price: prices[cartLineKey(l)] ?? l.price })),
+          })),
 
         clear: () =>
           set({ lines: [], restaurantSlug: null, restaurantName: null }),

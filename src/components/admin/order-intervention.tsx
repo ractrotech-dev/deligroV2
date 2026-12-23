@@ -8,6 +8,7 @@ import {
   overrideOrderStatus,
 } from "@/app/admin/orders/actions";
 import { movesFrom } from "@/components/admin/order-stage-select";
+import { cancelCashWarning } from "@/lib/ops/cancel-cash";
 
 const TERMINAL = new Set(["delivered", "cancelled"]);
 
@@ -23,9 +24,12 @@ const MIN_REASON = 3;
 export function OrderIntervention({
   orderId,
   dbStatus,
+  cashRecorded = 0,
 }: Readonly<{
   orderId: string;
   dbStatus: string;
+  /** Cash already on record for this order, in rupees. */
+  cashRecorded?: number;
 }>) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -38,6 +42,7 @@ export function OrderIntervention({
 
   const moveReasonOk = moveReason.trim().length >= MIN_REASON;
 
+  const cashWarning = cancelCashWarning(cashRecorded);
   const finished = TERMINAL.has(dbStatus);
   const stages = movesFrom(dbStatus);
 
@@ -149,6 +154,11 @@ export function OrderIntervention({
               Cancel this order? The customer and the shop are both told.
             </span>
           </p>
+          {cashWarning ? (
+            <p role="alert" className="mt-2 text-[13.5px] font-semibold text-deal">
+              {cashWarning}
+            </p>
+          ) : null}
           <label htmlFor="cancel-reason" className="mt-3 block text-[12px] font-semibold text-muted">
             Reason (required)
           </label>

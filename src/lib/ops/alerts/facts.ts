@@ -2,6 +2,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { captureError } from "@/lib/obs/emit";
 import { loadActiveOrderRows, loadRiderInfo } from "@/lib/data-access/manager-ops-orders";
+import { loadCashDays, type RiderCashDayRow } from "@/lib/data-access/cash-days";
 import { financeIssuesForZone } from "@/lib/data-access/manager-finance";
 import { readAllRows } from "@/lib/data-access/read-all";
 import { readByIds } from "@/lib/data-access/scoped-riders";
@@ -229,19 +230,15 @@ export async function loadAlertFacts(now: Date, rules: readonly ResolvedRule[], 
       return;
     }
     const today = istDayKey(now);
-    type Day = { day: string; riderId: string; collected: number; deposited: number; disputed: boolean };
-    const days: (Day & { zoneId: string })[] = [];
+    const days: (RiderCashDayRow & { zoneId: string })[] = [];
     for (const z of facts.zones) {
-      const { data, error } = await supabase.rpc("ops_cash_reconciliation", {
-        p_zone_ids: [z.id], p_from: addDays(today, -3), p_to: today, p_rider: null,
-      });
-      if (error) throw error;
-      for (const d of ((data as { riders?: Day[] } | null)?.riders ?? [])) days.push({ ...d, zoneId: z.id });
+      const { riders } = await loadCashDays({ zoneIds: [z.id], from: addDays(today, -3), to: today });
+      for (const d of riders) days.push({ ...d, zoneId: z.id });
     }
     const info = await loadRiderInfo(days.map((d) => d.riderId));
     facts.cashDays = days.map((d) => ({
       zoneId: d.zoneId, riderId: d.riderId, riderName: info.get(d.riderId)?.name ?? "Rider", day: d.day,
-      collected: Number(d.collected), deposited: Number(d.deposited), disputed: d.disputed === true,
+      collected: Number(d.collected), deposited: Number(d.deposited), pending: d.pending, disputed: d.disputed === true,
       hoursSinceDayEnd: (now.getTime() - istDayStart(addDays(d.day, 1)).getTime()) / 3_600_000,
     }));
   });

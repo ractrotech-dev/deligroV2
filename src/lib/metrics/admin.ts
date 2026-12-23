@@ -9,7 +9,7 @@
  * and "Today's Total Sales" for an all-zones manager are one number.
  * scripts/qa/admin-metrics-parity.ts pins this against the loops it replaced.
  */
-import { customerPaid, platformCommission, salesOrders } from "./definitions";
+import { customerPaid, platformCommission, priceOrder, salesOrders } from "./definitions";
 import { istDayKey, istDayStart } from "./ist";
 import { dailySeries } from "./stats";
 import type { DateRange, MetricOrder, MetricRefund, PricingContext } from "./types";
@@ -68,6 +68,17 @@ export function adminEarnings(
     curr: platformCommission(within(w.weekStart), refunds, pricing).total,
     prev: platformCommission(within(w.prevWeekStart, w.weekStart), refunds, pricing).total,
   };
+}
+
+/**
+ * What today's Deligro-paid coupons cost, over the same orders as `adminEarnings`'
+ * `today`. Commission is worked out before this cost, so the two are shown together.
+ */
+export function adminCouponCostToday(orders: MetricOrder[], pricing: PricingContext, now: Date): number {
+  const { todayStart } = windows(now);
+  return salesOrders(orders)
+    .filter((o) => at(o) >= todayStart)
+    .reduce((sum, o) => sum + priceOrder(o, pricing, 0).platformDiscount, 0);
 }
 
 /** One point per IST day: sales orders and what customers paid for them. */

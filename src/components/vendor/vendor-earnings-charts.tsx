@@ -339,8 +339,8 @@ export function VendorEarningsCharts({
         title="Earnings"
         subtitle={
           restaurantName
-            ? `${restaurantName} · revenue, fees & top dishes.`
-            : "Revenue, fees & top dishes."
+            ? `${restaurantName} · revenue is the full bill, with delivery and tax.`
+            : "Revenue is the full bill, with delivery and tax."
         }
         action={
           <div className="text-right">
@@ -398,12 +398,12 @@ export function VendorEarningsCharts({
         <VendorMetricCard
           label={stats.rangeLabel}
           value={formatINR(stats.periodRevenue)}
-          hint={`${stats.periodOrders} orders`}
+          hint={`${stats.periodOrders} orders, full bill`}
         />
         <VendorMetricCard
           label="Today"
           value={formatINR(stats.todayRevenue)}
-          hint={`${stats.todayOrders} orders`}
+          hint={`${stats.todayOrders} orders, full bill`}
         />
         <VendorMetricCard
           label="Avg order"
@@ -412,7 +412,7 @@ export function VendorEarningsCharts({
         <VendorMetricCard
           label="Lifetime delivered"
           value={formatINR(stats.lifetimeTotal)}
-          hint={`${stats.lifetimeOrders} orders`}
+          hint={`${stats.lifetimeOrders} orders, full bill`}
         />
       </div>
 

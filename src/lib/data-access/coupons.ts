@@ -101,3 +101,21 @@ export async function evaluateCoupon(
     fundedBy: result.fundedBy,
   };
 }
+
+/**
+ * What a code is worth on a whole basket: the one way both the "apply code" button
+ * and `createOrder()` ask, so the discount shown and the one the order expects can't
+ * differ. `subtotal` is the server's own (sizes and add-ons included). A code limited
+ * to some dishes can't be priced from a subtotal alone (it answers
+ * `no_eligible_items`), so that one is asked again with the lines.
+ */
+export async function evaluateCouponForBasket(
+  code: string,
+  subtotal: number,
+  restaurantId: string,
+  items: NonNullable<Parameters<typeof evaluateCoupon>[3]>,
+): Promise<CouponResult> {
+  const preview = await evaluateCoupon(code, subtotal, restaurantId);
+  if (preview.ok || preview.error !== "no_eligible_items") return preview;
+  return evaluateCoupon(code, subtotal, restaurantId, items);
+}

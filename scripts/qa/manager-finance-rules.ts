@@ -17,6 +17,7 @@ import {
   stuckPaymentCounts,
   vendorDueNet,
 } from "../../src/lib/ops/finance-rules";
+import { matchCashByOwner, pendingByDay } from "../../src/lib/rider/cash-math";
 
 let passed = 0;
 let failed = 0;
@@ -83,10 +84,24 @@ check("520 vs 51900 paise → online_mismatch", classifyOnlinePayment(520, 51900
 check("no payment row → missing_payment", classifyOnlinePayment(520, null) === "missing_payment");
 
 console.log("\n── cash days ──");
-check("2400 / 2400 → settled", cashDayStatus(2400, 2400, false) === "settled");
-check("2400 / 2000 → pending", cashDayStatus(2400, 2000, false) === "pending");
-check("a dispute wins", cashDayStatus(2400, 2400, true) === "disputed");
-check("nothing collected, nothing deposited → settled", cashDayStatus(0, 0, false) === "settled");
+check("all handed over → settled", cashDayStatus(0, false) === "settled");
+check("₹400 not handed over → pending", cashDayStatus(400, false) === "pending");
+check("a dispute wins", cashDayStatus(0, true) === "disputed");
+
+// One day at a time, Monday's cash handed over on Thursday read as ₹1,000 missing.
+const days = [
+  { day: "2026-12-07", received: 1000, handedOn: 0 },
+  { day: "2026-12-08", received: 500, handedOn: 0 },
+  { day: "2026-12-10", received: 200, handedOn: 1200 },
+];
+const p = pendingByDay(days);
+check("a later handover settles the oldest cash first", p.get("2026-12-07") === 0 && p.get("2026-12-08") === 300 && p.get("2026-12-10") === 200, [...p]);
+check("the days add up to what is still held", [...p.values()].reduce((a, b) => a + b, 0) === 500);
+check("handing over more than was collected leaves nothing pending", [...pendingByDay([{ day: "2026-12-07", received: 100, handedOn: 150 }]).values()][0] === 0);
+const two = matchCashByOwner(
+  [{ day: "2026-12-07", who: "a", c: 100, d: 0 }, { day: "2026-12-07", who: "b", c: 100, d: 0 }, { day: "2026-12-08", who: "b", c: 0, d: 100 }],
+  (r) => ({ owner: r.who, received: r.c, handedOn: r.d }));
+check("one person's handover never settles another's cash", two.map((r) => r.pending).join() === "100,0,0", two);
 
 console.log("\n── rider ledger ──");
 const rows = [

@@ -46,7 +46,7 @@ check("the route signs in with managerApiContext() and applies the section's rul
 check("the route is read-limited", /financeReadLimit\(/.test(route));
 const data = readFileSync("src/lib/data-access/manager-finance.ts", "utf8");
 check("orders states come from ops_reconciliation_orders", /\("ops_reconciliation_orders", \{/.test(data));
-check("cash comes from ops_cash_reconciliation", /"ops_cash_reconciliation"/.test(data));
+check("cash comes from ops_cash_reconciliation", /loadCashDays\(\{/.test(data) && /"ops_cash_reconciliation"/.test(readFileSync("src/lib/data-access/cash-days.ts", "utf8")));
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

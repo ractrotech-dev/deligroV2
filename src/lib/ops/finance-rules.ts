@@ -162,9 +162,10 @@ export function classifyOnlinePayment(orderTotal: number, paidPaise: number | nu
 
 export type CashDayStatus = "settled" | "pending" | "disputed";
 
-export function cashDayStatus(collected: number, deposited: number, disputed: boolean): CashDayStatus {
+/** `pending`: that day's cash not handed over yet (`pendingByDay`, oldest cash settled first). */
+export function cashDayStatus(pending: number, disputed: boolean): CashDayStatus {
   if (disputed) return "disputed";
-  return deposited >= collected ? "settled" : "pending";
+  return pending > 0 ? "pending" : "settled";
 }
 
 /** A ledger row's sign: deductions take money away, everything else adds. */

@@ -125,7 +125,9 @@ export function PayToList({ payout }: Readonly<{ payout: PayToDetails }>) {
 }
 
 /** Words for Deligro's share, with the rate when there is one to state. */
-function cutLabel(commissionPct: number, commissionGstPct: number): string {
+function cutLabel(commissionPct: number | null, commissionGstPct: number): string {
+  // Orders paid at different rates share a column: each row's rupees are right, no one rate is.
+  if (commissionPct === null) return "Deligro's cut";
   const gst = commissionGstPct > 0 ? " + GST" : "";
   return `Deligro's cut (${commissionPct}%${gst})`;
 }
@@ -234,7 +236,8 @@ export function PayoutLinesTable<T extends SettlementLine>({
   empty,
 }: Readonly<{
   lines: T[];
-  commissionPct: number;
+  /** Null when the rows were not all priced at one rate. */
+  commissionPct: number | null;
   commissionGstPct: number;
   /** Before the order column: a tick box, say. */
   leadColumns?: Column<T>[];

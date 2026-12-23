@@ -113,7 +113,7 @@ const rperf = buildRiderPerformance([
 ]);
 check("rider with no offers has a null acceptance rate (not NaN)", rperf.rows.find((r) => r.rider === "R2")!.acceptanceRate === null);
 check("rider totals: acceptance 10/12, failed 1/10", rperf.totals!.acceptanceRate === 0.8333 && rperf.totals!.failedRate === 0.1, rperf.totals);
-const cash = buildCashReconciliation([{ day: "2026-10-20", riderId: "1", codOrders: 3, collected: 2400, deposited: 2000, disputed: false }], () => ({ name: "R1", code: null }));
+const cash = buildCashReconciliation([{ day: "2026-10-20", riderId: "1", codOrders: 3, collected: 2400, deposited: 2000, pending: 400, disputed: false }], () => ({ name: "R1", code: null }));
 check("cash: pending 400, status pending", cash.rows[0].pending === 400 && cash.rows[0].status === "pending" && cash.totals!.pending === 400);
 const mk = buildMarketing({ banners: [{ campaign: "Diwali", type: "banner", vendor: null, start: null, end: null, status: "active", fundedBy: "deligro", impressions: 10, clicks: 2, attributedOrders: 1 }],
   codes: [{ campaign: "FEST50", vendor: null, start: null, end: null, status: "active", fundedBy: "deligro", redemptions: 3, discountGiven: 75, attributedOrders: 3, attributedSales: 1500 }] });

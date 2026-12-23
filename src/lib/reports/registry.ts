@@ -1,12 +1,13 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { narrowScope, scopeZoneIds, type ManagerScope } from "@/lib/auth/manager-scope";
+import { loadCashDays } from "@/lib/data-access/cash-days";
 import { getCommissionGstPct, getVendorCommissionDefault } from "@/lib/data-access/admin-commission";
 import { loadPeople, loadZoneNames } from "@/lib/data-access/manager-riders";
 import { loadShopNames } from "@/lib/data-access/ops-metrics";
-import { readAllRows } from "@/lib/data-access/read-all";
+import { readAllRows, readInChunks } from "@/lib/data-access/read-all";
 import { addDays, istDayKey, istDayStart, type DateRange } from "@/lib/metrics";
-import type { FinanceRollup, CashRiderDay } from "@/lib/ops/finance-rollup";
+import type { FinanceRollup } from "@/lib/ops/finance-rollup";
 import {
   buildAverageOrder, buildCancellation, buildCashReconciliation, buildCommission, buildFinanceDaily, buildMarketing,
   buildOrders, buildRefundsAdjustments, buildRiderPerformance, buildSales, buildSupportTickets, buildVendorPerformance,
@@ -198,11 +199,9 @@ async function build(input: RunReportInput, zones: Zones, offset: number, limit:
       }));
     }
     case "cash-reconciliation": {
-      const res = await rpc<{ riders: CashRiderDay[] }>("ops_cash_reconciliation", {
-        p_zone_ids: z, p_from: input.range.from, p_to: input.range.to, p_rider: input.riderId,
-      });
-      const people = await loadPeople((res.riders ?? []).map((r) => r.riderId));
-      return buildCashReconciliation(res.riders ?? [], (id) => ({ name: people.get(id)?.name ?? "Rider", code: people.get(id)?.code ?? null }));
+      const { riders } = await loadCashDays({ zoneIds: z, from: input.range.from, to: input.range.to, riderId: input.riderId });
+      const people = await loadPeople(riders.map((r) => r.riderId));
+      return buildCashReconciliation(riders, (id) => ({ name: people.get(id)?.name ?? "Rider", code: people.get(id)?.code ?? null }));
     }
     case "vendor-settlement":
       return vendorSettlementReport(zones, input, start, end, offset, limit);
@@ -273,9 +272,10 @@ async function riderPayoutReport(zones: Zones, input: RunReportInput): Promise<B
   const reqIds = items.map((p) => p.requestId).filter((x): x is string => !!x);
   const reqs = new Map<string, { requested_by: string; decided_by: string | null }>();
   if (reqIds.length) {
-    const { data, error } = await supabase.from("payment_requests").select("id, requested_by, decided_by").in("id", reqIds.slice(0, 1000));
+    const { data, error } = await readInChunks<{ id: string; requested_by: string; decided_by: string | null }>(reqIds, (chunk) =>
+      supabase.from("payment_requests").select("id, requested_by, decided_by").in("id", chunk));
     if (error) throw error;
-    for (const r of (data ?? []) as { id: string; requested_by: string; decided_by: string | null }[]) reqs.set(r.id, r);
+    for (const r of data) reqs.set(r.id, r);
   }
   const people = await loadPeople([...items.map((p) => p.riderId), ...[...reqs.values()].flatMap((r) => [r.requested_by, r.decided_by])]);
   const rows: ReportRow[] = items.map((p) => {

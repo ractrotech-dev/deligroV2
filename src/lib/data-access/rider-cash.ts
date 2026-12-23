@@ -2,6 +2,7 @@ import "server-only";
 import { raiseEventAlert } from "@/lib/ops/alerts/engine";
 import { alertFor } from "@/lib/ops/alerts/evaluate";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { loadCashDays } from "@/lib/data-access/cash-days";
 import { readAllRows, readInChunks } from "@/lib/data-access/read-all";
 import { isMissingColumn, isMissingTable } from "@/lib/data-access/schema-probe";
 import { removedStaffIds } from "@/lib/data-access/staff-removed";
@@ -729,12 +730,12 @@ export async function raiseCashDispute(
  */
 async function alertCashDispute(driverId: string, day: string): Promise<void> {
   const supabase = createAdminClient();
-  const [{ data: rec }, { data: zone }, { data: rider }] = await Promise.all([
-    supabase.rpc("ops_cash_reconciliation", { p_zone_ids: null, p_from: day, p_to: day, p_rider: driverId }),
+  const [{ riders: [row] }, { data: zone }, { data: rider }] = await Promise.all([
+    // The alert goes out even when the figures can't be read.
+    loadCashDays({ zoneIds: null, from: day, to: day, riderId: driverId }).catch(() => ({ riders: [] })),
     supabase.from("staff_zones").select("zone_id").eq("user_id", driverId).order("zone_id").limit(1).maybeSingle(),
     supabase.from("profiles").select("full_name").eq("id", driverId).maybeSingle(),
   ]);
-  const row = ((rec as { riders?: { collected: number; deposited: number }[] } | null)?.riders ?? [])[0];
   await raiseEventAlert(alertFor.cash({
     zoneId: (zone as { zone_id: string } | null)?.zone_id ?? null,
     riderId: driverId,
@@ -742,6 +743,7 @@ async function alertCashDispute(driverId: string, day: string): Promise<void> {
     day,
     collected: Number(row?.collected ?? 0),
     deposited: Number(row?.deposited ?? 0),
+    pending: row?.pending ?? 0,
     disputed: true,
     hoursSinceDayEnd: 0,
   }, 0, 0));

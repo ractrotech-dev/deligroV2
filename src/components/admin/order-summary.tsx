@@ -41,7 +41,11 @@ export function OrderSummary({
       ) : null}
 
       <div className="border-b border-[color:var(--c-divider)] pb-4">
-        <OrderIntervention orderId={order.id} dbStatus={order.dbStatus} />
+        <OrderIntervention
+          orderId={order.id}
+          dbStatus={order.dbStatus}
+          cashRecorded={order.delivery?.cashCollected ?? 0}
+        />
       </div>
 
       <Steps order={order} />

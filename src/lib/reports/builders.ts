@@ -307,16 +307,14 @@ export function buildMarketing(m: MarketingRollup): Built {
 // ── money lists ──────────────────────────────────────────────────────────
 
 export function buildCashReconciliation(
-  riders: { day: string; riderId: string; codOrders: number; collected: number; deposited: number; disputed: boolean }[],
+  riders: { day: string; riderId: string; codOrders: number; collected: number; deposited: number; pending: number; disputed: boolean }[],
   person: (id: string) => { name: string; code: string | null }
 ): Built {
   const rows = riders.map((r) => {
-    const collected = num(r.collected);
-    const deposited = num(r.deposited);
     const who = person(r.riderId);
     return {
-      date: r.day, rider: who.name, code: who.code, codOrders: num(r.codOrders), collected, deposited,
-      pending: Math.max(0, collected - deposited), status: cashDayStatus(collected, deposited, !!r.disputed),
+      date: r.day, rider: who.name, code: who.code, codOrders: num(r.codOrders), collected: num(r.collected), deposited: num(r.deposited),
+      pending: num(r.pending), status: cashDayStatus(r.pending, !!r.disputed),
     };
   });
   const totals: ReportRow = { date: "Total", ...sumKeys(rows, ["codOrders", "collected", "deposited", "pending"]) };

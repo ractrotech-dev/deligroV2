@@ -489,7 +489,7 @@ export const BANNERS: Banner[] = [
     id: "bn-grocery",
     name: "Grocery launch",
     headline: "Groceries in minutes",
-    description: "Fresh produce, daily staples & kirana — delivered to your door.",
+    description: "Fresh produce and daily staples, to your door.",
     ctaLabel: "Shop Now",
     kind: "internal",
     status: "active",

@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { rateLimit } from "@/lib/rate-limit";
 import {
+  CouponRejected,
   createOrder,
   listVisibleOrders,
   OrderRefused,
@@ -16,13 +17,6 @@ import { FeatureDisabledError } from "@/lib/features/flags.server";
 import { featureDef } from "@/lib/features/catalog";
 
 function mapCreateError(message: string) {
-  // Coupon refusals are the customer's to act on — retry without the code, or
-  // add another ₹80 to clear the minimum — so they keep their own reason
-  // rather than collapsing into a generic 400.
-  if (message.startsWith("coupon_")) {
-    return { status: 400, error: message };
-  }
-
   switch (message) {
     case "unauthorized":
       return { status: 401, error: "unauthorized" };
@@ -204,7 +198,13 @@ function orderFailure(
   }
   // Not a failure: the app shows this bill and asks again. Nothing was written.
   if (err instanceof OrderTotalChanged) {
-    return NextResponse.json({ error: "total_changed", bill: err.bill }, { status: 409 });
+    return NextResponse.json({ error: "total_changed", bill: err.bill, ...err.basis }, { status: 409 });
+  }
+  // Coupon refusals are the customer's to act on — retry without the code, or
+  // add another ₹80 to clear the code's own minimum — so they keep their own
+  // reason (`coupon_…`) rather than collapsing into a generic 400.
+  if (err instanceof CouponRejected) {
+    return NextResponse.json({ error: err.message, minOrder: err.minOrder }, { status: 400 });
   }
   // The cash ceiling is per vendor, so the sentence the customer needs
   // ("Orders above ₹300 must be paid online") can only be written by the

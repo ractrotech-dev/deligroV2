@@ -1,12 +1,22 @@
 import { NextResponse } from "next/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
-import { evaluateCoupon } from "@/lib/data-access/coupons";
+import { evaluateCoupon, evaluateCouponForBasket } from "@/lib/data-access/coupons";
+import { loadChosenOptions } from "@/lib/data-access/chosen-options";
 import { rateLimit, tooManyRequests } from "@/lib/rate-limit";
-import { parseBasket, resolveBasket, UUID_RE } from "@/lib/coupons/basket";
+import { basketSubtotal, parseBasket, resolveBasket, UUID_RE } from "@/lib/coupons/basket";
 import { customerFeatureOn, featureOffResponse } from "@/lib/features/guards.server";
 
-/** POST /api/coupons/validate  { code, subtotal, restaurantSlug } → { discount } */
+/**
+ * POST /api/coupons/validate
+ *   { code, subtotal, restaurantSlug, items?: [{ menuItemId, qty, variantId?, addonIds? }] }
+ *   → { ok, code, discount } or 400 { error, minOrder? }
+ *
+ * With `items` the food total is worked out here from the shop's own prices, sizes and
+ * add-ons included, and `subtotal` is ignored. `variantId` and `addonIds` are optional:
+ * installed apps that send only the dish and quantity are priced as they always were.
+ * A size or add-on that isn't on sale for its dish answers `invalid_options`.
+ */
 export async function POST(request: Request) {
   if (!isSupabaseConfigured) return NextResponse.json({ error: "backend_not_configured" }, { status: 503 });
 
@@ -54,9 +64,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "invalid_input" }, { status: 400 });
   }
 
-  // Optional basket (0161): dish-limited codes discount only their dishes.
-  let items: { menuItemId: string; qty: number }[] | undefined;
-  if (body.items !== undefined) {
+  // Optional basket (0161). Priced the way createOrder prices it, so the discount shown
+  // is the one the order expects; on a database without 0206 only a code limited to some
+  // dishes still falls back to preview_coupon's older prices.
+  let result;
+  if (body.items === undefined) {
+    result = await evaluateCoupon(body.code, body.subtotal, restaurant.id);
+  } else {
     const parsed = parseBasket(body.items);
     if (!parsed) return NextResponse.json({ error: "invalid_input" }, { status: 400 });
     // The cart names dishes by external_id (or uuid for vendor-added ones);
@@ -64,16 +78,24 @@ export async function POST(request: Request) {
     const refs = [...new Set(parsed.map((l) => l.menuItemId))];
     const uuids = refs.filter((r) => UUID_RE.test(r));
     const externals = refs.filter((r) => !UUID_RE.test(r));
+    const dishesBy = (column: "id" | "external_id", values: string[]) =>
+      supabase
+        .from("menu_items")
+        .select("id, external_id, price, discount_price, available")
+        .eq("restaurant_id", restaurant.id)
+        .in(column, values);
     const reads = await Promise.all([
-      uuids.length ? supabase.from("menu_items").select("id, external_id").eq("restaurant_id", restaurant.id).in("id", uuids) : null,
-      externals.length ? supabase.from("menu_items").select("id, external_id").eq("restaurant_id", restaurant.id).in("external_id", externals) : null,
+      uuids.length ? dishesBy("id", uuids) : null,
+      externals.length ? dishesBy("external_id", externals) : null,
     ]);
-    const dishes = reads.flatMap((r) => ((r?.data ?? []) as { id: string; external_id: string | null }[]));
-    items = resolveBasket(parsed, dishes);
+    if (reads.some((r) => r?.error)) return NextResponse.json({ error: "server_error" }, { status: 500 });
+    const dishes = reads.flatMap((r) => r?.data ?? []);
+    const items = resolveBasket(parsed, dishes);
+    const subtotal = basketSubtotal(items, dishes, await loadChosenOptions(supabase, items));
+    if (subtotal === null) return NextResponse.json({ error: "invalid_options" }, { status: 400 });
+    result = await evaluateCouponForBasket(body.code, subtotal, restaurant.id, items);
   }
 
-  const result = await evaluateCoupon(body.code, body.subtotal, restaurant.id, items);
   if (!result.ok) return NextResponse.json({ error: result.error, minOrder: result.discount }, { status: 400 });
   return NextResponse.json({ ok: true, code: result.code, discount: result.discount });
 }
-

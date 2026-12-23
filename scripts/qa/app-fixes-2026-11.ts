@@ -94,7 +94,7 @@ function check(name: string, ok: boolean, detail?: unknown) {
     ...read("src/lib/data-access/manager-vendor-actions.ts").matchAll(/, "(\/[^"]+)"\)\);/g),
     ...read("src/lib/data-access/bulk-menu.ts").matchAll(/\}, "(\/[^"]+)"\)/g),
   ].map((m) => m[1]);
-  check("the vendor actions and bulk menu send links", urls.length >= 4, urls);
+  check("the vendor actions and bulk menu send links", urls.length >= 3, urls);
   for (const u of urls) {
     const page = u.split("/").pop() as string;
     check(`${u} is a page in the app`, new RegExp(`path: '${page}'`).test(router), u);

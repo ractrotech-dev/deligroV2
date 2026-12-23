@@ -152,7 +152,7 @@ export async function VendorOverview({
     {
       label: "Accepted today",
       value: formatINR(earnings?.todayRevenue ?? 0),
-      note: `${nf.format(earnings?.todayOrders ?? 0)} orders, food only`,
+      note: `${nf.format(earnings?.todayOrders ?? 0)} orders, full bill`,
     },
     {
       label: "Rating",

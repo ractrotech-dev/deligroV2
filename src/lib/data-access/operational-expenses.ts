@@ -1,5 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { readAllRows } from "@/lib/data-access/read-all";
 import { istDateKey } from "@/lib/utils/ist-time";
 import { applyZoneScope, scopeZoneIds, type ManagerScope } from "@/lib/auth/manager-scope";
 import type { ExpenseCategory, ExpensePaymentMethod } from "@/lib/cash-ledger-types";
@@ -134,11 +135,12 @@ export async function operationalExpenseMonthTotals(
   const supabase = createAdminClient();
   const monthStart = `${istDateKey().slice(0, 7)}-01`;
 
-  let query = supabase.from("operational_expenses").select("category, amount").gte("expense_date", monthStart);
   const zoneIds = scopeZoneIds(scope);
-  if (zoneIds) query = query.in("zone_id", zoneIds);
-  const { data, error } = await query
-    .overrideTypes<{ category: ExpenseCategory; amount: number }[]>();
+  const { data, error } = await readAllRows<{ category: ExpenseCategory; amount: number }>((from, to) => {
+    let query = supabase.from("operational_expenses").select("category, amount").gte("expense_date", monthStart);
+    if (zoneIds) query = query.in("zone_id", zoneIds);
+    return query.order("id").range(from, to).overrideTypes<{ category: ExpenseCategory; amount: number }[]>();
+  });
 
   if (error) throw error;
 
@@ -151,7 +153,7 @@ export async function operationalExpenseMonthTotals(
     other: 0,
   } as Record<ExpenseCategory, number>;
 
-  for (const row of data ?? []) {
+  for (const row of data) {
     totals[row.category] = (totals[row.category] ?? 0) + row.amount;
   }
   return totals;

@@ -17,7 +17,7 @@ import {
 import { trend, type Trend } from "@/lib/data-access/admin-stats";
 import { requireRole } from "@/lib/auth";
 import { loadMetricOrders, loadPricing, loadRefunds } from "@/lib/data-access/ops-metrics";
-import { adminEarnings } from "@/lib/metrics/admin";
+import { adminCouponCostToday, adminEarnings } from "@/lib/metrics/admin";
 import { istDayKey } from "@/lib/metrics/ist";
 import { kitchenPace } from "@/lib/orders/kitchen-pace";
 import { readInChunks } from "@/lib/data-access/read-all";
@@ -626,6 +626,8 @@ export interface AdminOrderFilters {
 export type AdminOrderListRow = AdminOrderRow & {
   /** Delivered cash orders only: whether a rider's cash was recorded. Null: couldn't be read. */
   cashRecorded?: boolean | null;
+  /** Cash already on record for this order at any stage, in rupees. 0: none, or it couldn't be read. */
+  cashAmount?: number;
 };
 
 export interface AdminOrdersPage {
@@ -711,19 +713,21 @@ async function searchFilter(q: string): Promise<{ or: string | null; capped: boo
 }
 
 /**
- * Which of these orders have the cash taken at the door on record
+ * order id → the cash on record for it, for the orders that have any
  * (`deliveries.cod_collected_at`). Null when it can't be read, so a failure
  * never reads as "collected".
  */
-async function cashRecordedFor(ids: string[]): Promise<Set<string> | null> {
-  if (!ids.length) return new Set();
+async function cashRecordedFor(ids: string[]): Promise<Map<string, number> | null> {
+  if (!ids.length) return new Map();
   const { data, error } = await createAdminClient()
     .from("deliveries")
-    .select("order_id")
+    .select("order_id, cod_collected_amount")
     .in("order_id", ids)
     .not("cod_collected_at", "is", null);
   if (error) return null;
-  return new Set(((data ?? []) as { order_id: string }[]).map((d) => d.order_id));
+  return new Map(
+    ((data ?? []) as { order_id: string; cod_collected_amount: number | null }[]).map((d) => [d.order_id, d.cod_collected_amount ?? 0])
+  );
 }
 
 /**
@@ -978,15 +982,22 @@ export async function listOrdersPage(f: AdminOrderFilters): Promise<AdminOrdersP
     ...(finishedRows.data ?? []).map(toRow),
   ];
 
-  const cashDelivered = rows.filter((r) => r.status === "DELIVERED" && r.paymentMethod === "cod");
+  // Delivered: was the cash recorded? In flight: is there cash a cancel would strand?
+  const cashOrders = rows.filter((r) => r.paymentMethod === "cod" && r.status !== "CANCELLED");
   const [riders, cashRecorded] = await Promise.all([
     ridersByOrder(rows.map((r) => r.id as string)),
-    cashRecordedFor(cashDelivered.map((r) => r.id as string)),
+    cashRecordedFor(cashOrders.map((r) => r.id as string)),
   ]);
   return {
     rows: rows.map((r) => {
       const rider = riders.get(r.id as string);
-      return { ...r, rider: rider?.name ?? null, riderPhone: rider?.phone ?? null, cashRecorded: cashRecorded?.has(r.id as string) ?? null };
+      return {
+        ...r,
+        rider: rider?.name ?? null,
+        riderPhone: rider?.phone ?? null,
+        cashRecorded: cashRecorded?.has(r.id as string) ?? null,
+        cashAmount: cashRecorded?.get(r.id as string) ?? 0,
+      };
     }),
     page,
     pageSize,
@@ -1022,6 +1033,8 @@ interface AdminOrderDelivery {
   deliveredAt: string | null;
   /** When the cash was taken at the door. Null: no cash recorded. */
   cashCollectedAt: string | null;
+  /** The cash on record, in rupees. 0: none. */
+  cashCollected: number;
   rider: AdminOrderRider | null;
   /**
    * `deliveries.driver_location_source` (0026): 'gps' is the only value that
@@ -1141,7 +1154,7 @@ interface DetailRow {
 
 function deliveryColumns(flags: Flags): string {
   return [
-    "status, driver_id, assigned_at, picked_up_at, delivered_at, cod_collected_at",
+    "status, driver_id, assigned_at, picked_up_at, delivered_at, cod_collected_at, cod_collected_amount",
     flags.source ? ", driver_location_source" : "",
   ].join("");
 }
@@ -1153,6 +1166,7 @@ interface DeliveryRow {
   picked_up_at: string | null;
   delivered_at: string | null;
   cod_collected_at: string | null;
+  cod_collected_amount: number | null;
   driver_location_source?: string | null;
 }
 
@@ -1214,6 +1228,7 @@ async function readDelivery(
     pickedUpAt: row.picked_up_at,
     deliveredAt: row.delivered_at,
     cashCollectedAt: row.cod_collected_at,
+    cashCollected: row.cod_collected_amount ?? 0,
     rider,
     locationSource: row.driver_location_source ?? null,
     locationSourceKnown: sourceKnown,
@@ -1358,7 +1373,10 @@ export async function getAdminOrderDetail(
    ============================================================ */
 
 export interface PlatformEarnings {
+  /** On every order placed today that was not cancelled, delivered yet or not. */
   today: number;
+  /** Deligro-paid coupons on those same orders: a cost `today` does not take off. */
+  couponsToday: number;
   trend: Trend;
 }
 
@@ -1391,5 +1409,5 @@ export async function getPlatformEarnings(): Promise<PlatformEarnings> {
   ]);
   const { today, curr, prev } = adminEarnings(orders, refunds, pricing, now);
 
-  return { today, trend: trend(curr, prev) };
+  return { today, couponsToday: adminCouponCostToday(orders, pricing, now), trend: trend(curr, prev) };
 }

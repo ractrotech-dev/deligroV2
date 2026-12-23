@@ -6,6 +6,8 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { fieldCls, labelCls } from "@/components/ui/field";
 import {
+  MAX_CODE_LENGTH,
+  MAX_PERCENT_OFF,
   offerBadgeText,
   type PromotionFunding,
   type PromotionKind,
@@ -117,7 +119,7 @@ export function PromotionForm({
                 readOnly={editing}
                 required
                 placeholder="SAVE20"
-                maxLength={24}
+                maxLength={MAX_CODE_LENGTH}
                 className={`${fieldCls} font-mono uppercase tracking-[0.08em] ${
                   editing ? "opacity-60" : ""
                 }`}
@@ -126,7 +128,7 @@ export function PromotionForm({
               <span className="block text-[11.5px] text-muted">
                 {editing
                   ? "A live code can't be renamed — customers may already have it."
-                  : "4–24 letters and numbers. Customers type this at checkout."}
+                  : `4–${MAX_CODE_LENGTH} letters and numbers. Customers type this at checkout.`}
               </span>
             </label>
 
@@ -173,12 +175,15 @@ export function PromotionForm({
                 name="value"
                 type="number"
                 min={1}
-                max={kind === "percent" ? 100 : undefined}
+                max={kind === "percent" ? MAX_PERCENT_OFF : undefined}
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
                 required
                 className={fieldCls}
               />
+              {kind === "percent" ? (
+                <span className="block text-[11.5px] text-muted">{`At most ${MAX_PERCENT_OFF}%.`}</span>
+              ) : null}
             </label>
 
             <label className="block space-y-1.5">

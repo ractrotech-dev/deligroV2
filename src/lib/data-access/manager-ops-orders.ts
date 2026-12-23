@@ -322,7 +322,7 @@ const DETAIL_COLS = [
   "shop:restaurants(name, address, landmark, lat, lng, owner_mobile)",
   "lines:order_items(id, name, qty, price)",
   "buyer:profiles!orders_customer_id_fkey(full_name, phone)",
-  "deliveries(id, status, driver_id, offered_driver_id, assigned_at, picked_up_at, delivered_at, failed_at, failure_reason, driver_lat, driver_lng, driver_location_at)",
+  "deliveries(id, status, driver_id, offered_driver_id, assigned_at, picked_up_at, delivered_at, failed_at, failure_reason, driver_lat, driver_lng, driver_location_at, cod_collected_amount)",
 ].join(", ");
 
 interface DetailRow extends ListRow {
@@ -346,6 +346,7 @@ interface FullDelivery extends DeliveryRef {
   driver_lat: number | null;
   driver_lng: number | null;
   driver_location_at: string | null;
+  cod_collected_amount: number | null;
 }
 
 /** The detail of one order in scope, or null — missing and out of scope look the same. */
@@ -466,6 +467,7 @@ export async function getManagerOrderDetail(
         tip: r.tip ?? 0,
         total: r.total ?? 0,
         pointsUsed: r.wallet_points_used ?? 0,
+        cashRecorded: d?.cod_collected_amount ?? 0,
       },
       pickup: {
         name: shop?.name?.trim() || row.vendor.name,

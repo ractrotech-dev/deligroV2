@@ -231,7 +231,7 @@ export default async function OrderPayoutsPage({
           >
             <OrderPayoutsTable
               rows={page.rows}
-              commissionPct={page.terms.commissionPct}
+              commissionPct={page.shownCommissionPct}
               commissionGstPct={page.terms.commissionGstPct}
               empty={<Empty>No orders here.</Empty>}
             />

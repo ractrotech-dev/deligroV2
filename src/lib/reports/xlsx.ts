@@ -1,5 +1,7 @@
 "use client";
 
+import { istDateKey } from "@/lib/utils/ist-time";
+
 /**
  * One branded workbook builder for every table the console exports.
  *
@@ -132,6 +134,6 @@ export async function downloadBrandedWorkbook(opts: {
   XLSX.utils.book_append_sheet(book, sheet, opts.sheetName ?? "Report");
   XLSX.writeFile(
     book,
-    `${opts.filename}-${new Date().toISOString().slice(0, 10)}.xlsx`
+    `${opts.filename}-${istDateKey()}.xlsx`
   );
 }

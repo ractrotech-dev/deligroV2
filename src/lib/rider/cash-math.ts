@@ -107,6 +107,43 @@ export interface CashPositionInput {
 const sum = <T>(rows: T[], pick: (row: T) => number): number => rows.reduce((total, row) => total + pick(row), 0);
 
 /**
+ * How much of each day's cash is still not handed over. Handovers settle the
+ * oldest cash first, whatever day they were made, so Monday's cash handed over on
+ * Thursday is not pending on Monday and not extra on Thursday. The days add up to
+ * exactly what the person still holds.
+ *
+ * The one place this matching is done: the rider's Cash screen, the Finance cash
+ * page, the cash report and the cash alert all use it. `days` must be the person's
+ * whole history, not only the days being shown.
+ */
+export function pendingByDay(days: { day: string; received: number; handedOn: number }[]): Map<string, number> {
+  const handedOnTotal = sum(days, (d) => d.handedOn);
+  const pending = new Map<string, number>();
+  let receivedThrough = 0;
+  for (const d of [...days].sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0))) {
+    receivedThrough += d.received;
+    pending.set(d.day, Math.min(d.received, Math.max(0, receivedThrough - handedOnTotal)));
+  }
+  return pending;
+}
+
+/** `pendingByDay` over a list that holds several people's days (one row per person per day). */
+export function matchCashByOwner<T extends { day: string }>(
+  rows: T[],
+  read: (row: T) => { owner: string; received: number; handedOn: number }
+): (T & { pending: number })[] {
+  const byOwner = new Map<string, { day: string; received: number; handedOn: number }[]>();
+  for (const row of rows) {
+    const { owner, received, handedOn } = read(row);
+    const days = byOwner.get(owner) ?? [];
+    days.push({ day: row.day, received, handedOn });
+    byOwner.set(owner, days);
+  }
+  const pending = new Map([...byOwner].map(([owner, days]) => [owner, pendingByDay(days)]));
+  return rows.map((row) => ({ ...row, pending: pending.get(read(row).owner)?.get(row.day) ?? 0 }));
+}
+
+/**
  * Collections oldest first; the first whose running total passes what has been
  * deposited is the oldest cash still in the rider's hand (deposits settle the
  * oldest cash first). Null when everything is covered.
@@ -149,6 +186,14 @@ export function buildCashSummary(input: CashPositionInput, now: Date = new Date(
   }
   const openDisputeDays = new Set(input.disputes.filter((d) => d.status === "open").map((d) => d.day));
 
+  const pendingOn = pendingByDay(
+    [...new Set([...collectedByDay.keys(), ...depositedByDay.keys()])].map((day) => ({
+      day,
+      received: collectedByDay.get(day) ?? 0,
+      handedOn: depositedByDay.get(day) ?? 0,
+    }))
+  );
+
   const earliest = addDays(today, -(CASH_DAYS_SHOWN - 1));
   const dayKeys = new Set<string>([
     ...collectedByDay.keys(),
@@ -160,12 +205,8 @@ export function buildCashSummary(input: CashPositionInput, now: Date = new Date(
     .filter((day) => day >= earliest && day <= today)
     .sort((a, b) => (a < b ? 1 : a > b ? -1 : 0))
     .map((day) => {
-      // Settled: what the rider has deposited (to date) covers everything
-      // collected up to the end of that day. Deposits settle the oldest cash
-      // first, so a late deposit settles the earlier day it paid for.
-      let collectedThrough = 0;
-      for (const [d, amount] of collectedByDay) if (d <= day) collectedThrough += amount;
-      const settled = depositedTotal >= collectedThrough;
+      // Settled: none of that day's cash is still with the rider.
+      const settled = (pendingOn.get(day) ?? 0) === 0;
       // An open dispute always shows. A disputed deposit shows until the day
       // is covered by deposits the managers confirmed.
       const disputed = openDisputeDays.has(day) || (disputedNote.has(day) && !settled);

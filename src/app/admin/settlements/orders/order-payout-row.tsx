@@ -114,7 +114,7 @@ export function OrderPayoutsTable({
   empty,
 }: Readonly<{
   rows: OrderPayoutRow[];
-  commissionPct: number;
+  commissionPct: number | null;
   commissionGstPct: number;
   empty: ReactNode;
 }>) {

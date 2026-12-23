@@ -625,12 +625,12 @@ export function VendorOverviewBoard({
         <VendorMetricCard
           label="This week"
           value={String(stats.weekOrders)}
-          hint={formatINR(stats.weekRevenue)}
+          hint={`${formatINR(stats.weekRevenue)} full bill`}
         />
         <VendorMetricCard
           label="This month"
           value={String(stats.monthOrders)}
-          hint={formatINR(stats.monthRevenue)}
+          hint={`${formatINR(stats.monthRevenue)} full bill`}
         />
         <VendorMetricCard
           label="Customers"
@@ -650,7 +650,7 @@ export function VendorOverviewBoard({
         </ChartCard>
         <ChartCard
           title="Revenue this week"
-          hint="Line chart · how money moved day by day"
+          hint="Full bills, with delivery and tax, day by day"
         >
           <RevenueLineChart data={daily} />
         </ChartCard>

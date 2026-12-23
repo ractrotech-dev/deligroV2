@@ -1,6 +1,7 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { narrowScope, scopeZoneIds, type ManagerScope } from "@/lib/auth/manager-scope";
+import { loadCashDays } from "@/lib/data-access/cash-days";
 import { getCommissionGstPct, getVendorCommissionDefault } from "@/lib/data-access/admin-commission";
 import { loadPeople, loadZoneNames } from "@/lib/data-access/manager-riders";
 import { readAllRows, readInChunks } from "@/lib/data-access/read-all";
@@ -8,8 +9,6 @@ import { addDays, istDayStart, istDayKey, type DateRange } from "@/lib/metrics";
 import {
   dailyFromFinanceRollup,
   salesFromRollup,
-  type CashManagerDay,
-  type CashRiderDay,
   type FinanceRollup,
   type ReconciliationRollupItem,
   type RiderDueRollupRow,
@@ -855,23 +854,17 @@ export async function getReconciliation(
   // cash
   const cashSummary = { collected: 0, deposited: 0, pending: 0, disputedDays: 0 };
   if (isEmpty(zones)) return { section: "cash", filters, summary: cashSummary, items: [], managers: [], nextCursor: null };
-  const res = await rpc<{ riders: CashRiderDay[]; managers: CashManagerDay[] }>("ops_cash_reconciliation", {
-    p_zone_ids: zoneArg(zones), p_from: q.range.from, p_to: q.range.to, p_rider: null,
-  });
-  const people = await loadPeople([...(res.riders ?? []).map((r) => r.riderId), ...(res.managers ?? []).map((m) => m.managerId)]);
-  let items = (res.riders ?? []).map((r) => {
-    const collected = Number(r.collected);
-    const deposited = Number(r.deposited);
-    return {
-      day: r.day,
-      rider: { id: r.riderId, name: people.get(r.riderId)?.name ?? "Rider", code: people.get(r.riderId)?.code ?? null },
-      collected,
-      deposited,
-      pending: Math.max(0, collected - deposited),
-      status: cashDayStatus(collected, deposited, !!r.disputed),
-      depositIds: r.depositIds ?? [],
-    };
-  });
+  const res = await loadCashDays({ zoneIds: zoneArg(zones), from: q.range.from, to: q.range.to });
+  const people = await loadPeople([...res.riders.map((r) => r.riderId), ...res.managers.map((m) => m.managerId)]);
+  let items = res.riders.map((r) => ({
+    day: r.day,
+    rider: { id: r.riderId, name: people.get(r.riderId)?.name ?? "Rider", code: people.get(r.riderId)?.code ?? null },
+    collected: Number(r.collected),
+    deposited: Number(r.deposited),
+    pending: r.pending,
+    status: cashDayStatus(r.pending, !!r.disputed),
+    depositIds: r.depositIds ?? [],
+  }));
   for (const i of items) {
     cashSummary.collected += i.collected;
     cashSummary.deposited += i.deposited;
@@ -885,12 +878,12 @@ export async function getReconciliation(
     filters,
     summary: cashSummary,
     items: page.items,
-    managers: (res.managers ?? []).map((m) => ({
+    managers: res.managers.map((m) => ({
       manager: { id: m.managerId, name: people.get(m.managerId)?.name ?? "Manager" },
       day: m.day,
       received: Number(m.received),
       handedOn: Number(m.handedOn),
-      pending: Math.max(0, Number(m.received) - Number(m.handedOn)),
+      pending: m.pending,
     })),
     nextCursor: page.nextCursor,
   };

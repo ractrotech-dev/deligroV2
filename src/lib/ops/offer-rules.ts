@@ -1,10 +1,11 @@
 /**
- * Offer rules — pure, no I/O. The same limits 0161's ops_upsert_offer
+ * Offer rules — pure, no I/O. The same limits ops_upsert_offer (0161, 0211)
  * enforces (so a bad body answers 400 with a field before the round trip),
  * the state an offer list shows, and the usage figures.
  */
 import { daysInRange, inRange, istDayKey } from "@/lib/metrics/ist";
 import type { DateRange } from "@/lib/metrics/types";
+import { MAX_CODE_LENGTH, MAX_PERCENT_OFF, PERCENT_NEEDS_CAP } from "@/lib/promotion-rules";
 
 export type OfferState = "scheduled" | "active" | "expired" | "inactive" | "exhausted";
 export const OFFER_STATES: readonly OfferState[] = ["scheduled", "active", "expired", "inactive", "exhausted"];
@@ -67,7 +68,7 @@ export function validateOfferTerms(
 
   if (!opts.partial) {
     const code = typeof i.code === "string" ? i.code.trim().toUpperCase() : "";
-    if (!/^[A-Z0-9]{3,20}$/.test(code)) return { ok: false, field: "code" };
+    if (!/^[A-Z0-9]{3,}$/.test(code) || code.length > MAX_CODE_LENGTH) return { ok: false, field: "code" };
     out.code = code;
   } else if ("code" in i) {
     return { ok: false, field: "code" };
@@ -83,7 +84,7 @@ export function validateOfferTerms(
   if (has("value")) {
     const v = num(i.value);
     const kind = out.kind ?? (i.kind as string | undefined);
-    if (v === undefined || v <= 0 || v > 100_000 || (kind === "percent" && v > 90)) return { ok: false, field: "value" };
+    if (v === undefined || v <= 0 || v > 100_000 || (kind === "percent" && v > MAX_PERCENT_OFF)) return { ok: false, field: "value" };
     out.value = v;
   }
   if (has("minOrder")) {
@@ -96,6 +97,9 @@ export function validateOfferTerms(
     if (v === undefined || (v !== null && (v <= 0 || v > 100_000))) return { ok: false, field: "maxDiscount" };
     out.maxDiscount = v;
   }
+  // Half price or more needs a cap in rupees. An edit that leaves out the kind, the
+  // value or the cap is judged by the database on the whole offer (0211).
+  if (out.kind === "percent" && (out.value ?? 0) >= PERCENT_NEEDS_CAP && out.maxDiscount === null) return { ok: false, field: "maxDiscount" };
   if (has("startsAt")) {
     const v = optIso(i.startsAt);
     if (v === undefined) return { ok: false, field: "startsAt" };

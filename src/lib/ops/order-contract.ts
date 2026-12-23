@@ -94,7 +94,8 @@ export interface AllowedActions {
 
 export interface OrderDetail extends OrderListItem {
   items: { id: string; name: string; qty: number; price: number; lineTotal: number }[];
-  money: { subtotal: number; discount: number; deliveryFee: number; tax: number; tip: number; total: number; pointsUsed?: number };
+  /** `cashRecorded`: cash already on record for this order (0: none). Warn with it before a cancel. */
+  money: { subtotal: number; discount: number; deliveryFee: number; tax: number; tip: number; total: number; pointsUsed?: number; cashRecorded?: number };
   pickup: { name: string; address: string | null; lat: number | null; lng: number | null; phone: string | null };
   /** `note`: the delivery note ops added for the rider (orders.ops_address_note), or null. */
   drop: { label: string | null; address: string | null; landmark: string | null; lat: number | null; lng: number | null; note: string | null };

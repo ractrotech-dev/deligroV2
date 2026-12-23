@@ -48,7 +48,9 @@ ok(/unfinished: r\.unfinishedAmount/.test(button), "the Excel sheet has the unfi
 // 3 ---------------------------------------------------------------------------
 const orders = read("src/lib/data-access/orders.ts");
 const coupon = between(orders, "const wantsCoupon = input.couponCode?.trim();", "const rules = await getVendorPaymentRules");
-ok(/preview\.error === "no_eligible_items"/.test(coupon), "a dish-limited code is asked again with the basket's lines");
+const priced = between(read("src/lib/data-access/coupons.ts"), "export async function evaluateCouponForBasket(", "\n}\n");
+ok(/evaluateCouponForBasket\(/.test(coupon) && /preview\.error !== "no_eligible_items"/.test(priced) && /evaluateCoupon\(code, subtotal, restaurantId, items\)/.test(priced),
+  "a dish-limited code is asked again with the basket's lines");
 ok(/menuItemId: itemFor\(line\.itemId\)!\.id/.test(coupon) && /variantId: line\.variantId/.test(coupon) && /addonIds: line\.addonIds/.test(coupon),
   "the lines carry the dish uuid, the size and the add-ons");
 const mig = read("supabase/migrations/0206_coupon_preview_prices_like_the_bill.sql");

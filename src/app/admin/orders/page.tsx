@@ -326,7 +326,7 @@ function renderOrders(
     cell: (o) => (
       <span className="inline-flex flex-col gap-0.5">
         {o.id && DB_STATUS[o.status] && isSupabaseConfigured ? (
-          <OrderStageSelect orderId={o.id} dbStatus={DB_STATUS[o.status]!} />
+          <OrderStageSelect orderId={o.id} dbStatus={DB_STATUS[o.status]!} cashRecorded={o.cashAmount} />
         ) : (
           <StatusText tone={STATUS_TONE[o.status]}>{ORDER_STATUS[o.status].short}</StatusText>
         )}

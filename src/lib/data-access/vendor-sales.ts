@@ -60,6 +60,8 @@ export async function loadSaleOrders(
     if (opts.to) q = q.lt("created_at", opts.to.toISOString());
     const { data, error } = await q
       .order("created_at", { ascending: false })
+      // Two orders in the same instant must not swap between pages.
+      .order("id", { ascending: false })
       .range(page * PAGE, (page + 1) * PAGE - 1);
     if (error) throw error;
     const rows = (data ?? []) as Row[];

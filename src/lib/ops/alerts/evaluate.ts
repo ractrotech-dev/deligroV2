@@ -80,6 +80,8 @@ export interface AlertFacts {
     day: string;
     collected: number;
     deposited: number;
+    /** That day's cash still not deposited, on any later day either. */
+    pending: number;
     disputed: boolean;
     /** Hours since that IST day ended (negative for today). */
     hoursSinceDayEnd: number;
@@ -190,12 +192,13 @@ export const alertFor = {
     };
   },
   cash(d: AlertFacts["cashDays"][number], threshold: number, windowMinutes: number): DesiredAlert | null {
-    const gap = d.collected - d.deposited;
-    if (!d.disputed && !(gap >= threshold && d.hoursSinceDayEnd >= windowMinutes / 60)) return null;
+    if (!d.disputed && !(d.pending >= threshold && d.hoursSinceDayEnd >= windowMinutes / 60)) return null;
     return {
       kind: "cash_discrepancy", severity: d.disputed ? "critical" : "warning", zoneId: d.zoneId,
       title: d.disputed ? `Cash dispute — ${d.riderName}, ${d.day}` : `Cash not deposited — ${d.riderName}, ${d.day}`,
-      body: `Collected ${rupees(d.collected)}, deposited ${rupees(d.deposited)}${d.disputed ? "; the day is disputed." : "."}`,
+      body: d.disputed
+        ? `Collected ${rupees(d.collected)}, deposited ${rupees(d.deposited)}; the day is disputed.`
+        : `Collected ${rupees(d.collected)}, ${rupees(d.pending)} of it still not deposited.`,
       entity: { type: "cash_day", id: `${d.riderId}:${d.day}` }, dedupeKey: `cash_discrepancy:${d.riderId}:${d.day}`,
     };
   },

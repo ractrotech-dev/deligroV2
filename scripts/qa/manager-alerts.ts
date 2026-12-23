@@ -146,14 +146,16 @@ m = run(facts({ financeIssues: [issue("rider_payout_delayed", { subjectKind: "ri
 check("an unpaid rider → rider_payout_issue", of(m, "rider_payout_issue")[0]?.dedupeKey === "rider_payout_issue:d1");
 m = run(facts({ financeIssues: [issue("failed_payment")] }));
 check("other finance issues raise no alert", of(m, "settlement_delayed").length === 0 && of(m, "rider_payout_issue").length === 0);
-const cash = (p: Partial<AlertFacts["cashDays"][number]> = {}): AlertFacts["cashDays"][number] => ({
-  zoneId: ZA, riderId: "d1", riderName: "Ravi", day: "2026-10-21", collected: 1500, deposited: 1001, disputed: false, hoursSinceDayEnd: 13, ...p,
-});
+const cash = (p: Partial<AlertFacts["cashDays"][number]> = {}): AlertFacts["cashDays"][number] => {
+  const day = { zoneId: ZA, riderId: "d1", riderName: "Ravi", day: "2026-10-21", collected: 1500, deposited: 1001, disputed: false, hoursSinceDayEnd: 13, ...p };
+  return { pending: Math.max(0, day.collected - day.deposited), ...day };
+};
 m = run(facts({ cashDays: [cash()] }));
 check("cash gap ₹499 → nothing", of(m, "cash_discrepancy").length === 0);
 m = run(facts({ cashDays: [cash({ deposited: 1000 })] }));
 check("cash gap ₹500 after 13 h → warning", sev(m, "cash_discrepancy") === "warning");
 m = run(facts({ cashDays: [cash({ deposited: 1000, hoursSinceDayEnd: 11 })] }));
+check("...not when a later deposit covered that day", of(run(facts({ cashDays: [cash({ deposited: 0, pending: 0 })] })), "cash_discrepancy").length === 0);
 check("...not before the 12-hour window", of(m, "cash_discrepancy").length === 0);
 m = run(facts({ cashDays: [cash({ deposited: 1500, disputed: true, hoursSinceDayEnd: 1 })] }));
 check("a disputed day → critical", sev(m, "cash_discrepancy") === "critical");

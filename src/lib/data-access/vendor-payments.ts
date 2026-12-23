@@ -2,6 +2,7 @@ import "server-only";
 import {
   getSettlement,
   listSettlements,
+  paidToShop,
   vendorLedger,
   type SettlementLine,
 } from "@/lib/data-access/admin-settlements";
@@ -81,9 +82,10 @@ const charges = (l: Pick<SettlementLine, "commission" | "commissionGst" | "other
   l.commission + l.commissionGst + l.otherCharges;
 
 export async function getVendorPayments(restaurantId: string): Promise<VendorPayments | null> {
-  const [ledger, list, delivered] = await Promise.all([
+  const [ledger, list, amountSettled, delivered] = await Promise.all([
     vendorLedger(restaurantId),
     listSettlements(200, restaurantId),
+    paidToShop(restaurantId),
     loadSaleOrders(restaurantId, { statuses: ["delivered"] }),
   ]);
   if (!ledger) return null;
@@ -127,7 +129,7 @@ export async function getVendorPayments(restaurantId: string): Promise<VendorPay
   return {
     ...summary,
     breakdown,
-    amountSettled: settlements.filter((s) => s.status === "paid").reduce((n, s) => n + s.netPayable, 0),
+    amountSettled,
     outstandingCorrections: ledger.outstandingCorrections,
     settlementCycle: ledger.settlementCycle,
     commissionPct: ledger.commissionPct,

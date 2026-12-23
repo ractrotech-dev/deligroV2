@@ -155,6 +155,11 @@ export const AUDIT_ACTIONS: readonly AuditActionDef[] = [
   { code: "zone.create", label: "Zone added", group: "Access", sensitive: false },
   { code: "zone.update", label: "Zone changed", group: "Access", sensitive: false },
   { code: "staff.zones_set", label: "Staff zones changed", group: "Access", sensitive: true },
+  // Developer panel (0210)
+  { code: "festival.create", label: "Festival theme added", group: "Marketing", sensitive: false },
+  { code: "festival.update", label: "Festival theme changed", group: "Marketing", sensitive: false },
+  { code: "festival.stop", label: "Festival theme stopped", group: "Marketing", sensitive: false },
+  { code: "festival.delete", label: "Festival theme deleted", group: "Marketing", sensitive: false },
   { code: "feature.switch_set", label: "Permission switch changed", group: "Access", sensitive: true },
   { code: "session.revoke", label: "Device signed out", group: "Access", sensitive: true },
   { code: "session.revoke_others", label: "Other devices signed out", group: "Access", sensitive: true },

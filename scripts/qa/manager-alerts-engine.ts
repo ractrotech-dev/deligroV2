@@ -123,7 +123,7 @@ console.log("\n── clears spare what the run did not see (review #5, #21) ─
       orders: waiting(1),
       riders: idleRiders(2),
       failed: [{ deliveryId: "dl1", orderId: "o1", orderCode: "O1", zoneId: ZA, vendorName: "Spice Hub", riderName: null }],
-      cashDays: [{ zoneId: ZA, riderId: "d1", riderName: "Ravi", day: "2026-10-21", collected: 1500, deposited: 0, disputed: true, hoursSinceDayEnd: 1 }],
+      cashDays: [{ zoneId: ZA, riderId: "d1", riderName: "Ravi", day: "2026-10-21", collected: 1500, deposited: 0, pending: 1500, disputed: true, hoursSinceDayEnd: 1 }],
     },
     clockSteps: [0, 10, 20, 30],
   });

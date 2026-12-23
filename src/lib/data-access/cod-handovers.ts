@@ -1,6 +1,9 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { readAllRows } from "@/lib/data-access/read-all";
+import { readAllRows, readInChunks } from "@/lib/data-access/read-all";
+import { readOrderPoints } from "@/lib/data-access/wallet";
+import { shortOrderId } from "@/lib/utils/order-map";
+import { cashDue } from "@/lib/wallet/money";
 import { istDateKey } from "@/lib/utils/ist-time";
 import { scopeZoneIds, type ManagerScope } from "@/lib/auth/manager-scope";
 import { isMissingColumn } from "@/lib/data-access/schema-probe";
@@ -258,33 +261,40 @@ export async function codDaySummary(scope: ManagerScope): Promise<CodDaySummary>
   const startOfDay = `${today}T00:00:00+05:30`;
   const endOfDay = `${today}T23:59:59.999+05:30`;
 
-  // Deliveries carry no zone of their own: the order's, through an inner join.
-  let collectedQuery = supabase
-    .from("deliveries")
-    .select("cod_collected_amount, orders!inner(zone_id)")
-    .gte("cod_collected_at", startOfDay)
-    .lte("cod_collected_at", endOfDay)
-    .not("cod_collected_amount", "is", null);
   const zoneIds = scopeZoneIds(scope);
-  if (zoneIds) collectedQuery = collectedQuery.in("orders.zone_id", zoneIds);
-  let handoverQuery = supabase.from("cod_handovers").select("leg, amount").eq("handover_date", today);
-  if (zoneIds) handoverQuery = handoverQuery.in("zone_id", zoneIds);
   const [collected, handovers] = await Promise.all([
-    collectedQuery.overrideTypes<{ cod_collected_amount: number | null }[]>(),
-    handoverQuery.overrideTypes<{ leg: CashHandoverLeg; amount: number }[]>(),
+    readAllRows<{ cod_collected_amount: number | null }>((from, to) => {
+      // Deliveries carry no zone of their own: the order's, through an inner join.
+      let q = supabase
+        .from("deliveries")
+        .select("cod_collected_amount, orders!inner(zone_id)")
+        .gte("cod_collected_at", startOfDay)
+        .lte("cod_collected_at", endOfDay)
+        .not("cod_collected_amount", "is", null);
+      if (zoneIds) q = q.in("orders.zone_id", zoneIds);
+      return q.order("id").range(from, to).overrideTypes<{ cod_collected_amount: number | null }[]>();
+    }),
+    readAllRows<{ leg: CashHandoverLeg; amount: number }>((from, to) => {
+      let q = supabase.from("cod_handovers").select("leg, amount").eq("handover_date", today);
+      if (zoneIds) q = q.in("zone_id", zoneIds);
+      return q.order("id").range(from, to).overrideTypes<{ leg: CashHandoverLeg; amount: number }[]>();
+    }),
   ]);
+  // A figure that could not be read is not ₹0.
+  if (collected.error) throw collected.error;
+  if (handovers.error) throw handovers.error;
 
-  const collectedToday = (collected.data ?? []).reduce(
+  const collectedToday = collected.data.reduce(
     (sum, row) => sum + (row.cod_collected_amount ?? 0),
     0
   );
-  const handedToManagerToday = (handovers.data ?? [])
+  const handedToManagerToday = handovers.data
     .filter((row) => row.leg === "rider_to_manager")
     .reduce((sum, row) => sum + row.amount, 0);
-  const riderToOwnerToday = (handovers.data ?? [])
+  const riderToOwnerToday = handovers.data
     .filter((row) => row.leg === "rider_to_owner")
     .reduce((sum, row) => sum + row.amount, 0);
-  const handedToOwnerToday = (handovers.data ?? [])
+  const handedToOwnerToday = handovers.data
     .filter((row) => row.leg === "manager_to_owner")
     .reduce((sum, row) => sum + row.amount, 0);
 
@@ -482,6 +492,141 @@ export async function codOutstandingSummary(scope: ManagerScope): Promise<CodLed
     unattributedCollected,
     unattributedHandedToManager,
   };
+}
+
+/** One order whose cash needs a person to look at it. */
+export interface CashCheckOrder {
+  orderId: string;
+  code: string;
+  shop: string;
+  /** Null: no rider is on the delivery record. */
+  riderName: string | null;
+  /** When the order was placed. */
+  placedAt: string;
+  amount: number;
+}
+
+export interface CashCheckList {
+  /** Newest first, at most CASH_CHECK_SHOWN. */
+  orders: CashCheckOrder[];
+  /** Every order, not only the ones listed. */
+  count: number;
+  total: number;
+}
+
+export const CASH_CHECK_SHOWN = 50;
+
+type Embedded<T> = T | T[] | null;
+const first = <T>(v: Embedded<T>): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
+
+async function cashCheckList(
+  rows: { orderId: string; shop: string | null | undefined; riderId: string | null; placedAt: string; amount: number }[]
+): Promise<CashCheckList> {
+  const shown = [...rows].sort((a, b) => Date.parse(b.placedAt) - Date.parse(a.placedAt)).slice(0, CASH_CHECK_SHOWN);
+  const riderIds = [...new Set(shown.map((r) => r.riderId).filter((id): id is string => id !== null))];
+  const { data, error } = await readInChunks<{ id: string; full_name: string | null }>(riderIds, (chunk) =>
+    createAdminClient().from("profiles").select("id, full_name").in("id", chunk)
+  );
+  if (error) throw error;
+  const names = new Map(data.map((p) => [p.id, p.full_name?.trim() || "Rider"]));
+  return {
+    orders: shown.map((r) => ({
+      orderId: r.orderId,
+      code: shortOrderId(r.orderId),
+      shop: r.shop?.trim() || "Restaurant",
+      riderName: r.riderId ? (names.get(r.riderId) ?? "Former rider") : null,
+      placedAt: r.placedAt,
+      amount: r.amount,
+    })),
+    count: rows.length,
+    total: rows.reduce((sum, r) => sum + r.amount, 0),
+  };
+}
+
+/**
+ * Delivered cash orders with no cash on record, and what the customer owed at the
+ * door (the bill less wallet points). The record does not say who has this money, so
+ * neither does this: the rider named is only the one on the delivery. It is in none
+ * of the balances above, which start from recorded cash.
+ *
+ * Every zone: the caller must have passed requireRole("admin").
+ */
+export async function deliveredWithoutCash(): Promise<CashCheckList> {
+  const supabase = createAdminClient();
+  type Row = {
+    id: string;
+    total: number | null;
+    created_at: string;
+    restaurants: Embedded<{ name: string | null }>;
+    deliveries: Embedded<{ driver_id: string | null }>;
+  };
+  const { data, error } = await readAllRows<Row>(
+    (from, to) =>
+      supabase
+        .from("orders")
+        // `cash` is the delivery only when it has cash on record; the order is kept when there is none.
+        .select("id, total, created_at, restaurants(name), deliveries(driver_id), cash:deliveries(id)")
+        .eq("status", "delivered")
+        .or("payment_method.is.null,payment_method.eq.cod")
+        .not("cash.cod_collected_amount", "is", null)
+        .is("cash", null)
+        .order("id")
+        .range(from, to) as unknown as PromiseLike<{ data: Row[] | null; error: unknown }>
+  );
+  if (error) throw error;
+  const points = await readOrderPoints(supabase, data.map((o) => o.id));
+  return cashCheckList(
+    data
+      .map((o) => ({
+        orderId: o.id,
+        shop: first(o.restaurants)?.name,
+        riderId: first(o.deliveries)?.driver_id ?? null,
+        placedAt: o.created_at,
+        amount: cashDue(o.total, points.get(o.id)),
+      }))
+      // Fully paid with points: there was no cash to record.
+      .filter((o) => o.amount > 0)
+  );
+}
+
+/**
+ * Cash a rider recorded on an order that was then cancelled. It is still inside the
+ * collected and outstanding figures, so it must be handed over like any other; listed
+ * on its own because no order stands behind it and someone has to decide where it goes.
+ *
+ * Every zone: the caller must have passed requireRole("admin").
+ */
+export async function cashOnCancelledOrders(): Promise<CashCheckList> {
+  const supabase = createAdminClient();
+  type Row = {
+    order_id: string;
+    driver_id: string | null;
+    cod_collected_amount: number;
+    orders: Embedded<{ created_at: string; restaurants: Embedded<{ name: string | null }> }>;
+  };
+  const { data, error } = await readAllRows<Row>(
+    (from, to) =>
+      supabase
+        .from("deliveries")
+        .select("order_id, driver_id, cod_collected_amount, orders!inner(created_at, restaurants(name))")
+        .eq("orders.status", "cancelled")
+        .gt("cod_collected_amount", 0)
+        .order("id")
+        .range(from, to) as unknown as PromiseLike<{ data: Row[] | null; error: unknown }>
+  );
+  if (error) throw error;
+  return cashCheckList(
+    data.map((d) => {
+      const order = first(d.orders);
+      return {
+        orderId: d.order_id,
+        shop: first(order?.restaurants ?? null)?.name,
+        riderId: d.driver_id,
+        placedAt: order?.created_at ?? "",
+        amount: d.cod_collected_amount,
+      };
+    })
+  );
 }
 
 /** Who the owner can say they received cash from: riders and managers, by name. */

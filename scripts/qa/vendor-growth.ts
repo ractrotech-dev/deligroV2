@@ -40,6 +40,13 @@ check("the shop is the session's", (offer as { restaurantId: string }).restauran
 check("the vendor always pays", parseOfferBody({ code: "X1X1", kind: "flat", value: 30, fundedBy: "platform" }, SHOP) && (parseOfferBody({ code: "X1X1", kind: "flat", value: 30, fundedBy: "platform" }, SHOP) as { fundedBy: string }).fundedBy, "vendor");
 check("start stored as an instant", (offer as { startsAt: string }).startsAt, "2026-10-31T18:30:00.000Z");
 check("a valid draft passes the shared rules", validatePromotion(offer as never), null);
+// The admin and shop forms stop at the database's own limits, and say what they are.
+const limits = (over: object) => validatePromotion({ ...(offer as object), kind: "percent", value: 20, maxDiscount: 50, code: "SAVE20", ...over } as never);
+check("90% is allowed", limits({ value: 90 }), null);
+check("91% is refused, naming the limit", limits({ value: 91 }), "A percentage discount can't be more than 90%.");
+check("a 20-character code is allowed", limits({ code: "A".repeat(20) }), null);
+check("21 characters are refused, naming the limit", limits({ code: "A".repeat(21) }), "A code is 4–20 characters, letters and numbers only.");
+check("50% with no cap is refused", limits({ value: 50, maxDiscount: null }), "A discount of 50% or more needs a cap in rupees.");
 check("start after end is refused by the rules", validatePromotion(parseOfferBody({ code: "LATE1", kind: "flat", value: 10, startsAt: "2026-11-05T00:00:00Z", expiresAt: "2026-11-01T00:00:00Z" }, SHOP) as never), "The offer has to start before it ends.");
 check("a flat code drops any cap", (parseOfferBody({ code: "FLAT50", kind: "flat", value: 50, maxDiscount: 10 }, SHOP) as { maxDiscount: number | null }).maxDiscount, null);
 check("unknown kind refused", err(parseOfferBody({ code: "AAAA", kind: "bogo", value: 1 }, SHOP)), "invalid_kind");
