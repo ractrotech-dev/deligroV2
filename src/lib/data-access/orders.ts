@@ -1075,6 +1075,26 @@ async function withHiddenShopNames(orders: Order[]): Promise<Order[]> {
   }
 }
 
+/** Shop name and picture by order id, for the caller's own orders only (RLS picks them). */
+export async function shopNamesForOrders(
+  ids: string[]
+): Promise<Record<string, { name: string; image: string | null; accent: string | null }>> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("orders").select("id, restaurant_id").in("id", ids);
+  if (error) throw error;
+  const shopIds = [...new Set((data ?? []).flatMap((o) => (o.restaurant_id ? [o.restaurant_id as string] : [])))];
+  if (!shopIds.length) return {};
+  const shops = await createAdminClient().from("restaurants").select("id, name, image_url, accent_tint").in("id", shopIds);
+  if (shops.error) throw shops.error;
+  const byId = new Map((shops.data ?? []).map((r) => [r.id as string, r]));
+  return Object.fromEntries(
+    (data ?? []).flatMap((o) => {
+      const r = byId.get(o.restaurant_id as string);
+      return r ? [[o.id as string, { name: r.name as string, image: r.image_url as string | null, accent: r.accent_tint as string | null }]] : [];
+    })
+  );
+}
+
 /** One order by id, or null if it doesn't exist OR isn't visible to the caller. */
 export async function getOrderById(id: string): Promise<Order | null> {
   const supabase = await createClient();

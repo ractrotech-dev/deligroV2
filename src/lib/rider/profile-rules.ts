@@ -487,6 +487,14 @@ export function parseChangeRequest(
   return { ok: true, ...parsed.change } as { ok: true } & ChangeValue;
 }
 
+/** "2031-01-01" as "1 Jan 2031"; anything else as it came. */
+function plainDay(day: string): string {
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(day) ? new Date(`${day}T00:00:00Z`) : null;
+  return d && !Number.isNaN(d.getTime())
+    ? d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })
+    : day;
+}
+
 /** One line for a pending change, as the rider and the admin list show it. Never a full number. */
 export function changeSummary(change: ChangeValue | { field: string; value: unknown }, payoutMasked?: string | null): string {
   const v = change.value as Record<string, unknown> | null;
@@ -494,7 +502,7 @@ export function changeSummary(change: ChangeValue | { field: string; value: unkn
     case "full_name":
       return typeof v?.fullName === "string" ? v.fullName : "New name";
     case "licence":
-      return [maskDocNumber("driving_licence", typeof v?.number === "string" ? v.number : null), typeof v?.expiresOn === "string" ? `valid to ${v.expiresOn}` : null]
+      return [maskDocNumber("driving_licence", typeof v?.number === "string" ? v.number : null), typeof v?.expiresOn === "string" ? `valid to ${plainDay(v.expiresOn)}` : null]
         .filter(Boolean)
         .join(" · ") || "New licence";
     case "vehicle": {
