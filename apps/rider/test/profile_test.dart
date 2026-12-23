@@ -971,6 +971,12 @@ void main() {
     });
   });
 
+  testWidgets('no payout account while the Salary tab is switched off', (tester) async {
+    await _pump(tester, repo: _Fake(_profileJson()), me: _me(features: const {'driver.earnings': false}));
+    expect(find.byKey(const Key('row-documents')), findsOneWidget);
+    expect(find.textContaining('ayout'), findsNothing);
+  });
+
   group('payout account sheet', () {
     testWidgets('shows the account on file masked and takes the new number hidden', (tester) async {
       await _pump(tester, repo: _Fake());
@@ -1416,7 +1422,7 @@ void main() {
 
   group('review fixes', () {
     test('I2: documents_expired reads as a plain sentence that points to Profile & documents', () {
-      const text = 'Your documents have expired. Upload new ones in Profile & documents. You can take jobs again once Deligro has checked them.';
+      const text = 'Your documents have expired. Upload new ones in Profile & documents. Then call Deligro to take jobs again.';
       expect(ApiException(409, 'documents_expired').friendly, text);
       expect(friendlyError('documents_expired'), text);
     });

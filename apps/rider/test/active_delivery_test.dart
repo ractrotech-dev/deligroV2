@@ -629,6 +629,11 @@ void main() {
       await _pump(tester, scenario: 'arrived_drop');
       expect(_primaryText(tester), 'Delivered');
       expect(find.byKey(const Key('wallet-change')), findsOneWidget);
+      expect(
+        find.descendant(of: find.byKey(const Key('delivery-scroll')), matching: find.byKey(const Key('wallet-change'))),
+        findsOneWidget,
+        reason: 'on the page with the money, not among the big buttons',
+      );
       await _tap(tester, find.byKey(const Key('wallet-change')));
       expect(find.text('Add the change to the wallet'), findsOneWidget);
       expect(find.byKey(const Key('wallet-received')), findsOneWidget);

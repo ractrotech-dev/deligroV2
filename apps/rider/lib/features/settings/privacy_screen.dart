@@ -43,13 +43,13 @@ const _held = <_Held>[
     'Delivery records',
     'Orders offered to you, and what you did with each: accepted, picked up, delivered or handed back, with times.',
     'You and Deligro staff.',
-    'Kept. They are the record behind receipts and payouts, so they are not cleared.',
+    'Kept. They are the record behind receipts, so they are not cleared.',
   ),
   _Held(
     Icons.payments_outlined,
-    'Salary and cash records',
-    'What you earned, the cash you collected from customers, what you handed over, and expenses you claimed.',
-    'You, and the Deligro staff who handle payouts.',
+    'Cash and payment records',
+    'The cash you collected from customers, what you handed over, expenses you claimed, and any payment made to you.',
+    'You, and the Deligro staff who handle money.',
     'Kept as financial records. They are not cleared.',
   ),
 ];

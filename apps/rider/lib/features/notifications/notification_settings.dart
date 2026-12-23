@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../models/inbox.dart';
+import '../../state/providers.dart' show currentMeProvider;
 import '../../state/support.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart' show showSnack;
 import '../../widgets/rows.dart';
+import '../earnings/earnings_widgets.dart' show earningsFeature;
 
 /// One switch per notification category. Offers, cancellations and safety are
 /// on for good and say why; the rest save to the server, which is what decides
@@ -18,9 +20,11 @@ class NotificationSwitches extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final prefs = ref.watch(notificationPrefsProvider);
     final c = context.colors;
+    final salary = ref.watch(currentMeProvider)?.feature(earningsFeature) ?? false;
     return RowsCard(
       children: [
         for (final cat in notificationCategories)
+          if (salary || cat.key != 'payouts')
           _SwitchRow(
             category: cat,
             on: prefs.isOn(cat.key),

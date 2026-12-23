@@ -184,6 +184,18 @@ void main() {
     expect(bulk.right, add.right);
   });
 
+  testPartner('the two buttons step aside while scrolling down, and come back', (t) async {
+    await open(t, const ProductsScreen(), json: menuJson()..['items'] = [for (var i = 0; i < 30; i++) itemJson('i$i', 'Dish $i')]);
+    final add = find.widgetWithText(FloatingActionButton, 'Add item');
+    final home = t.getTopLeft(add);
+    await t.drag(find.byType(ListView).last, const Offset(0, -500));
+    await t.pumpAndSettle();
+    expect(t.getTopLeft(add).dy, greaterThan(home.dy + 100));
+    await t.drag(find.byType(ListView).last, const Offset(0, 80));
+    await t.pumpAndSettle();
+    expect(t.getTopLeft(add), home);
+  });
+
   testPartner('adding an item sends its details', (t) async {
     when(() => repo.create(any())).thenAnswer((_) async => 'new-id');
     await open(t, const ProductEditorScreen());

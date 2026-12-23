@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:deligro_motion/deligro_motion.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -36,6 +37,17 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
   String? _category;
   String _query = '';
   bool _searching = false;
+
+  /// The two buttons step aside while the list is scrolled down, and are back at the
+  /// first move up: they would cover the dishes' switches.
+  bool _buttons = true;
+
+  bool _onScroll(UserScrollNotification n) {
+    if (n.metrics.axis != Axis.vertical || n.direction == ScrollDirection.idle) return false;
+    final show = n.direction == ScrollDirection.forward;
+    if (show != _buttons) setState(() => _buttons = show);
+    return false;
+  }
 
   bool _matches(MenuItem i) {
     if (_category != null && i.category != _category) return false;
@@ -110,7 +122,9 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
         ],
       ),
       floatingActionButton: (menu?.canEdit ?? false)
-          ? Column(
+          ? _StepAside(
+              shown: _buttons,
+              child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
@@ -132,12 +146,16 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                   ),
                 ],
               ],
+            ),
             )
           : null,
       body: switch (async) {
         AsyncData(:final value) => RefreshIndicator(
           onRefresh: () => ref.read(menuProvider.notifier).refresh(),
-          child: FadeRise(child: _list(value)),
+          child: NotificationListener<UserScrollNotification>(
+            onNotification: _onScroll,
+            child: FadeRise(child: _list(value)),
+          ),
         ),
         AsyncError(:final error) => LoadFailed(error: error, onRetry: () => ref.invalidate(menuProvider)),
         _ => const Center(child: CircularProgressIndicator()),
@@ -605,4 +623,26 @@ class ProductTile extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Slides [child] off the bottom of the page, where it can't be tapped or read out.
+class _StepAside extends StatelessWidget {
+  const _StepAside({required this.shown, required this.child});
+
+  final bool shown;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    ignoring: !shown,
+    child: ExcludeSemantics(
+      excluding: !shown,
+      child: AnimatedSlide(
+        offset: shown ? Offset.zero : const Offset(0, 1.4),
+        duration: Motion.off(context) ? Duration.zero : Motion.normal,
+        curve: Motion.curve,
+        child: child,
+      ),
+    ),
+  );
 }

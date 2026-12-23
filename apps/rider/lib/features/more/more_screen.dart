@@ -11,6 +11,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/rows.dart';
 import '../cash/cash_screen.dart';
 import '../cash/cash_strip.dart';
+import '../earnings/earnings_widgets.dart' show earningsFeature;
 import '../profile/profile_screen.dart' show profileRoute;
 import '../performance/performance_screen.dart';
 import '../help/help_screen.dart';
@@ -109,7 +110,9 @@ class MoreScreen extends ConsumerWidget {
                   key: const Key('row-profile'),
                   icon: Icons.badge_outlined,
                   title: 'Profile & documents',
-                  subtitle: 'Your details, documents, payout account',
+                  subtitle: (me?.feature(earningsFeature) ?? false)
+                      ? 'Your details, documents, payout account'
+                      : 'Your details and documents',
                   trailing: (me?.profile?.needsAttention ?? false)
                       ? Row(
                           mainAxisSize: MainAxisSize.min,

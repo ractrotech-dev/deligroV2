@@ -17,6 +17,7 @@ import '../../state/providers.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/rows.dart';
+import '../earnings/earnings_widgets.dart' show earningsFeature;
 import 'document_upload_screen.dart';
 import 'document_viewer_screen.dart';
 import 'documents_screen.dart';
@@ -276,21 +277,24 @@ class _ProfileBody extends ConsumerWidget {
             ),
           ],
         ),
-        const RowsLabel('Payout account'),
-        RowsCard(
-          children: [
-            InfoRow(
-              rowKey: 'payout',
-              label: p.payoutAccount?.kindLabel ?? 'Payout account',
-              value: p.payoutAccount?.masked,
-              mono: true,
-              emptyText: 'Not added yet',
-              pending: p.pendingFor('payout_account'),
-              editLabel: p.payoutAccount == null ? 'Add' : 'Change',
-              onEdit: edit('payout_account', () => _after(context, ref, () => showPayoutAccountSheet(context, repo, p))),
-            ),
-          ],
-        ),
+        // Riders are paid outside the app: shown only while their Salary tab is.
+        if (ref.watch(currentMeProvider)?.feature(earningsFeature) ?? false) ...[
+          const RowsLabel('Payout account'),
+          RowsCard(
+            children: [
+              InfoRow(
+                rowKey: 'payout',
+                label: p.payoutAccount?.kindLabel ?? 'Payout account',
+                value: p.payoutAccount?.masked,
+                mono: true,
+                emptyText: 'Not added yet',
+                pending: p.pendingFor('payout_account'),
+                editLabel: p.payoutAccount == null ? 'Add' : 'Change',
+                onEdit: edit('payout_account', () => _after(context, ref, () => showPayoutAccountSheet(context, repo, p))),
+              ),
+            ],
+          ),
+        ],
         const RowsLabel('Documents'),
         RowsCard(
           children: [

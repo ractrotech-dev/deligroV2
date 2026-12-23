@@ -12,7 +12,7 @@ String offerError(Object error) {
     'already_taken' => 'Another rider has already taken this order.',
     'not_ready' => 'This order is not ready for pickup yet. Try again when the shop has packed it.',
     'not_online' => 'Go online to accept orders.',
-    'documents_expired' => 'Your documents have expired. Upload new ones in Profile & documents. You can take jobs again once Deligro has checked them.',
+    'documents_expired' => 'Your documents have expired. Upload new ones in Profile & documents. Then call Deligro to take jobs again.',
     'rejected' => 'You turned this order down earlier, so you cannot take it now.',
     'not_offered' => 'This order is no longer offered to you.',
     'invalid_reason' => 'Choose a reason before you send.',

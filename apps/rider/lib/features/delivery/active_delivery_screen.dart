@@ -656,7 +656,7 @@ class _ActiveDeliveryScreenState extends ConsumerState<ActiveDeliveryScreen> {
                 FadeRise(key: const ValueKey('drop-hint'), rise: 0, child: _DropHint(photo: a.podPhotoRequired)),
                 const SizedBox(height: 12),
                 // At the door the money comes first; everywhere else it sits lower down.
-                if (live) ...[..._payment(a), const SizedBox(height: 12)],
+                if (live) ...[..._payment(a, atDoor: true), const SizedBox(height: 12)],
               ],
               if (live && (a.shop.point != null || a.drop.point != null || rider != null)) ...[
                 RouteMap(shop: a.shop.point, drop: a.drop.point, rider: rider, plan: _plan, toShop: toShop),
@@ -727,8 +727,24 @@ class _ActiveDeliveryScreenState extends ConsumerState<ActiveDeliveryScreen> {
 
   /// Only while the delivery is live: "Collect ₹485" on a failed or cancelled
   /// order would send the rider asking for money.
-  List<Widget> _payment(RiderActive a) => [
+  List<Widget> _payment(RiderActive a, {bool atDoor = false}) => [
         PaymentBanner(payment: a.payment),
+        // With the money, not with the big buttons: it is optional, and on a small
+        // phone the page needs the room. Needs a signal: it isn't queued.
+        if (atDoor &&
+            a.payment.instruction == CashInstruction.collect &&
+            a.payment.collectAmount > 0 &&
+            a.payment.walletChange?.allowed == true &&
+            a.payment.walletChange?.added != true) ...[
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const Key('wallet-change'),
+            onPressed: _busy ? null : () => _addWalletChange(a),
+            style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6)),
+            icon: const Icon(Icons.savings_outlined),
+            label: const Text('No change? Add to wallet', textAlign: TextAlign.center),
+          ),
+        ],
         if (a.payment.walletChange?.added == true) ...[
           const SizedBox(height: 8),
           Text(
@@ -836,21 +852,6 @@ class _ActiveDeliveryScreenState extends ConsumerState<ActiveDeliveryScreen> {
               onPressed: _busy ? null : () => _issues(a, "Can't deliver?", dropIssues),
             ),
           ),
-          // Optional, and never in the way of Delivered. Needs a signal: it isn't queued.
-          if (a.payment.instruction == CashInstruction.collect &&
-              a.payment.collectAmount > 0 &&
-              a.payment.walletChange?.allowed == true &&
-              a.payment.walletChange?.added != true)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: OutlinedButton.icon(
-                key: const Key('wallet-change'),
-                onPressed: _busy ? null : () => _addWalletChange(a),
-                style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6)),
-                icon: const Icon(Icons.savings_outlined),
-                label: const Text('No change? Add to wallet', textAlign: TextAlign.center),
-              ),
-            ),
         ];
       case RiderDeliveryStatus.delivered:
       case RiderDeliveryStatus.failed:

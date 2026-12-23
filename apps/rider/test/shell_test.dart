@@ -1412,7 +1412,7 @@ void main() {
           'Your phone number',
           'Your name and photo',
           'Delivery records',
-          'Salary and cash records',
+          'Cash and payment records',
           'Your information',
         ]) {
           await tester.ensureVisible(find.text(t));
