@@ -65,11 +65,6 @@ const decide = (actor, id, decision = "confirm", note = null) =>
 const rows = async (where) => (await db.query(`select leg::text as leg, from_user, to_user, amount, recorded_by, confirmed_by, confirmed_at, note from public.cod_handovers where ${where} order by created_at`)).rows;
 const position = async (rider) =>
   (await svc(`select public.ops_rider_cash_position('${rider}', (now() at time zone 'Asia/Kolkata')::date) as p`)).rows[0].p;
-const recon = async (rider = null) => {
-  const r = await svc(`select public.ops_cash_reconciliation(null, (current_date - 40)::date, (current_date + 2)::date, ${rider ? `'${rider}'` : "null"}) as r`);
-  if (!r.ok) throw new Error(r.msg);
-  return r.rows[0].r;
-};
 const record = (actor, from, kind, amount, note = null, cid = null) =>
   svc(`select public.ops_record_cash_received('${actor}', '${from}', '${kind}', ${amount}, ${note ? `'${note}'` : "null"}, ${cid ? `'${cid}'` : "null"}) as r`);
 
