@@ -58,7 +58,7 @@ export function PayAgain({
         type="button"
         onClick={pay}
         disabled={busy}
-        className="press mt-3 flex w-full items-center justify-center gap-2 rounded-full bg-accent py-3.5 text-sm font-bold text-white disabled:opacity-60"
+        className="press mt-3 flex w-full items-center justify-center gap-2 rounded-full bg-accent py-3.5 text-sm font-bold text-[var(--on-accent)] disabled:opacity-60"
       >
         {busy ? <Loader2 className="size-4 animate-spin" /> : <CreditCard className="size-4" />}
         {`Pay again · ${formatINR(total)}`}

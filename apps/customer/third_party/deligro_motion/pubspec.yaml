@@ -1,0 +1,16 @@
+name: deligro_motion
+description: Festival themes and the small motion kit shared by the customer, partner, rider and manager apps.
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ">=3.6.0 <4.0.0"
+  flutter: ">=3.27.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

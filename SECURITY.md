@@ -98,6 +98,24 @@ customer banner shows the developer's message, and Admin/Manager staff see
   migration or an outage never locks staff out).
 - It is a switch, not DRM: whoever owns the database can drop the triggers.
 
+### Festival themes (0210)
+
+Developer panel → Festival themes sets the colours, greeting and animation the
+website and apps show for a few days. It is decoration, and is kept from being
+anything more:
+
+- `festival_themes` has RLS on and no policies; only the service role can read
+  it, and nobody can write it directly. `save_festival_theme`,
+  `stop_festival_theme` and `delete_festival_theme` are service-role only,
+  re-check that the actor is a developer and write an `ops_audit_log` row in the
+  same transaction. Each server action calls `requireRole("developer")` first.
+- `GET /api/festival` is public and says nothing about who made a theme.
+- The colours go into a `<style>` on customer pages, so they are held to
+  `#rrggbb` three times: on save, by a CHECK on the table, and again on the way
+  out (`toPublicFestival`). The greeting is rendered as text.
+- Reading fails to the normal look, never to an error page. `FESTIVAL_PREVIEW`
+  is ignored when `NODE_ENV` is `production`.
+
 ### Manager menu sheets and photo replacement (0176)
 
 Two switches, both off until an admin turns them on per manager:

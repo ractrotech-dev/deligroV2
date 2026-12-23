@@ -54,7 +54,7 @@ export function DeveloperSidebar({
             </span>
             {compact ? null : (
               <span className="min-w-0">
-                <span className="block truncate text-[13.5px] font-bold leading-none tracking-[-0.01em] text-white">
+                <span className="block truncate text-[13.5px] font-bold leading-none tracking-[-0.01em] text-ink">
                   Deligro
                 </span>
                 <span className="mt-1 block truncate text-[9.5px] font-medium uppercase leading-none tracking-[0.08em] text-[var(--sb-group)]">
@@ -106,7 +106,7 @@ export function DeveloperSidebar({
                               : "gap-[9px] px-[9px] py-[7px]",
                             active
                               ? "bg-[var(--sb-active)] font-semibold text-[var(--sb-text-active)]"
-                              : "font-medium text-[var(--sb-text)] hover:bg-[var(--sb-hover)] hover:text-white"
+                              : "font-medium text-[var(--sb-text)] hover:bg-[var(--sb-hover)] hover:text-ink"
                           )}
                         >
                           {active ? (
@@ -151,7 +151,7 @@ export function DeveloperSidebar({
             </span>
             {compact ? null : (
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[11.5px] font-semibold text-white">
+                <span className="block truncate text-[11.5px] font-semibold text-ink">
                   {name}
                 </span>
                 {email ? (
@@ -168,7 +168,7 @@ export function DeveloperSidebar({
             <form action="/auth/signout?next=/developer/login" method="post">
               <button
                 type="submit"
-                className="press flex w-full items-center gap-2 rounded-[7px] px-2 py-1.5 text-[11.5px] font-semibold text-[var(--sb-meta)] transition-colors hover:bg-[var(--sb-hover)] hover:text-white"
+                className="press flex w-full items-center gap-2 rounded-[7px] px-2 py-1.5 text-[11.5px] font-semibold text-[var(--sb-meta)] transition-colors hover:bg-[var(--sb-hover)] hover:text-ink"
               >
                 <LogOut className="size-[15px]" strokeWidth={1.7} />
                 Sign out

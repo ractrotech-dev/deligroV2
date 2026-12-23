@@ -4,6 +4,7 @@ import { useDeferredValue, useMemo, useState } from "react";
 import Link from "next/link";
 import { Search, TriangleAlert } from "lucide-react";
 import type { Banner, Category, Order, Restaurant } from "@/types";
+import type { PublicFestival } from "@/lib/festival/catalog";
 import { useLocation } from "@/stores/location-store";
 import { PINNED_LOCATION } from "@/lib/location/pinned";
 import { distanceToShop } from "@/lib/geo/distance";
@@ -23,6 +24,7 @@ import { PromoBannerCarousel } from "@/components/home/promo-banner-carousel";
 import { DishCard } from "@/components/search/dish-card";
 import { RestaurantCard } from "@/components/shared/restaurant-card";
 import { EmptyState } from "@/components/shared/empty-state";
+import { HomeArrivalAnimation, HomeGreeting } from "@/components/festival/home-festival";
 
 /** How much of the answer the home field shows before handing off to /search. */
 const HOME_DISH_LIMIT = 8;
@@ -38,6 +40,7 @@ export function HomeView({
   categories,
   catalogFailed = false,
   rotationSeed,
+  festival = null,
 }: Readonly<{
   savedAddress: SavedAddress | null;
   restaurants: Restaurant[];
@@ -55,6 +58,8 @@ export function HomeView({
    * never disagree about which day it is.
    */
   rotationSeed?: string;
+  /** The festival running now, if any (Developer → Festival themes). */
+  festival?: PublicFestival | null;
 }>) {
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
@@ -116,6 +121,7 @@ export function HomeView({
         query={query}
         onQueryChange={setQuery}
       />
+      {festival ? <HomeArrivalAnimation festival={festival} /> : null}
 
       {searching ? (
         <HomeSearchResults
@@ -126,6 +132,8 @@ export function HomeView({
         />
       ) : (
         <div className="space-y-6 pt-3">
+          {festival ? <HomeGreeting festival={festival} /> : null}
+
           {activeOrders.length ? (
             <div className="space-y-3 px-4">
               {activeOrders.map((o) => (

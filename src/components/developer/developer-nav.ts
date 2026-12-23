@@ -1,4 +1,4 @@
-import { Activity, LayoutDashboard, PauseCircle, ToggleRight } from "lucide-react";
+import { Activity, LayoutDashboard, PartyPopper, PauseCircle, ToggleRight } from "lucide-react";
 
 /**
  * The Developer panel's navigation: everything that keeps the app itself
@@ -48,6 +48,14 @@ export const DEVELOPER_NAV: DeveloperNavItem[] = [
     icon: PauseCircle,
     group: "Configuration",
     match: (p) => p.startsWith("/developer/operations"),
+  },
+  {
+    // A season or festival look for the website and apps (0210).
+    href: "/developer/festivals",
+    label: "Festival themes",
+    icon: PartyPopper,
+    group: "Configuration",
+    match: (p) => p.startsWith("/developer/festivals"),
   },
 ];
 

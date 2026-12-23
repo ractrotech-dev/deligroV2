@@ -153,7 +153,8 @@ const nextConfig: NextConfig = {
         // Excludes app-version via a negative-lookahead segment rather than
         // matching "everything", so there is exactly one matching rule per
         // path — no ambiguity about which Cache-Control value a client sees.
-        source: "/api/:path((?!app-version).*)",
+        // The festival theme is the same for everyone too: its rule is below.
+        source: "/api/:path((?!app-version|festival$).*)",
         headers: [
           { key: "Cache-Control", value: "no-store, max-age=0, must-revalidate" },
           { key: "Pragma", value: "no-cache" },
@@ -166,6 +167,11 @@ const nextConfig: NextConfig = {
         // that down to one DB read per window instead of one per launch.
         source: "/api/app-version",
         headers: [{ key: "Cache-Control", value: "public, max-age=120" }],
+      },
+      {
+        // The festival look (0210): no user in it, and every app asks on start.
+        source: "/api/festival",
+        headers: [{ key: "Cache-Control", value: "public, max-age=60" }],
       },
     ];
   },
