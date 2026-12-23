@@ -76,7 +76,7 @@ export default async function NewSettlementPage({
         backHref="/admin/settlements"
         backLabel="Settlements"
         title="Pay by dates"
-        subtitle="Pay a shop only for orders on the dates you choose."
+        subtitle="Pay a shop only for orders delivered on the dates you choose."
       />
 
       <NewSettlementForm

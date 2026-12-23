@@ -18,7 +18,7 @@ import { cashDue } from "@/lib/wallet/money";
 import { advanceOrder, assignRider, cancelOrder, riderCandidatesFor } from "@/app/manager/actions";
 import type { ManagerOrderRow } from "@/lib/data-access/manager-orders";
 import type { RiderCandidate } from "@/lib/ops/order-contract";
-import { cancelCashWarning } from "@/lib/ops/cancel-cash";
+import { cancelCashRefusal } from "@/lib/ops/cancel-cash";
 import { canOverride } from "@/lib/dispatch/eligibility";
 import { ADVANCE_QUICK_REASONS, isValidReason } from "@/lib/ops/reasons";
 
@@ -419,6 +419,9 @@ function CancelControls({
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
 
+  const cashRefusal = cancelCashRefusal(cashRecorded);
+  if (cashRefusal) return <p className="text-sm text-muted">{cashRefusal}</p>;
+
   if (!open) {
     return (
       <Button
@@ -433,14 +436,8 @@ function CancelControls({
       </Button>
     );
   }
-  const cashWarning = cancelCashWarning(cashRecorded);
   return (
     <div className="space-y-2">
-      {cashWarning ? (
-        <p role="alert" className="text-sm font-semibold text-red-500">
-          {cashWarning}
-        </p>
-      ) : null}
       <input
         value={reason}
         onChange={(e) => setReason(e.target.value)}

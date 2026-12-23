@@ -171,6 +171,8 @@ function parse(
     deliveryFee: int(form.get("deliveryFee"), 29),
     // Stored as a fraction; the admin edits whole percent. Clamp 0–100%.
     taxRate: Math.min(1, Math.max(0, taxPct / 100)),
+    // The database's rule, not a setting on this page: a save never writes it.
+    taxAfterDiscount: current.taxAfterDiscount,
     freeDeliveryThreshold: int(form.get("freeDeliveryThreshold"), 0),
     minOrder: int(form.get("minOrder"), 0),
 

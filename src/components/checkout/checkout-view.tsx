@@ -57,6 +57,7 @@ type CheckoutStatus = "ready" | "processing" | "paying" | "placed";
 export interface CheckoutConfig {
   deliveryFee: number;
   taxRate: number;
+  taxAfterDiscount: boolean;
   freeDeliveryThreshold: number;
   minOrder: number;
   acceptingOrders: boolean;
@@ -152,9 +153,6 @@ export function CheckoutView({ config: pageConfig }: Readonly<{ config: Checkout
   // stale "online" selection that the order API will refuse.
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cod");
 
-  // One definition of what an order costs, from the live platform settings the
-  // server bills with — so the quote here equals the charge.
-  const charges = computeChargesWith(config, subtotal, canTip ? tip : 0);
   const [status, setStatus] = useState<CheckoutStatus>("ready");
   const [error, setError] = useState<string | null>(null);
 
@@ -195,9 +193,10 @@ export function CheckoutView({ config: pageConfig }: Readonly<{ config: Checkout
   }
 
   const discount = coupon?.discount ?? 0;
-  // After tax, not before it. The server bills the same way; see migration 0031
-  // for why the discount is subtractive on the grand total rather than folded
-  // into the taxable base.
+  // One definition of what an order costs, from the live platform settings the
+  // server bills with — so the quote here equals the charge. The tax is on the food
+  // after the discount (0214); the discount then comes off as its own line.
+  const charges = computeChargesWith(config, subtotal, canTip ? tip : 0, discount);
   const payTotal = Math.max(0, charges.total - discount);
 
   // ---- what this shop takes ----

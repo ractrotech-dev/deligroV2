@@ -201,9 +201,20 @@ export function orderFoodValue(input: {
   return foodGrossFromOrder(input);
 }
 
+/**
+ * A percentage of whole rupees, to the nearest rupee, half up, in whole numbers only:
+ * the rate as hundredths of a percent (29% = 2900). `50 * (29 / 100)` is
+ * 14.499999999999998 to a computer, which charged ₹14 on ₹14.50. The database's copy is
+ * `ops_pct_of()` (migration 0216).
+ */
+export function percentOf(amount: number, pct: number): number {
+  const base = Math.max(0, Math.round(amount));
+  const hundredths = Math.round(clampPct(pct) * 100);
+  return Math.floor((base * hundredths * 2 + 10_000) / 20_000);
+}
+
 function commissionOn(foodGross: number, commissionPct: number): number {
-  const pct = clampPct(commissionPct);
-  return Math.round(foodGross * (pct / 100));
+  return percentOf(foodGross, commissionPct);
 }
 
 /**
@@ -215,7 +226,7 @@ function gstOnCommission(
   commission: number,
   commissionGstPct: number
 ): number {
-  return Math.round(commission * (clampPct(commissionGstPct) / 100));
+  return percentOf(commission, commissionGstPct);
 }
 
 function clampPct(pct: number): number {
@@ -319,8 +330,11 @@ export function appliedRatePct(
 ): number {
   const used = lines.filter((l) => l.base > 0);
   if (used.length === 0) return currentPct;
+  // Amounts stored before 0216 may be ₹1 lower on an exact half rupee; the rate is the same.
   const gives = (pct: number) =>
-    used.every((l) => Math.round(l.base * (clampPct(pct) / 100)) === l.amount);
+    used.every(
+      (l) => percentOf(l.base, pct) === l.amount || Math.round(l.base * (clampPct(pct) / 100)) === l.amount
+    );
   if (gives(currentPct)) return currentPct;
 
   // Each line allows [amount − 0.5, amount + 0.5) / base; the rate is in all of them.

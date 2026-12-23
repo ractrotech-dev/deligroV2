@@ -22,6 +22,9 @@ import { Field, fieldCls } from "@/components/ui/field";
 import { formatINR } from "@/lib/utils/format";
 import { computeChargesWith } from "@/lib/pricing";
 import { cn } from "@/lib/utils/cn";
+import { isMapsConfigured } from "@/lib/maps/config";
+import { MapPicker, type PickedLocation } from "@/components/location/map-picker";
+import { DeliveryAreaProvider } from "@/components/providers/delivery-area-provider";
 import {
   lookupCallerAction,
   loadShopMenuAction,
@@ -55,8 +58,11 @@ import type {
 export interface ComposerConfig {
   deliveryFee: number;
   taxRate: number;
+  taxAfterDiscount: boolean;
   freeDeliveryThreshold: number;
   minOrder: number;
+  /** Km around Bemetara, 0 for no limit. The map holds only this area, as in the app. */
+  deliveryRadiusKm: number;
   /** The platform master switch. A warning here, not a block — see below. */
   acceptingOrders: boolean;
   maintenanceMessage: string;
@@ -94,6 +100,7 @@ export function PhoneOrderComposer({
 
   // ---- delivery ----
   const [addressLine, setAddressLine] = useState("");
+  const [pin, setPin] = useState<{ lat: number; lng: number } | null>(null);
   const [note, setNote] = useState("");
 
   const [error, setError] = useState<string | null>(null);
@@ -110,6 +117,7 @@ export function PhoneOrderComposer({
 
   const subtotal = lines.reduce((sum, l) => sum + l.item.price * l.qty, 0);
   const charges = computeChargesWith(config, subtotal, 0);
+  const belowMinimum = config.minOrder > 0 && subtotal < config.minOrder;
 
   const visible = useMemo(() => {
     const items = menu?.items ?? [];
@@ -176,6 +184,14 @@ export function PhoneOrderComposer({
       setError("Add at least one dish.");
       return;
     }
+    if (belowMinimum) {
+      setError(`Orders start at ${formatINR(config.minOrder)} of food. Add ${formatINR(config.minOrder - subtotal)} more.`);
+      return;
+    }
+    if (!pin) {
+      setError("Put the pin on the caller's address on the map.");
+      return;
+    }
     if (!addressLine.trim()) {
       setError("Take the delivery address.");
       return;
@@ -188,7 +204,7 @@ export function PhoneOrderComposer({
         customerName: name.trim() || undefined,
         restaurantSlug: slug,
         lines: lines.map((l) => ({ itemId: l.item.id, qty: l.qty })),
-        address: { label: "Phone order", line: addressLine.trim() },
+        address: { label: "Phone order", line: addressLine.trim(), lat: pin.lat, lng: pin.lng },
         note: note.trim() || undefined,
       });
 
@@ -204,6 +220,13 @@ export function PhoneOrderComposer({
     });
   };
 
+  /** The pin, and its street address as a start for the line when nothing is typed yet. */
+  const pickPin = (loc: PickedLocation) => {
+    setPin({ lat: loc.lat, lng: loc.lng });
+    setError(null);
+    if (loc.address) setAddressLine((line) => (line.trim() ? line : loc.address));
+  };
+
   const reset = () => {
     setPhone("");
     setCaller(null);
@@ -213,6 +236,7 @@ export function PhoneOrderComposer({
     setQuery("");
     setQty({});
     setAddressLine("");
+    setPin(null);
     setNote("");
     setError(null);
     setPlaced(null);
@@ -341,7 +365,7 @@ export function PhoneOrderComposer({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={`Search ${menu.items.length} dishes`}
-                className={cn(fieldCls, "pl-9")}
+                className={cn(fieldCls, "pl-9!")}
                 aria-label="Search the menu"
               />
             </div>
@@ -358,6 +382,27 @@ export function PhoneOrderComposer({
 
       {/* ---------------- 4 · address ---------------- */}
       <Step n={4} title="Where it goes" icon={MapPin}>
+        {isMapsConfigured ? (
+          <div className="space-y-2">
+            <DeliveryAreaProvider radiusKm={config.deliveryRadiusKm}>
+              <MapPicker onPick={pickPin} locate={false} />
+            </DeliveryAreaProvider>
+            <p
+              role="status"
+              className={cn("flex items-center gap-1.5 text-sm font-medium", pin ? "text-green-600" : "text-ink")}
+            >
+              {pin ? <Check className="size-4 shrink-0" /> : <MapPin className="size-4 shrink-0" />}
+              {pin
+                ? "Pinned. The rider goes to this spot."
+                : "No pin yet. Search the caller's area or landmark, then put the pin on their door."}
+            </p>
+          </div>
+        ) : (
+          <Banner tone="red">
+            The map isn&apos;t set up on this site, so the address can&apos;t be pinned and phone
+            orders can&apos;t be placed.
+          </Banner>
+        )}
         <Field
           label="Delivery address"
           required
@@ -404,7 +449,7 @@ export function PhoneOrderComposer({
         <Button
           size="lg"
           onClick={place}
-          disabled={blocked || placing || !caller || !lines.length}
+          disabled={blocked || placing || !caller || !lines.length || belowMinimum || !pin}
           className="w-full"
         >
           {placing ? (
@@ -614,8 +659,8 @@ function BillDetails({
 
       {minOrder > 0 && charges.subtotal < minOrder ? (
         <Banner tone="amber">
-          Below the {formatINR(minOrder)} minimum the app enforces.
-          You can still place it — that call is yours.
+          Orders start at {formatINR(minOrder)} of food, the same as in the app. Add{" "}
+          {formatINR(minOrder - charges.subtotal)} more to place this one.
         </Banner>
       ) : null}
     </>

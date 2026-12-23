@@ -446,17 +446,17 @@ const position = async (rider) => (await one(db, `select public.ops_rider_cash_p
   await asOwner(`update public.orders set status = 'cancelled' where id = '${c4}'`);
   ok((await balance(CUST)) === 300, "cancelling it again returns nothing");
 
-  // A change credit is not taken back by a cancel: the customer really handed it over.
+  // The customer really handed the change over, so the order can't be cancelled any more (0215).
   const c5 = await outForDelivery(CUST, 2, RIDER);
   const code = await issue(CUST, c5);
   const add = await addChange(RIDER, c5, 150, code.code);
-  ok(add.ok && (await balance(CUST)) === 350, "₹50 change added before a cancel", JSON.stringify(add));
+  ok(add.ok && (await balance(CUST)) === 350, "₹50 change added with the cash", JSON.stringify(add));
   r = await svc(`select public.ops_cancel_order('${MGR}', '${c5}', 'wrong address', null) as r`);
-  ok(r.ok && (await balance(CUST)) === 350, "the cancel leaves the change in the wallet", r.msg);
+  ok(!r.ok && /cash_collected/.test(r.msg ?? "") && (await balance(CUST)) === 350, "the cancel is refused and the change stays in the wallet", r.msg);
   ok((await delivery(c5)).cod_collected_amount === 150, "and the cash stays on the rider's books");
 
   // Rider ledger trigger / cod guard: a rider can't be moved off collected cash.
-  ok(await sumsMatch(), "ledger sum = balance after cancelling");
+  ok(await sumsMatch(), "ledger sum = balance after the refused cancel");
 }
 
 // ---------- 4. correcting ----------

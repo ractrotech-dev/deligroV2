@@ -38,6 +38,16 @@ const OPS_KINDS: Record<string, string> = {
 
 const SOURCE_RANK: Record<TimelineEntry["source"], number> = { order: 0, delivery: 1, ops: 2 };
 
+/**
+ * What an item taken off an unpaid bill (0215) looked like: it is no longer on the order, so
+ * the history is where its name and the two totals are read.
+ */
+function itemTakenOff(a: AuditIn): string | null {
+  if (a.action !== "order.correct.item_unavailable" || a.after?.billLowered !== true) return null;
+  const b = a.before ?? {};
+  return `${str(b.name) ?? "An item"} × ${str(b.qty) ?? "1"} taken off. Bill ₹${str(b.total) ?? "?"} → ₹${str(a.after.total) ?? "?"}.`;
+}
+
 const str = (v: unknown): string | null => (v === undefined || v === null ? null : String(v));
 
 /** Oldest first; equal times keep source order (order, delivery, ops), then input order. */
@@ -71,7 +81,7 @@ export function mergeTimeline(
     const pick = (o: Record<string, unknown> | null) => str(o?.status ?? o?.deliveryStatus ?? o?.escalationLevel ?? null);
     entries.push({
       at: a.at, source: "ops", kind, from: pick(a.before), to: pick(a.after),
-      actor: actor(a.actorId), reason: a.reason, method: a.action.startsWith("order.correct.") ? a.action.slice(14) : null, seq: seq++,
+      actor: actor(a.actorId), reason: [itemTakenOff(a), a.reason].filter(Boolean).join(" ") || null, method: a.action.startsWith("order.correct.") ? a.action.slice(14) : null, seq: seq++,
     });
   }
 

@@ -37,6 +37,9 @@ class PlatformSettings {
       'delivery_radius_km, support_phone, support_email, support_whatsapp, '
       'feature_grocery, feature_pick_drop, feature_pharmacy';
 
+  /// [columns] with the tax rule (migration 0214), which an older database doesn't have.
+  static const columnsWithTaxRule = '$columns, tax_after_discount';
+
   static const defaults = PlatformSettings(
     charges: ChargesConfig.defaults,
     minOrder: 0,
@@ -59,6 +62,8 @@ class PlatformSettings {
         deliveryFee: n('delivery_fee', 29).round(),
         taxRate: n('tax_rate', 0.05).toDouble(),
         freeDeliveryThreshold: n('free_delivery_threshold', 0).round(),
+        // No such column yet: that database still taxes the food before the discount.
+        taxAfterDiscount: r['tax_after_discount'] == true,
       ),
       minOrder: n('min_order', 0).round(),
       acceptingOrders: r['accepting_orders'] != false,

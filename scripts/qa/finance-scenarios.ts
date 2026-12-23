@@ -113,7 +113,7 @@ check("header = sum of lines", checkTotals(t, batch) === 0);
 check("net = −140 + 360 + 360 + 360 = 940", t.netPayable === 940, t.netPayable);
 
 console.log("\n── order pricing scenarios ──");
-const cfg = { deliveryFee: 29, taxRate: 0.05, freeDeliveryThreshold: 499 };
+const cfg = { deliveryFee: 29, taxRate: 0.05, freeDeliveryThreshold: 499, taxAfterDiscount: true };
 let p = computeChargesWith(cfg, 300, 20);
 check("₹300 + tip 20: fee 29, tax 15, total 364", p.deliveryFee === 29 && p.taxes === 15 && p.total === 364, p);
 p = computeChargesWith(cfg, 499, 0);
@@ -130,6 +130,20 @@ check("tax 5% of ₹30 rounds 1.5 up to 2", computeChargesWith(cfg, 30).taxes ==
 const priced = computeChargesWith(cfg, 300, 20);
 check("coupon comes off the grand total, never below 0",
   Math.max(0, priced.total - 50) === 314 && Math.max(0, priced.total - 9999) === 0);
+// Rule book 2026-12-23: tax on the food after the discount, free delivery on the food before it.
+p = computeChargesWith(cfg, 480, 0, 50);
+check("₹480 less ₹50: tax on ₹430 is ₹22, not ₹24", p.taxes === 22 && p.total - 50 === 480 + 29 + 22 - 50, p);
+p = computeChargesWith(cfg, 520, 0, 100);
+check("₹520 less ₹100 keeps free delivery, tax ₹21", p.deliveryFee === 0 && p.taxes === 21, p);
+check("a discount as big as the food: no tax, never below 0", computeChargesWith(cfg, 60, 0, 60).taxes === 0 && computeChargesWith(cfg, 60, 0, 500).taxes === 0);
+check("a database without 0214 keeps the old tax", computeChargesWith({ ...cfg, taxAfterDiscount: false }, 480, 0, 50).taxes === 24);
+check("₹50 at 29% is ₹14.50, rounded to ₹15", c({ total: 50, deliveryFee: 0, taxAmount: 0, tip: 0, commissionPct: 29 }).commission === 15);
+let inexact = 0;
+for (let pct = 0; pct <= 100; pct++) for (let food = 1; food <= 1000; food++) {
+  // Whole-number sum: half a rupee goes up.
+  if (c({ total: food, deliveryFee: 0, taxAmount: 0, tip: 0, commissionPct: pct }).commission !== Math.floor((food * pct + 50) / 100)) inexact++;
+}
+check("commission is exact for every whole rate on ₹1 to ₹1,000", inexact === 0, inexact);
 const sb = breakdownOrder({
   total: 314, deliveryFee: 29, taxAmount: 15, tip: 20, discount: 50, discountFundedBy: "vendor",
   commissionPct: 10, paymentMethod: "online", paymentStatus: "paid", approvedRefunds: 0,

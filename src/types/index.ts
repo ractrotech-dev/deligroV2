@@ -334,8 +334,10 @@ export interface PlatformSettings {
   // ---- Fees & tax (authoritative for billing) ----
   /** Flat delivery fee in whole rupees. */
   deliveryFee: number;
-  /** Fraction applied to the item subtotal only (0.05 = 5%). */
+  /** Fraction applied to the food after the discount (0.05 = 5%). */
   taxRate: number;
+  /** Read only: false on a database without migration 0214 (`lib/pricing.ts`). */
+  taxAfterDiscount: boolean;
   /** Subtotal at/above which delivery is free. 0 = never free. */
   freeDeliveryThreshold: number;
   /** Minimum subtotal required to check out. 0 = no minimum. */

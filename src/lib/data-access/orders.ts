@@ -408,7 +408,7 @@ export class OrderTotalChanged extends Error {
      * it shows next is this one.
      */
     public readonly basis: {
-      fees: { deliveryFee: number; taxRate: number; freeDeliveryThreshold: number; minOrder: number };
+      fees: { deliveryFee: number; taxRate: number; taxAfterDiscount: boolean; freeDeliveryThreshold: number; minOrder: number };
       lines: { itemId: string; variantId: string | null; addonIds: string[]; price: number }[];
     },
   ) {
@@ -710,19 +710,6 @@ export async function createOrder(
     );
   }
 
-  // Charges are derived here from the live platform settings and the DB's own
-  // prices — the client sends items and a tip, never an amount. This is the
-  // authoritative bill: whatever fee/tax/threshold the admin set applies here.
-  const charges = computeChargesWith(
-    {
-      deliveryFee: settings.deliveryFee,
-      taxRate: settings.taxRate,
-      freeDeliveryThreshold: settings.freeDeliveryThreshold,
-    },
-    itemSubtotal,
-    input.tip ?? 0,
-  );
-
   // The client may ASK to pay online; whether that is on offer is the server's
   // call. Asking while it is switched off (or unconfigured) is refused loudly
   // rather than quietly downgraded to COD — silently changing how someone pays
@@ -764,6 +751,12 @@ export async function createOrder(
     previewDiscount = Math.max(0, Math.round(preview.discount ?? 0));
   }
 
+  // Charges are derived here from the live platform settings and the DB's own
+  // prices — the client sends items and a tip, never an amount. This is the
+  // authoritative bill: whatever fee/tax/threshold the admin set applies here. After the
+  // coupon, because the tax is on the food after the discount.
+  const charges = computeChargesWith(settings, itemSubtotal, input.tip ?? 0, previewDiscount);
+
   // What this shop takes, and up to what amount in cash. Re-read from the
   // database on every order: the rules the browser was shown may be minutes
   // old, and an admin who has just switched cash off for a shop expects that to
@@ -789,6 +782,7 @@ export async function createOrder(
         fees: {
           deliveryFee: settings.deliveryFee,
           taxRate: settings.taxRate,
+          taxAfterDiscount: settings.taxAfterDiscount,
           freeDeliveryThreshold: settings.freeDeliveryThreshold,
           minOrder: settings.minOrder,
         },
@@ -831,7 +825,7 @@ export async function createOrder(
     status: "placed",
     // Sent for clarity only: for a customer session the database zeroes both at
     // insert and recompute_order_total() derives them from platform_settings
-    // (0180), with the same arithmetic as computeChargesWith().
+    // (0180, 0214), with the same arithmetic as computeChargesWith().
     delivery_fee: charges.deliveryFee,
     tax_amount: charges.taxes,
     // Placeholder: recompute_order_total() below writes the authoritative sum.

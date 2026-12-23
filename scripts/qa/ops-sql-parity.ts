@@ -195,6 +195,7 @@ async function main() {
   `);
   await db.exec(readFileSync(new URL("../../supabase/migrations/0144_ops_metrics_rollups.sql", import.meta.url), "utf8"));
   await db.exec(readFileSync(new URL("../../supabase/migrations/0185_cash_orders_pay_the_shop.sql", import.meta.url), "utf8"));
+  await db.exec(readFileSync(new URL("../../supabase/migrations/0216_exact_commission.sql", import.meta.url), "utf8"));
 
   for (const s of SHOPS) {
     await db.query(`insert into public.restaurants values ($1,$2,$3,$4,$5,$6,$7)`, [s.id, s.zone, s.status, s.open, s.pct, s.other, s.name]);

@@ -135,6 +135,8 @@
     "test:migration-0211": "node scripts/qa/sql/migration-0211.mjs",
     "test:migration-0212": "node scripts/qa/sql/migration-0212.mjs",
     "test:migration-0213": "node scripts/qa/sql/migration-0213.mjs",
+    "test:migration-0214": "tsx scripts/qa/sql/migration-0214.mjs",
+    "test:migration-0215": "node scripts/qa/sql/migration-0215.mjs",
     "test:finance-large-shops": "tsx -r ./scripts/qa/_local-db-stub.cjs scripts/qa/finance-large-shops.ts",
     "test:checkout-total": "tsx --conditions=react-server scripts/qa/checkout-total.ts",
     "test:migration-0191": "node scripts/qa/sql/migration-0191.mjs",

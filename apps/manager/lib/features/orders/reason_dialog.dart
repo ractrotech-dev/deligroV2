@@ -34,7 +34,6 @@ Future<String?> showReasonDialog(
   String hint = 'Reason',
   String submitLabel = 'Submit',
   String? message,
-  String? warning,
   int minLength = 3,
   int maxLength = 300,
   String? initialText,
@@ -51,7 +50,6 @@ Future<String?> showReasonDialog(
         hint: hint,
         submitLabel: submitLabel,
         message: message,
-        warning: warning,
         minLength: minLength,
         maxLength: maxLength,
       ),
@@ -67,7 +65,6 @@ class _ReasonDialog extends StatefulWidget {
     required this.hint,
     required this.submitLabel,
     required this.message,
-    required this.warning,
     required this.minLength,
     required this.maxLength,
   });
@@ -78,9 +75,6 @@ class _ReasonDialog extends StatefulWidget {
   final String hint;
   final String submitLabel;
   final String? message;
-
-  /// What this would cost someone, in a red box above the reason.
-  final String? warning;
   final int minLength;
   final int maxLength;
 
@@ -117,31 +111,6 @@ class _ReasonDialogState extends State<_ReasonDialog> {
           children: [
             if (widget.message != null) ...[
               Text(widget.message!, style: TextStyle(color: c.ink, height: 1.4)),
-              const SizedBox(height: 12),
-            ],
-            if (widget.warning != null) ...[
-              Semantics(
-                liveRegion: true,
-                child: Container(
-                  key: const Key('reason-warning'),
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(color: c.dealSoft, borderRadius: BorderRadius.circular(radiusBlock)),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(Icons.warning_amber_rounded, size: 20, color: c.deal),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          widget.warning!,
-                          style: TextStyle(color: c.ink, fontSize: 14, fontWeight: FontWeight.w600, height: 1.4),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
               const SizedBox(height: 12),
             ],
             if (widget.quickPicks.isNotEmpty) ...[

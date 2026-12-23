@@ -302,7 +302,7 @@ console.log("\nCustomer switches where they are used\n");
 const customerGuard = src("src/lib/features/guards.server.ts").split("export async function customerFeatures")[1]?.split("\n}")[0] ?? "";
 check("an admin shopping follows the for-everyone switch", customerGuard.includes('profile?.role === "admin" ? null') && !customerGuard.includes("allOn"));
 check("an open website re-reads its switches", src("src/components/features/customer-features-provider.tsx").includes('fetch("/api/me"'));
-check("a hidden tip is never in the website's total", src("src/components/checkout/checkout-view.tsx").includes("computeChargesWith(config, subtotal, canTip ? tip : 0)"));
+check("a hidden tip is never in the website's total", src("src/components/checkout/checkout-view.tsx").includes("computeChargesWith(config, subtotal, canTip ? tip : 0, "));
 
 // Admin → App features.
 console.log("\nThe admin page\n");

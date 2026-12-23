@@ -13,6 +13,7 @@ class ChargesConfig {
     required this.deliveryFee,
     required this.taxRate,
     required this.freeDeliveryThreshold,
+    this.taxAfterDiscount = true,
   });
 
   final int deliveryFee;
@@ -22,6 +23,10 @@ class ChargesConfig {
 
   /// Subtotal at/above which delivery is free. 0 = never free.
   final int freeDeliveryThreshold;
+
+  /// Tax on the food after the discount. False only while the database has not got
+  /// migration 0214 and still taxes the food before it.
+  final bool taxAfterDiscount;
 
   static const defaults = ChargesConfig(
     deliveryFee: 29,
@@ -48,6 +53,8 @@ class OrderCharges {
   final int total;
 }
 
+/// Free delivery looks at the food before any discount; the tax is on the food after it,
+/// never below 0.
 OrderCharges computeCharges(
   ChargesConfig config,
   int subtotal, {
@@ -57,7 +64,9 @@ OrderCharges computeCharges(
   final qualifiesFree = config.freeDeliveryThreshold > 0 &&
       subtotal >= config.freeDeliveryThreshold;
   final fee = subtotal > 0 && !qualifiesFree ? config.deliveryFee : 0;
-  final taxes = (subtotal * config.taxRate).round();
+  final off = config.taxAfterDiscount && discount > 0 ? discount : 0;
+  final taxable = subtotal > off ? subtotal - off : 0;
+  final taxes = (taxable * config.taxRate).round();
   final safeTip = tip.isFinite ? tip.round().clamp(0, _maxTip) : 0;
   final gross = subtotal + fee + taxes + safeTip;
   return OrderCharges(

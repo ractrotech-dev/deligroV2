@@ -68,7 +68,7 @@ console.log("\n── past payments and a shop's orders page, with true counts �
 const settlements = read("src/lib/data-access/admin-settlements.ts");
 ok("Past payments reads a page, with a count per status", /listSettlementsPage\(/.test(settlementsPage) && /count: "exact", head: true/.test(settlements.slice(settlements.indexOf("export async function listSettlementsPage"))));
 const payouts = settlements.slice(settlements.indexOf("export async function listOrderPayouts"), settlements.indexOf("interface Membership"));
-ok("a shop's tab counts come from every order, not a capped read", /readAllRows<\{ id: string \}>/.test(payouts) && !/\.limit\(/.test(payouts));
+ok("a shop's tab counts come from every order, not a capped read", /deliveredOrders</.test(payouts) && /everyPage\(/.test(settlements.slice(settlements.indexOf("async function deliveredOrders"), settlements.indexOf("async function deliveredOrders") + 900)) && !/\.limit\(/.test(payouts));
 ok("settlement lines are read past the row cap: a missed line would pay a shop twice", /async function settlementLines/.test(settlements) && /readInChunks/.test(settlements) && !/\.in\("settlement_id", ids\)/.test(settlements));
 
 console.log("\n── undo on a paid order ──");

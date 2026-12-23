@@ -915,7 +915,7 @@ sealed class ActionOutcome {
 }
 
 class ActionDone extends ActionOutcome {
-  const ActionDone(this.order, {this.ticket});
+  const ActionDone(this.order, {this.ticket, this.bill});
 
   /// The order after the change — null when the change went through but the
   /// server could not re-read the order (`{ok: true, order: null}`); the
@@ -924,6 +924,9 @@ class ActionDone extends ActionOutcome {
 
   /// Set for `escalate`.
   final TicketRef? ticket;
+
+  /// Set when an item came off an unpaid cash bill: the bill before and after.
+  final ({int from, int to})? bill;
 }
 
 /// The server said no, for a reason the manager can read (409 / 400 / 403 /

@@ -325,6 +325,27 @@ function asRows(data: unknown): Row[] {
   return (Array.isArray(data) ? data : [data]) as Row[];
 }
 
+interface DeliveryTime {
+  delivered_at: string | null;
+}
+
+/**
+ * When an order counts for settlements: the moment it was delivered (rule book,
+ * 2026-12-23). An order placed on Sunday night and delivered on Monday is Monday's. The
+ * placed time stands in only where no delivery time was ever recorded.
+ */
+function settledTime(o: { created_at: string; deliveries?: DeliveryTime | DeliveryTime[] | null }): string {
+  const d = Array.isArray(o.deliveries) ? o.deliveries[0] : o.deliveries;
+  return d?.delivered_at ?? o.created_at;
+}
+
+/** Oldest delivery first; the id settles ties, so two reads give one order. */
+function bySettledTime(a: OrderTime, b: OrderTime): number {
+  return Date.parse(settledTime(a)) - Date.parse(settledTime(b)) || (a.id < b.id ? -1 : 1);
+}
+
+type OrderTime = Pick<OrderRow, "id" | "created_at" | "deliveries">;
+
 interface OrderRow {
   id: string;
   total: number;
@@ -333,6 +354,8 @@ interface OrderRow {
   tip: number | null;
   status: string;
   created_at: string;
+  /** One delivery per order. */
+  deliveries?: DeliveryTime | DeliveryTime[] | null;
   payment_method?: string | null;
   payment_status?: string | null;
   /** 0031 / 0041. Absent on a database that predates them. */
@@ -595,12 +618,12 @@ function lineFor(
     ...bd,
     paymentMethod,
     paymentStatus,
-    deliveredAt: o.created_at,
+    deliveredAt: settledTime(o),
   };
 }
 
 const ORDER_BASE_SELECT =
-  "id, total, delivery_fee, tax_amount, tip, status, created_at";
+  "id, total, delivery_fee, tax_amount, tip, status, created_at, deliveries(delivered_at)";
 /** 0025 added the payment split; a database without it prices every order as COD. */
 const ORDER_PAY_COLUMNS = "orders.payment_method";
 /**
@@ -668,6 +691,49 @@ async function selectOrders(
 }
 
 /**
+ * A shop's delivered orders with their settlement time in [from, to), oldest first: the one
+ * definition of "the orders of that week" for previews, statements, estimates and the
+ * order list. `select` reads one column list, so each caller says how much it needs.
+ *
+ * Two reads, because PostgREST can't filter on "delivered at, else placed at": the orders
+ * delivered in the window, and those placed in it that have no delivery time.
+ */
+async function deliveredOrders<T extends OrderTime>(
+  restaurantId: string,
+  window: { from?: Date | null; to?: Date | null },
+  read: (run: (cols: string) => PromiseLike<PgResult>) => Promise<Row[]>
+): Promise<T[]> {
+  const supabase = createAdminClient();
+  const from = window.from?.toISOString();
+  const to = window.to?.toISOString();
+  const pages = (byDelivery: boolean) =>
+    everyPage((start, end) =>
+      read((cols) => {
+        let query = supabase
+          .from("orders")
+          .select(byDelivery ? cols.replace("deliveries(", "deliveries!inner(") : cols)
+          .eq("restaurant_id", restaurantId)
+          .eq("status", "delivered");
+        const column = byDelivery ? "deliveries.delivered_at" : "created_at";
+        if (from) query = query.gte(column, from);
+        if (to) query = query.lt(column, to);
+        return query
+          .order("created_at", { ascending: true })
+          .order("id", { ascending: true })
+          .range(start, end) as unknown as PromiseLike<PgResult>;
+      })
+    ) as unknown as Promise<T[]>;
+
+  if (!from && !to) return (await pages(false)).sort(bySettledTime);
+  const [delivered, placed] = await Promise.all([pages(true), pages(false)]);
+  const untimed = placed.filter((o) => {
+    const d = Array.isArray(o.deliveries) ? o.deliveries[0] : o.deliveries;
+    return !d?.delivered_at;
+  });
+  return [...delivered, ...untimed].sort(bySettledTime);
+}
+
+/**
  * Build a preview for a vendor + IST-inclusive date range (from/to as YYYY-MM-DD).
  * `to` is the last included calendar day; stored period_end is the next midnight.
  */
@@ -693,21 +759,11 @@ export async function previewSettlement(input: {
   if (!rest) return { error: "Restaurant not found." };
   const terms = await termsFor(rest);
 
-  const supabase = createAdminClient();
-  const orders = (await everyPage((from, to) =>
-    selectOrders((cols) =>
-      supabase
-        .from("orders")
-        .select(cols)
-        .eq("restaurant_id", input.restaurantId)
-        .eq("status", "delivered")
-        .gte("created_at", periodStart.toISOString())
-        .lt("created_at", periodEnd.toISOString())
-        .order("created_at", { ascending: true })
-        .order("id", { ascending: true })
-        .range(from, to)
-    )
-  )) as unknown as OrderRow[];
+  const orders = await deliveredOrders<OrderRow>(
+    input.restaurantId,
+    { from: periodStart, to: periodEnd },
+    selectOrders
+  );
 
   const settled = await alreadySettledOrderIds(input.restaurantId);
   const eligible = orders.filter((o) => !settled.has(o.id));
@@ -775,21 +831,7 @@ export async function settlementEstimateFor(input: {
   if (!rest) return null;
   const terms = await termsFor(rest);
 
-  const supabase = createAdminClient();
-  const orders = (await everyPage((from, to) =>
-    selectOrders((cols) =>
-      supabase
-        .from("orders")
-        .select(cols)
-        .eq("restaurant_id", input.restaurantId)
-        .eq("status", "delivered")
-        .gte("created_at", input.from.toISOString())
-        .lt("created_at", input.to.toISOString())
-        .order("created_at", { ascending: true })
-        .order("id", { ascending: true })
-        .range(from, to)
-    )
-  )) as unknown as OrderRow[];
+  const orders = await deliveredOrders<OrderRow>(input.restaurantId, input, selectOrders);
 
   const settled = await alreadySettledOrderIds(input.restaurantId);
   const eligible = orders.filter((o) => !settled.has(o.id));
@@ -1034,7 +1076,7 @@ export async function createSettlementDraft(input: {
 const FIRST_ORDER_DAY = "2020-01-01";
 
 /**
- * Everything a shop is owed right now, whatever day it was ordered: the same
+ * Everything a shop is owed right now, whatever day it was delivered: the same
  * arithmetic as a dated preview, and the same figure a statement would hold,
  * including any refund still being recovered. This is the one number the
  * Pay a shop screen leads with.
@@ -1147,18 +1189,10 @@ export async function listOrderPayouts(
   if (filters.toDate && !to) return { error: "Use dates as YYYY-MM-DD." };
 
   const [idRows, membership, drafts] = await Promise.all([
-    readAllRows<{ id: string }>((start, end) => {
-      let query = supabase
-        .from("orders")
-        .select("id")
-        .eq("restaurant_id", restaurantId)
-        .eq("status", "delivered");
-      if (from) query = query.gte("created_at", from.toISOString());
-      if (to) query = query.lt("created_at", addIstDays(to, 1).toISOString());
-      return query
-        .order("created_at", { ascending: false })
-        .order("id", { ascending: false })
-        .range(start, end) as unknown as PromiseLike<{ data: { id: string }[] | null; error: unknown }>;
+    deliveredOrders<OrderTime>(restaurantId, { from, to: to ? addIstDays(to, 1) : null }, async (run) => {
+      const { data, error } = await run("id, created_at, deliveries(delivered_at)");
+      if (error) throw error;
+      return asRows(data);
     }),
     settlementMembership(restaurantId),
     supabase
@@ -1167,10 +1201,9 @@ export async function listOrderPayouts(
       .eq("restaurant_id", restaurantId)
       .eq("status", "draft"),
   ]);
-  if (idRows.error) throw idRows.error;
   if (drafts.error) throw drafts.error;
 
-  const allIds = idRows.data.map((r) => r.id);
+  const allIds = idRows.map((r) => r.id).reverse();
   const unpaidIds = allIds.filter((id) => !membership.has(id));
   const paidCount = allIds.length - unpaidIds.length;
   const wanted =
@@ -1190,9 +1223,7 @@ export async function listOrderPayouts(
           .from("orders")
           .select(cols)
           .in("id", pageIds)
-          .order("created_at", { ascending: false })
-          .order("id", { ascending: false })
-      )) as unknown as OrderRow[])
+      )) as unknown as OrderRow[]).sort((a, b) => bySettledTime(b, a))
     : [];
   const [refunds, items] = await Promise.all([
     loadApprovedRefunds(rows.map((o) => o.id)),
@@ -1333,7 +1364,7 @@ export async function createInstantDraft(input: {
 
   // The period of a one-order payout is that order's own IST day, so the
   // statement reads as a date rather than as an empty range.
-  const dayStart = startOfIstDay(new Date(row.created_at));
+  const dayStart = startOfIstDay(new Date(line.deliveredAt));
   const dayEnd = addIstDays(dayStart, 1);
 
   return writeSettlement({
@@ -1915,7 +1946,7 @@ async function readSettlementLines(
       supabase
         .from("vendor_settlement_orders")
         .select(
-          `${LINE_BASE}${extraCols(extras, LINE_EXTRA_COLS)}, orders(created_at)`
+          `${LINE_BASE}${extraCols(extras, LINE_EXTRA_COLS)}, orders(id, created_at, deliveries(delivered_at))`
         )
         .eq("settlement_id", settlementId)
         .order("created_at", { ascending: true })
@@ -1933,11 +1964,8 @@ async function readSettlementLines(
   );
 
   return rows.map((l) => {
-    const ord = l.orders as
-      | { created_at: string }
-      | { created_at: string }[]
-      | null;
-    const createdAt = Array.isArray(ord) ? ord[0]?.created_at : ord?.created_at;
+    const joined = l.orders as OrderTime | OrderTime[] | null;
+    const ord = Array.isArray(joined) ? joined[0] : joined;
     const paymentMethod = asMethod(l.payment_method as string | null);
     const paymentStatus = asPayStatus(l.payment_status as string | null);
     const foodGross = Number(l.food_gross) || 0;
@@ -1985,9 +2013,9 @@ async function readSettlementLines(
       paymentMethod,
       paymentStatus,
       remitsVendor: platformHeldPayment(paymentMethod, paymentStatus),
-      deliveredAt: createdAt ?? "",
+      deliveredAt: ord ? settledTime(ord) : "",
     };
-  });
+  }).sort((a, b) => a.deliveredAt.localeCompare(b.deliveredAt));
 }
 
 /**
@@ -2424,10 +2452,14 @@ function queueVendorFromRow(
 
 /** The oldest and newest unsettled orders, and how long the oldest has waited. */
 function unsettledSpan(lines: SettlementLine[], today: string) {
-  // Lines are appended in the scan's ascending order, so the ends of the
-  // array are the oldest and newest orders without a second sort.
-  const oldest = lines[0]?.deliveredAt ?? null;
-  const newest = lines.at(-1)?.deliveredAt ?? null;
+  // The scan is in the order they were placed, which is not always the order they were
+  // delivered.
+  let oldest: string | null = null;
+  let newest: string | null = null;
+  for (const { deliveredAt } of lines) {
+    if (oldest === null || Date.parse(deliveredAt) < Date.parse(oldest)) oldest = deliveredAt;
+    if (newest === null || Date.parse(deliveredAt) > Date.parse(newest)) newest = deliveredAt;
+  }
   const fromKey = oldest ? istDay(new Date(oldest)) : null;
   const toKey = newest ? istDay(new Date(newest)) : null;
   const waitingDays = fromKey ? daysBetweenKeys(fromKey, today) : 0;
@@ -2637,7 +2669,7 @@ const LEDGER_PAGE = 1000;
 const LEDGER_MAX_PAGES = 50;
 
 /**
- * Every delivered order of one shop in the window, priced exactly as a
+ * Every delivered order of one shop placed in the window, priced exactly as a
  * settlement prices it (`lineFor` → `breakdownOrder`), with whether it has been
  * paid. The Partner app's dashboard, payments screen and reports all read this,
  * so their figures agree with each other and with the payouts.

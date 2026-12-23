@@ -139,7 +139,10 @@ export function pgliteClient(db: any) {
           const inner = splitTop(e.cols)
             .map((c) => {
               const n = embedOf(c);
-              return n ? `(select row_to_json(z) from (select ${n.cols} from public.${n.table} y where y.id = x.${PARENT_KEY[n.table] ?? `${n.table}_id`}) z) as ${n.alias}` : `x.${c}`;
+              if (!n) return `x.${c}`;
+              const child = CHILD_OF[`${e.table}.${n.table}`];
+              const on = child ? `y.${child} = x.id` : `y.id = x.${PARENT_KEY[n.table] ?? `${n.table}_id`}`;
+              return `(select row_to_json(z) from (select ${n.cols} from public.${n.table} y where ${on} limit 1) z) as ${n.alias}`;
             })
             .join(", ");
           return `(select row_to_json(w) from (select ${inner} from public.${e.table} x where ${inside(e)} limit 1) w) as ${e.alias}`;

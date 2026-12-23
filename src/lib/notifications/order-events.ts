@@ -411,6 +411,39 @@ export function notifyOrderCancelled(
   );
 }
 
+/**
+ * Deligro took an item that isn't available off a cash order nobody has paid yet (0215).
+ * The customer hears the new amount before the rider asks for it, the kitchen stops
+ * making it, and a rider already on the order knows how much to collect.
+ */
+export async function notifyBillLowered(orderId: string, total: number, riderId: string | null): Promise<void> {
+  const id = shortOrderId(orderId);
+  const amount = formatINR(total);
+  await Promise.all([
+    notifyCustomer(
+      orderId,
+      { en: "Your bill is lower now" },
+      { en: `An item in order #${id} isn't available, so it was taken off. The bill is now ${amount}.` },
+      { card: { tone: "amber" } }
+    ),
+    notifyVendor(
+      orderId,
+      { en: "An item was removed" },
+      { en: `Order #${id} changed: an item isn't available. Check the list before you pack it.` },
+      { card: { tone: "amber" } }
+    ),
+    riderId
+      ? notifyRider(
+          riderId,
+          "delivery_updates",
+          { en: "Order changed" },
+          { en: `An item was taken off order #${id}. Open it for the cash to collect.` },
+          { url: `/jobs/${orderId}`, data: { orderId }, push: { card: { tone: "amber" } } }
+        )
+      : null,
+  ]);
+}
+
 export function notifyPaymentFailed(orderId: string): Promise<void> {
   const id = shortOrderId(orderId);
   return notifyCustomer(

@@ -43,7 +43,6 @@ export interface VendorDraftData {
   weeklyOff?: string[];
   deliveryAvailable?: boolean;
   selfPickup?: boolean;
-  minOrder?: number;
   address?: string;
   landmark?: string;
   pincode?: string;
@@ -307,7 +306,6 @@ async function insertVendorRestaurant(
       data.commissionPct === undefined || data.commissionPct === null
         ? null
         : Math.min(100, Math.max(0, data.commissionPct)),
-    min_order: Math.max(0, Math.trunc(data.minOrder ?? 0)),
     delivery_available: data.deliveryAvailable ?? true,
     self_pickup: data.selfPickup ?? false,
     opening_time: data.openingTime || null,

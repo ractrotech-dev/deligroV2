@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { LoaderCircle } from "lucide-react";
-import { cancelCashWarning } from "@/lib/ops/cancel-cash";
+import { cancelCashRefusal } from "@/lib/ops/cancel-cash";
 import {
   cancelOrderAsAdmin,
   overrideOrderStatus,
@@ -74,10 +74,12 @@ export function OrderStageSelect({
     setError(null);
 
     if (target === CANCEL) {
-      const cashWarning = cancelCashWarning(cashRecorded);
-      const reason = prompt(
-        `${cashWarning ? `${cashWarning}\n\n` : ""}Why is this order being cancelled? The customer and the shop are told.`
-      );
+      const cashRefusal = cancelCashRefusal(cashRecorded);
+      if (cashRefusal) {
+        setError(cashRefusal);
+        return;
+      }
+      const reason = prompt("Why is this order being cancelled? The customer and the shop are told.");
       if (reason === null) return;
       startTransition(async () => {
         const result = await cancelOrderAsAdmin(orderId, reason);

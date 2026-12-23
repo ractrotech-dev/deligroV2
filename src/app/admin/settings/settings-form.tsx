@@ -515,7 +515,7 @@ export function SettingsForm({
           <Row label="Delivery fee" hint="In rupees, per order." htmlFor="deliveryFee">
             <Num id="deliveryFee" name="deliveryFee" defaultValue={settings.deliveryFee} />
           </Row>
-          <Row label="Tax" hint="Percent, applied to the item subtotal only." htmlFor="taxRatePct">
+          <Row label="Tax" hint="Percent of the food, after any discount." htmlFor="taxRatePct">
             <Num
               id="taxRatePct"
               name="taxRatePct"

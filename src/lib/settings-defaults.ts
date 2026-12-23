@@ -13,6 +13,7 @@ import type { PlatformSettings, PodPhotoRule } from "@/types";
 export const DEFAULT_SETTINGS: PlatformSettings = {
   deliveryFee: DELIVERY_FEE,
   taxRate: TAX_RATE,
+  taxAfterDiscount: true,
   freeDeliveryThreshold: 0,
   minOrder: 0,
 

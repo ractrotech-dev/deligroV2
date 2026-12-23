@@ -12,6 +12,13 @@ wrong. Add new rules here as the owner decides them.
 - **Deligro pays the shop** on the shop's weekly or monthly settlement.
 - **What a shop gets for each order:** customer paid, less delivery, tax and tip, less
   Deligro's cut (commission, GST on commission, other charges).
+- **Commission is exact:** the percentage is worked out in whole numbers and half a rupee goes up. ₹50 at
+  29% is ₹14.50, so ₹15. (2026-12-23, see "Decided for the owner".)
+- **No GST is added on commission:** it stays 0% until Deligro has a GST registration. Then the owner sets
+  the rate in Admin → Settings. (2026-12-23.)
+- **A shop's week is the orders delivered in it,** by India time. An order placed on Sunday night and
+  delivered after midnight is in the next week. An order with no delivery time kept counts on the day it was
+  placed. (2026-12-23.)
 - **The owner alone can approve payments** to shops and riders. The app records who
   approved and why. Managers keep the permissions they are given.
 - **Riders get a fixed salary only,** paid outside the app and recorded in it. No
@@ -19,6 +26,22 @@ wrong. Add new rules here as the owner decides them.
   Riders don't see a Salary section either (switched off 2026-12-22, Admin → App
   features → Riders); it is kept under rider management. What they see is orders
   delivered today, cash collected and cash to submit.
+
+## The customer's bill
+
+Decided on 2026-12-23, see "Decided for the owner".
+
+- **Tax is on the food after the discount,** never below 0. ₹480 of food with ₹50 off is taxed on ₹430.
+  Free delivery and the smallest order still look at the food before the discount. Orders placed before
+  this rule keep the tax they were charged.
+- **One smallest order for every shop,** set in Admin → Settings. A shop has no minimum of its own.
+- **Phone orders follow the app's rules:** the address needs a pin on the map, it must be inside the
+  delivery area (25 km now), and the food must reach the smallest order.
+- **An item that turns out to be unavailable:** if the order is cash, not paid and not delivered, staff take
+  it off and the bill goes down. Tax and discount are worked out again and never go up; delivery, platform
+  fee and tip stay. The rider collects the new amount and the shop is paid on it. If the order is paid,
+  covered by wallet points or delivered, it is only recorded and the bill stays, because there are no
+  refunds. If it is the only item left, staff cancel the order instead.
 
 ## Customer wallet
 
@@ -98,8 +121,10 @@ for everyone or for one person or shop.
   are over, so accepting fast never takes away the customer's chance to cancel. Its Accept
   button counts down. If the customer can't cancel (switched off), there is no wait.
   (Owner, 2026-12-21.)
-- **Admin and managers:** can cancel at any time, with a written reason. The app records
-  who did it.
+- **Admin and managers:** can cancel until the cash is collected, with a written reason. The app
+  records who did it.
+- **After the cash is collected nobody can cancel,** because there are no refunds. The screen says so and
+  how much was collected. (2026-12-23, see "Decided for the owner".)
 
 ## When an order can't be delivered
 
@@ -130,6 +155,13 @@ contacts the customer and decides each time.
 - **Set by the developer, waiting for the owner's yes:** a customer's account is erased 7 days after
   they ask; a shop sees the customer's name for 31 days; positions and delivery photos are kept 90 days.
   These can be changed in Admin → Settings → Privacy, except delivery photos.
+
+## Decided for the owner
+
+On 2026-12-23 the owner delegated the open decisions of the launch check. These rules were decided that way,
+and the owner can change any of them: tax after the discount, one smallest order, the area and minimum for
+phone orders, unavailable items, no cancelling after the cash is collected, exact commission, shop weeks by
+delivery time, and 0% GST on commission until there is a GST registration.
 
 ## Still to decide
 

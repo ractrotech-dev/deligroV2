@@ -30,6 +30,7 @@ export default async function CheckoutPage() {
         config={{
           deliveryFee: s.deliveryFee,
           taxRate: s.taxRate,
+          taxAfterDiscount: s.taxAfterDiscount,
           freeDeliveryThreshold: s.freeDeliveryThreshold,
           minOrder: s.minOrder,
           acceptingOrders: s.acceptingOrders,

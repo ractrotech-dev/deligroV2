@@ -8,7 +8,7 @@ import {
   overrideOrderStatus,
 } from "@/app/admin/orders/actions";
 import { movesFrom } from "@/components/admin/order-stage-select";
-import { cancelCashWarning } from "@/lib/ops/cancel-cash";
+import { cancelCashRefusal } from "@/lib/ops/cancel-cash";
 
 const TERMINAL = new Set(["delivered", "cancelled"]);
 
@@ -42,7 +42,7 @@ export function OrderIntervention({
 
   const moveReasonOk = moveReason.trim().length >= MIN_REASON;
 
-  const cashWarning = cancelCashWarning(cashRecorded);
+  const cashRefusal = cancelCashRefusal(cashRecorded);
   const finished = TERMINAL.has(dbStatus);
   const stages = movesFrom(dbStatus);
 
@@ -115,7 +115,7 @@ export function OrderIntervention({
           )}
           Move
         </Button>
-        {confirmingCancel ? null : (
+        {confirmingCancel || cashRefusal ? null : (
           <Button
             size="sm"
             variant="outline"
@@ -127,6 +127,8 @@ export function OrderIntervention({
           </Button>
         )}
       </div>
+
+      {cashRefusal ? <p className="text-[13px] font-medium text-muted">{cashRefusal}</p> : null}
 
       {target ? (
         <div>
@@ -154,11 +156,6 @@ export function OrderIntervention({
               Cancel this order? The customer and the shop are both told.
             </span>
           </p>
-          {cashWarning ? (
-            <p role="alert" className="mt-2 text-[13.5px] font-semibold text-deal">
-              {cashWarning}
-            </p>
-          ) : null}
           <label htmlFor="cancel-reason" className="mt-3 block text-[12px] font-semibold text-muted">
             Reason (required)
           </label>

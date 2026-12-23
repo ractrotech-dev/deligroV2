@@ -158,7 +158,6 @@ export interface VendorDetail extends VendorListItem {
   description: string | null;
   ownerAltMobile: string | null;
   cuisines: string[];
-  minOrder: number;
   deliveryAvailable: boolean;
   selfPickup: boolean;
   openingTime: string | null;
@@ -208,7 +207,6 @@ export interface VendorInput {
   tagline: string | null;
   description: string | null;
   commissionPct: number | null;
-  minOrder: number;
   deliveryAvailable: boolean;
   selfPickup: boolean;
   openingTime: string | null;
@@ -268,7 +266,7 @@ const LIST_SELECT = `
 const DETAIL_SELECT = `
   id, slug, name, owner_id, tagline, description,
   owner_name, owner_mobile, owner_alt_mobile, owner_email, category, cuisines,
-  commission_pct, min_order, delivery_available, self_pickup,
+  commission_pct, delivery_available, self_pickup,
   opening_time, closing_time, weekly_off,
   address, landmark, pincode, lat, lng,
   upi_id, bank_account_name, bank_account_number, bank_ifsc, bank_name,
@@ -305,7 +303,6 @@ interface VendorRow {
   category: string | null;
   cuisines?: string[] | null;
   commission_pct: number | null;
-  min_order?: number | null;
   delivery_available?: boolean | null;
   self_pickup?: boolean | null;
   opening_time?: string | null;
@@ -414,7 +411,6 @@ function mapDetail(
     description: row.description ?? null,
     ownerAltMobile: row.owner_alt_mobile ?? null,
     cuisines: (row.cuisines ?? []) as string[],
-    minOrder: Number(row.min_order ?? 0),
     deliveryAvailable: row.delivery_available ?? true,
     selfPickup: row.self_pickup ?? false,
     openingTime: row.opening_time ?? null,
@@ -733,8 +729,8 @@ function toRow(input: VendorInput) {
     owner_email: input.ownerEmail,
     tagline: input.tagline,
     description: input.description,
+    // `min_order` is left as it is: one minimum for every shop (rule book), so no form sets it.
     commission_pct: input.commissionPct,
-    min_order: input.minOrder,
     delivery_available: input.deliveryAvailable,
     self_pickup: input.selfPickup,
     opening_time: input.openingTime,

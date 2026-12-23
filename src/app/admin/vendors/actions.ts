@@ -128,7 +128,6 @@ function parseVendor(form: FormData, pin: { lat: number | null; lng: number | nu
     // explicit 0 is a different statement — "this vendor pays nothing" — so it
     // must survive as 0 rather than collapse back to inherit.
     commissionPct: commissionOverride(form),
-    minOrder: Math.max(0, Math.trunc(num(form, "minOrder"))),
     deliveryAvailable: bool(form, "deliveryAvailable"),
     selfPickup: bool(form, "selfPickup"),
     openingTime: strOrNull(form, "openingTime"),
@@ -205,7 +204,6 @@ function validateVendor(input: VendorInput): string | null {
     return "Turn on at least one payment method — cash on delivery or online payment.";
   // A cash limit with cash switched off is a setting that does nothing. Saying
   // so is cheaper than letting someone believe the limit is in force.
-  if (input.minOrder > MAX_RUPEES) return "The minimum order can't be more than ₹1,00,000.";
   if (input.codMaxOrder > MAX_RUPEES) return "The cash limit per order can't be more than ₹1,00,000.";
   if (input.otherChargesPerOrder > MAX_RUPEES) return "Other charges per order can't be more than ₹1,00,000.";
   if (input.codMaxOrder > 0 && !input.acceptCod)
@@ -753,7 +751,6 @@ function validateFullDraft(d: VendorDraftData): string | null {
     return "Add a UPI ID or bank account (number + IFSC) for payouts.";
   const badFormat = vendorFormatProblem(d);
   if (badFormat) return badFormat;
-  if ((d.minOrder ?? 0) > MAX_RUPEES) return "The minimum order can't be more than ₹1,00,000.";
   if (!d.tcAccepted) return "Accept the terms & conditions to continue.";
   return null;
 }

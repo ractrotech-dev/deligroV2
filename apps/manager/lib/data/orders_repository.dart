@@ -55,9 +55,13 @@ class ApiOrdersRepository implements OrdersRepository {
       final res = await _api.post('/api/manager/orders/${Uri.encodeComponent(id)}/actions', a.toJson());
       final ticket = res['ticket'];
       final order = res['order'];
+      final bill = res['bill'];
       return ActionDone(
         order is Map ? OrderDetail.fromJson(order.cast<String, dynamic>()) : null,
         ticket: ticket is Map ? TicketRef.fromJson(ticket.cast<String, dynamic>()) : null,
+        bill: bill is Map && bill['from'] is num && bill['to'] is num
+            ? (from: (bill['from'] as num).round(), to: (bill['to'] as num).round())
+            : null,
       );
     } on ApiException catch (e) {
       // 401 stays an exception: the session handler signs the manager out.

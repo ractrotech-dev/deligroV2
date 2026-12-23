@@ -38,6 +38,7 @@ export function MapPicker({
   moveTo,
   reportInitial = true,
   permissionId = "customer_location",
+  locate = true,
 }: Readonly<{
   initial?: { lat: number; lng: number } | null;
   onPick: (loc: PickedLocation) => void;
@@ -52,6 +53,8 @@ export function MapPicker({
    * the map would otherwise replace with a reverse geocode.
    */
   reportInitial?: boolean;
+  /** Off where the person at the screen is not at the address: staff taking a phone order. */
+  locate?: boolean;
   /** Which explanation "Use my location" shows: the person using this form differs. */
   permissionId?: Extract<PermissionId, `${string}_location`>;
   /**
@@ -327,12 +330,14 @@ export function MapPicker({
             pin" pill, so the one map where the pin decides whether we deliver
             had no way to jump to where you are. Top-right, clear of the zoom
             control Google puts at the bottom-right. */}
-        <LocateButton
-          onClick={useMyLocation}
-          disabled={locating || status !== "ready"}
-          locating={locating}
-          className="press absolute right-2 top-2 flex items-center gap-1.5 rounded-full bg-surface px-3 py-2 text-sm font-semibold text-accent shadow-[var(--shadow-md)] disabled:cursor-not-allowed disabled:opacity-60"
-        />
+        {locate ? (
+          <LocateButton
+            onClick={useMyLocation}
+            disabled={locating || status !== "ready"}
+            locating={locating}
+            className="press absolute right-2 top-2 flex items-center gap-1.5 rounded-full bg-surface px-3 py-2 text-sm font-semibold text-accent shadow-[var(--shadow-md)] disabled:cursor-not-allowed disabled:opacity-60"
+          />
+        ) : null}
       </div>
       {locateError ? (
         <p

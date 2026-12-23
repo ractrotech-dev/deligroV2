@@ -186,7 +186,7 @@ void main() {
     testWidgets('a changed price updates the basket and keeps the code', (tester) async {
       final (_, orders) = await open(tester);
       orders.answers.add(ApiException(409, 'total_changed', body: const {
-        'bill': {'subtotal': 669, 'deliveryFee': 0, 'taxes': 33, 'tip': 0, 'discount': 65, 'total': 637},
+        'bill': {'subtotal': 669, 'deliveryFee': 0, 'taxes': 30, 'tip': 0, 'discount': 65, 'total': 634},
         'fees': {'deliveryFee': 29, 'taxRate': 0.05, 'freeDeliveryThreshold': 499, 'minOrder': 0},
         'lines': [
           {'itemId': 'e1', 'variantId': null, 'addonIds': <String>[], 'price': 200},
@@ -211,11 +211,12 @@ void main() {
       // The page now shows the bill the dialog asked about, with the code still on it.
       expect(find.text('₹65 off your food'), findsOneWidget);
       expect(find.textContaining('apply the code again'), findsNothing);
-      expect(find.text('Place order · ₹637'), findsOneWidget);
+      // 5% on 669 - 65 = 604 is 30, the same as the server's.
+      expect(find.text('Place order · ₹634'), findsOneWidget);
 
-      await tester.tap(find.text('Place order · ₹637'));
+      await tester.tap(find.text('Place order · ₹634'));
       await tester.pump(const Duration(milliseconds: 500));
-      expect(orders.placed.last, (coupon: 'WELCOME60', total: 637));
+      expect(orders.placed.last, (coupon: 'WELCOME60', total: 634));
       await leave(tester);
     });
 

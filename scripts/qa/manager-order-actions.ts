@@ -105,6 +105,10 @@ check("each action's permission is the plan's", eq(ACTION_PERMISSION, {
 
 console.log("\n── RPC errors ──");
 const m = (message: string, code?: string, details?: string) => mapRpcError({ message, code, details });
+for (const code of ["last_item", "cash_collected"]) {
+  const r = m(code);
+  check(`${code} (0215) → 409 with its own code`, !r.ok && r.status === 409 && r.error === code);
+}
 check("forbidden (42501) → 404 not_found", eq(m("forbidden", "42501"), { ok: false, status: 404, error: "not_found" }));
 check("stale → 409 stale", eq(m("stale", "40001"), { ok: false, status: 409, error: "stale" }));
 check("reason_required → 400", eq(m("reason_required", "22023"), { ok: false, status: 400, error: "reason_required" }));

@@ -8,6 +8,7 @@
  *   - 1,040 one-order payments: none may be paid twice (F2-02).
  *   - rate changed after payment: what was paid stays what was paid (F2-07).
  *   - cash handed over days later, delivered without cash, cash on a cancelled order (F2-03, 05, 06).
+ *   - a week is the orders delivered in it, not the ones placed in it (F2-17).
  *
  * Usage: npx tsx -r ./scripts/qa/_local-db-stub.cjs scripts/qa/finance-large-shops.ts
  */
@@ -234,9 +235,47 @@ async function main() {
   await own(`insert into public.deliveries (order_id, driver_id, status, assigned_at, cod_collected_amount, cod_collected_at) values ('${u(99)}','${RIDER2}','assigned',now(),300,now())`);
   check("cash on a live order is not listed as cancelled", (await C.cashOnCancelledOrders()).count === 0);
   const cancelled = await client.rpc("ops_cancel_order", { p_actor: MGR, p_order: u(99), p_reason: "Test cancel", p_client_action_id: "c-99" });
+  check("an order whose cash was collected can't be cancelled", (cancelled.data as any)?.error === "cash_collected" || /cash_collected/.test(cancelled.error?.message ?? ""), cancelled);
+  check("...and it stays as it was", (await own(`select status from public.orders where id='${u(99)}'`))[0].status === "on_the_way");
+  // One from before that rule: cancelled first, the cash recorded on it afterwards.
+  await own(`update public.deliveries set cod_collected_amount=null, cod_collected_at=null where order_id='${u(99)}'`);
+  await client.rpc("ops_cancel_order", { p_actor: MGR, p_order: u(99), p_reason: "Test cancel", p_client_action_id: "c-100" });
+  await own(`update public.deliveries set cod_collected_amount=300, cod_collected_at=now() where order_id='${u(99)}'`);
   const stranded = await C.cashOnCancelledOrders();
   check("cash on a cancelled order is listed, with its rider", stranded.count === 1 && stranded.total === 300 && stranded.orders[0].riderName === "R2", { cancelled, stranded });
   check("and is still counted with the rider", (await C.codOutstandingSummary({ all: true })).outstandingWithRiders === 1100);
+
+  console.log("\n── a week is the orders delivered in it ──");
+  const WEEK = u(50);
+  await own(`insert into public.restaurants (id, slug, name, owner_id, approved, is_open, lat, lng, zone_id) values ('${WEEK}','week','Week','${OWNER}',true,true,21.71,81.53,'${ZONE}')`);
+  await delivered(WEEK, 4);
+  const ids = (await own(`select id from ${numbered(WEEK)} n order by i`)).map((r) => r.id as string);
+  // Times in UTC; midnight in India is 18:30. Week one is Mon 2 to Sun 8 November.
+  const times: [string, string | null][] = [
+    ["2026-11-08T18:20:00Z", "2026-11-08T18:50:00Z"], // placed 23:50 Sunday, delivered 00:20 Monday
+    ["2026-11-05T07:00:00Z", "2026-11-05T07:40:00Z"],
+    ["2026-11-06T07:00:00Z", null], // no delivery time kept: counts on the day it was placed
+    ["2026-11-01T18:00:00Z", "2026-11-01T18:35:00Z"], // placed 23:30 the Sunday before, delivered 00:05 Monday
+  ];
+  for (const [i, [placedAt, at]] of times.entries()) {
+    await own(`update public.orders set created_at='${placedAt}' where id='${ids[i]}'`);
+    await own(`insert into public.deliveries (order_id, driver_id, status, assigned_at, delivered_at) values ('${ids[i]}','${RIDER}','assigned','${placedAt}',null)`);
+    await own(`update public.deliveries set delivered_at=${at ? `'${at}'` : "null"} where order_id='${ids[i]}'`);
+  }
+  const week = async (fromDate: string, toDate: string) => (await S.previewSettlement({ restaurantId: WEEK, fromDate, toDate })) as any;
+  const of = (p: any) => (p.lines ?? []).map((l: any) => ids.indexOf(l.orderId)).sort().join();
+  const [one, two, before] = await Promise.all([week("2026-11-02", "2026-11-08"), week("2026-11-09", "2026-11-15"), week("2026-10-26", "2026-11-01")]);
+  check("an order delivered after midnight on Sunday is in the next week, and the others in theirs", of(one) === "1,2,3" && of(two) === "0" && !before.lines?.length, [of(one), of(two), of(before)]);
+  check("one with no delivery time counts on the day it was placed", of(one).includes("2"));
+  check("no order is in two weeks or in none", of(one).split(",").length + of(two).split(",").length === 4);
+  const listed = (await S.listOrderPayouts(WEEK, { fromDate: "2026-11-02", toDate: "2026-11-08" })) as any;
+  const estimate = (await S.settlementEstimateFor({ restaurantId: WEEK, from: new Date("2026-11-01T18:30:00Z"), to: new Date("2026-11-08T18:30:00Z") }))!;
+  check("the order list and the estimate for that week agree with the payment", listed.rows.length === 3 && estimate.orderCount === 3 && estimate.netPayable === one.netPayable, { listed: listed.rows.length, estimate, net: one.netPayable });
+  const weekRecon = (await F.getReconciliation({ all: true }, {
+    section: "orders", range: { from: "2026-11-02", to: "2026-11-08" }, zone: null, state: null, cursor: null,
+  }, new Date("2026-11-20T00:00:00Z"))) as any;
+  check("reconciliation for that week counts the same three", Object.entries(weekRecon.summary).filter(([, v]) => typeof v === "number").reduce((s, [, v]) => s + (v as number), 0) === 3, weekRecon.summary);
+  check("all unpaid orders still means every one", (((await S.previewAllUnpaid(WEEK)) as any).lines ?? []).length === 4);
 
   console.log(`\n${passed} passed, ${failed} failed`);
   process.exit(failed ? 1 : 0);

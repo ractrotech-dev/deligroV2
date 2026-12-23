@@ -77,6 +77,7 @@ class Query {
   update(body: any) { this.op = { kind: "update", body }; return this; }
   eq(c: string, v: unknown) { this.where.push(`t.${c} = ${lit(v)}`); return this; }
   in(c: string, v: unknown[]) { this.where.push(v.length ? `t.${c}::text in (${v.map((x) => lit(String(x))).join(",")})` : "false"); return this; }
+  gt(c: string, v: unknown) { this.where.push(`t.${c} > ${lit(v)}`); return this; }
   /** Only ever called as `.not(column, "is", null)`. */
   not(c: string) { this.where.push(`t.${c} is not null`); return this; }
   or(filter: string) {
@@ -141,6 +142,7 @@ const STUBS: Record<string, unknown> = {
   "@/lib/supabase/server": { createClient: async () => client(false) },
   "@/lib/supabase/admin": { createAdminClient: () => client(true) },
   "@/lib/auth": { getProfile: async () => (await runAs(true, `select id, role::text as role from public.profiles where id = '${user}'`))[0] ?? null },
+  "@/lib/auth/customer-account": { resolveAccountByPhone: async () => ({ id: CUST, isNewUser: false }) },
   "@/lib/notifications/order-events": notifier,
   "@/lib/notifications/defer": { deferNotify: (task: () => Promise<unknown>) => { pending.push(task()); } },
   "@/lib/rate-limit": { rateLimit: async () => ({ ok: true }), tooManyRequests: () => Response.json({}, { status: 429 }) },
@@ -241,9 +243,9 @@ async function main() {
     { itemId: SIZED, key: lineKey(SIZED, choice), ...choice, name: "Sized", price: 300, qty: 1, veg: true },
     { itemId: "plain", name: "Plain", price: 100, qty: 2, veg: true },
   ]);
-  let fees = { deliveryFee: 15, taxRate: 0.05, freeDeliveryThreshold: 0 };
+  let fees = { deliveryFee: 15, taxRate: 0.05, freeDeliveryThreshold: 0, taxAfterDiscount: true };
   let discount = 100;
-  const screen = () => { const s = useCart.getState().lines.reduce((n, l) => n + l.price * l.qty, 0); return computeChargesWith(fees, s, 0).total - discount; };
+  const screen = () => { const s = useCart.getState().lines.reduce((n, l) => n + l.price * l.qty, 0); return computeChargesWith(fees, s, 0, discount).total - discount; };
   const lines = [{ itemId: SIZED, qty: 1, ...choice }, { itemId: "plain", qty: 2 }];
   await script(`update public.profiles set wallet_balance = 1000 where id = '${CUST}'`);
   const was = await count();
@@ -254,7 +256,8 @@ async function main() {
   const fresh = readTotalChanged(r.body)!;
   fees = fresh.fees; discount = fresh.discount; useCart.getState().reprice(fresh.prices);
   check("the bill the app reads is unchanged in shape", ["subtotal", "deliveryFee", "taxes", "tip", "discount", "total"].every((k) => typeof r.body.bill[k] === "number"), r.body.bill);
-  check("with the new prices, fees and discount the screen adds up to the server's bill", screen() === fresh.total && fresh.total === 340 + 300 + 20 + 32 - 128, [screen(), fresh.total]);
+  check("with the new prices, fees and discount the screen adds up to the server's bill", screen() === fresh.total && fresh.total === 340 + 300 + 20 + 26 - 128, [screen(), fresh.total]);
+  check("the tax is on the food after the discount: 5% of 512, not of 640", r.body.bill.taxes === 26 && r.body.fees.taxAfterDiscount === true, r.body);
   r = await place({ lines, couponCode: "PCT20", walletPoints: 100, idempotencyKey: key, expectedTotal: screen() });
   const first = r.body.order;
   check("placing again with the same checkout key orders at exactly that total", r.status === 201 && first.total === fresh.total, r.body);
@@ -287,7 +290,7 @@ async function main() {
   const s0 = await state();
   const k2 = "22222222-aaaa-4aaa-8aaa-222222222222";
   before = { rpc: "apply_coupon_to_order", run: rivalTakesIt };
-  r = await place({ lines: [{ itemId: STOCKED, qty: 2 }], couponCode: "LAST", walletPoints: 50, idempotencyKey: k2, expectedTotal: 240 + 20 + 12 - 50 });
+  r = await place({ lines: [{ itemId: STOCKED, qty: 2 }], couponCode: "LAST", walletPoints: 50, idempotencyKey: k2, expectedTotal: 240 + 20 + 10 - 50 });
   check("the customer is told the code is used up", r.status === 400 && r.body.error === "coupon_exhausted", r.body);
   const s1 = await state();
   check("no live order, and stock, points and the code's uses are as they were", JSON.stringify(s1) === JSON.stringify(s0), [s0, s1]);
@@ -299,7 +302,7 @@ async function main() {
   check("...and only now is the shop told, low stock included", told.includes("notifyVendorNewOrder") && told.includes("notifyVendorLowStock"), told);
 
   before = { rpc: "apply_coupon_to_order", run: async () => { throw new Error("connection lost"); } };
-  r = await place({ lines: [{ itemId: "plain", qty: 1 }], couponCode: "PCT20", idempotencyKey: id(704), expectedTotal: 178 - 30 });
+  r = await place({ lines: [{ itemId: "plain", qty: 1 }], couponCode: "PCT20", idempotencyKey: id(704), expectedTotal: 176 - 30 });
   check("a fault while the code is applied is never billed at full price: no live order is left", r.status === 500 && (await count("status <> 'cancelled' and coupon_code is null and total = 178")) === 1, r);
 
   console.log("\n── small ones ──");
@@ -311,6 +314,32 @@ async function main() {
   r = await place({ lines: [{ itemId: SIZED, qty: 1, variantId: OTHER_SIZE }], idempotencyKey: id(707) });
   check("...and can't be priced at another dish's size", r.status === 400 && r.body.error === "invalid_items", r.body);
   user = CUST;
+
+  console.log("\n── a phone order follows the app's area and minimum ──");
+  const phone = require("../../src/lib/data-access/manager-phone-orders") as typeof import("../../src/lib/data-access/manager-phone-orders");
+  const admin = { id: ADMIN, role: "admin" } as never;
+  const call = async (over: Record<string, unknown> = {}, at: unknown = {}) => {
+    try {
+      const done = await phone.placePhoneOrder(admin, { phone: "9876500000", customerName: "C", restaurantSlug: "shop", lines: [{ itemId: "plain", qty: 1 }],
+        address: { ...address, ...(at as object) }, ...over } as never);
+      return { ok: true as const, id: done.orderId };
+    } catch (e) { return { ok: false as const, code: phone.phoneOrderErrorCode(e), detail: phone.phoneOrderErrorDetail(e), raw: String(e) }; }
+  };
+  const north = (km: number) => ({ lat: 21.71 + km / 111.195, lng: 81.53 });
+  const before0 = await count();
+  let c = await call({}, { lat: undefined, lng: undefined });
+  check("no pin: refused", !c.ok && c.code === "address_unpinned", c);
+  c = await call({}, north(40));
+  check("40 km away: refused, saying why", !c.ok && c.code === "outside_area" && Boolean(c.detail), c);
+  await script(`update public.platform_settings set min_order = 200`);
+  c = await call();
+  check("₹150 of food with a ₹200 minimum: refused, saying ₹50 more", !c.ok && c.code === "below_minimum" && /₹200/.test(c.detail ?? "") && /₹50/.test(c.detail ?? ""), c);
+  check("nothing was written for any of them", (await count()) === before0);
+  await script(`update public.platform_settings set min_order = 150`);
+  c = await call();
+  const [taken] = c.ok ? await sql(`select total, tax_amount, delivery_fee, address, placed_by from public.orders where id = '${c.id}'`) : [];
+  check("exactly the minimum, inside the area: taken, with the pin kept for the rider", c.ok && taken.total === 178 && taken.address.lat === address.lat && taken.address.lng === address.lng && taken.placed_by === ADMIN, [c, taken]);
+  await script(`update public.platform_settings set min_order = 49`);
 
   console.log("\n── a database without 0206 and 0211 ──");
   const old = readFileSync(join(__dirname, "../../supabase/migrations/0161_offers_eligibility_changes.sql"), "utf8").replace(/\r\n/g, "\n");

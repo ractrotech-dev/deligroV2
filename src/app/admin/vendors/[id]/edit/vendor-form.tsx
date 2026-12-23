@@ -344,12 +344,7 @@ export function VendorForm({
             </div>
           </div>
 
-          <div className="col-span-3">
-            <Field label="Min order">
-              <Unit before="₹" type="number" name="minOrder" defaultValue={vendor.minOrder} min={0} />
-            </Field>
-          </div>
-          <div className="col-span-3">
+          <div className="col-span-6">
             <Field label="Commission">
               <Unit
                 after="%"

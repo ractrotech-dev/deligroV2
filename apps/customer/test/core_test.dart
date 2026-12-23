@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:deligro_customer/core/pricing.dart';
 import 'package:deligro_customer/core/session_cookie.dart';
+import 'package:deligro_customer/models/settings.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -44,7 +45,7 @@ void main() {
       freeDeliveryThreshold: 300,
     );
 
-    test('fee, tax on items only, tip', () {
+    test('fee, tax on food only, tip', () {
       final c = computeCharges(config, 200, tip: 20);
       expect(c.deliveryFee, 29);
       expect(c.taxes, 10);
@@ -75,7 +76,23 @@ void main() {
     });
 
     test('discount comes off the total, floored at 0', () {
-      expect(computeCharges(config, 100, discount: 1000).total, 0);
+      final c = computeCharges(config, 100, discount: 1000);
+      expect(c.total, 0);
+      expect(c.taxes, 0);
+    });
+
+    test('tax is on the food after the discount; free delivery looks at the food before it', () {
+      final c = computeCharges(config, 1000, discount: 300);
+      expect(c.taxes, 35);
+      expect(c.deliveryFee, 0);
+      expect(c.total, 1000 + 35 - 300);
+    });
+
+    test('a database without migration 0214 still taxes the food before the discount', () {
+      const old = ChargesConfig(deliveryFee: 29, taxRate: 0.05, freeDeliveryThreshold: 0, taxAfterDiscount: false);
+      expect(computeCharges(old, 1000, discount: 300).taxes, 50);
+      expect(PlatformSettings.fromRow(const {}).charges.taxAfterDiscount, isFalse);
+      expect(PlatformSettings.fromRow(const {'tax_after_discount': true}).charges.taxAfterDiscount, isTrue);
     });
   });
 

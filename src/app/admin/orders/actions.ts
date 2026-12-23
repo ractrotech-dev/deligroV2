@@ -179,8 +179,8 @@ export async function overrideOrderStatus(
 }
 
 /**
- * Cancel an order, with a written reason (rule book: staff cancel at any time, and
- * the app records who did it and why).
+ * Cancel an order, with a written reason (rule book: staff can cancel until the cash is
+ * collected, and the app records who did it and why).
  *
  * The work is `cancelOrderAsOps` (order-cancellation.ts), which an approved
  * failed delivery runs too: one audited RPC (ops_cancel_order, 0191) that cancels
@@ -220,6 +220,11 @@ export async function cancelOrderAsAdmin(
         return { ok: false, error: "This order is already cancelled." };
       case "delivered":
         return { ok: false, error: "This order was delivered, so it can't be cancelled." };
+      case "cash_collected":
+        return {
+          ok: false,
+          error: "The rider has collected the cash for this order, so it can't be cancelled. There are no refunds.",
+        };
       case "stale":
         return { ok: false, error: MOVED_MEANWHILE };
       case "reason_required":

@@ -752,7 +752,7 @@ export function VendorEarningsCharts({
         title="Settlement estimate"
         subtitle={
           settlement
-            ? `Delivered and not yet paid out, in ${stats.rangeLabel.toLowerCase()}`
+            ? `By the day it was delivered, not yet paid out, ${stats.rangeLabel.toLowerCase()}`
             : "Payout terms could not be read"
         }
         action={<IndianRupee className="size-4 text-muted" />}

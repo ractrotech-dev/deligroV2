@@ -138,12 +138,14 @@ export function parseActionBody(body: Record<string, unknown> | null): { ok: tru
 }
 
 export type OpsResult =
-  | { ok: true }
+  | { ok: true; bill?: { from: number; to: number } }
   | { ok: false; status: 400 | 403 | 404 | 409 | 429 | 500; error: string; extra?: Record<string, unknown> };
 
 const CONFLICTS = new Set([
   "stale", "already_assigned", "picked_up", "terminal", "financially_closed", "invalid_transition",
   "use_advance", "refund_exceeds_total",
+  // 0215: the only item left can't come off the bill; collected cash can't be cancelled away.
+  "last_item", "cash_collected",
 ]);
 
 /** An intervention RPC's raised error → the pinned HTTP answer. */

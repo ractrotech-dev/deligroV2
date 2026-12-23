@@ -72,12 +72,17 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return NextResponse.json({ error: result.error, ...(result.extra ?? {}) }, { status: result.status });
   }
 
+  // `bill`: an item came off an unpaid cash bill (0215). Absent when it was only recorded.
+  const extra = {
+    ...(result.ticket ? { ticket: result.ticket } : {}),
+    ...(result.bill ? { bill: result.bill } : {}),
+  };
   try {
     const order = await getManagerOrderDetail(ctx.scope, id, { permissions: ctx.permissions, now: new Date(), actorId: ctx.profile.id });
     if (!order) return NextResponse.json({ error: "not_found" }, { status: 404 });
-    return NextResponse.json({ ok: true, order, ...(result.ticket ? { ticket: result.ticket } : {}) });
+    return NextResponse.json({ ok: true, order, ...extra });
   } catch {
     // The action is done; only the re-read failed. Say so rather than 500 the change.
-    return NextResponse.json({ ok: true, order: null, ...(result.ticket ? { ticket: result.ticket } : {}) });
+    return NextResponse.json({ ok: true, order: null, ...extra });
   }
 }

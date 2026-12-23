@@ -77,8 +77,10 @@ export default async function NewPhoneOrderPage() {
         config={{
           deliveryFee: settings.deliveryFee,
           taxRate: settings.taxRate,
+          taxAfterDiscount: settings.taxAfterDiscount,
           freeDeliveryThreshold: settings.freeDeliveryThreshold,
           minOrder: settings.minOrder,
+          deliveryRadiusKm: settings.deliveryRadiusKm,
           acceptingOrders: settings.acceptingOrders,
           maintenanceMessage: settings.maintenanceMessage,
         }}

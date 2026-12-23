@@ -89,6 +89,7 @@ export default async function CustomerLayout({
         config={{
           deliveryFee: settings.deliveryFee,
           taxRate: settings.taxRate,
+          taxAfterDiscount: settings.taxAfterDiscount,
           freeDeliveryThreshold: settings.freeDeliveryThreshold,
         }}
       >

@@ -715,15 +715,6 @@ function BusinessStep({
           })}
         </div>
       </div>
-      <Field label="Minimum order (₹)">
-        <input
-          className={fieldCls}
-          type="number"
-          min={0}
-          value={data.minOrder ?? 0}
-          onChange={(e) => update({ minOrder: Number(e.target.value) })}
-        />
-      </Field>
       <Toggle
         label="Delivery available"
         checked={data.deliveryAvailable ?? true}
@@ -1248,7 +1239,6 @@ function ReviewStep({
     { label: "Mobile", value: data.mobile ?? "—", step: 0 },
     { label: "Email", value: data.email ?? "—", step: 0 },
     { label: "Category", value: data.category ?? "—", step: 1 },
-    { label: "Min order", value: `₹${data.minOrder ?? 0}`, step: 1 },
     { label: "Address", value: data.address ?? "—", step: 2 },
     {
       label: "Payment",

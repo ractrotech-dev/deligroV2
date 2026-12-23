@@ -11,6 +11,7 @@ import {
   lookupCaller,
   placePhoneOrder,
   phoneOrderErrorCode,
+  phoneOrderErrorDetail,
   type CallerLookup,
   type PhoneOrderError,
   type PhoneOrderInput,
@@ -121,6 +122,9 @@ const MESSAGES: Record<PhoneOrderError, string> = {
     "This order is over the cash limit. Remove some items, or ask the caller to order in the app and pay online.",
   instructions_too_long: "That note is too long — keep it under 300 characters.",
   address_required: "Take the delivery address.",
+  address_unpinned: "Put the pin on the caller's address on the map, so we can check we deliver there.",
+  outside_area: "That address is outside the delivery area.",
+  below_minimum: "This order is under the smallest order we take. Add more food.",
   account_restricted: "Deligro has stopped this account from ordering. The order can't be placed for it.",
   order_not_created: "The order didn't save. Nothing was charged — try again.",
 };
@@ -153,7 +157,7 @@ export async function placePhoneOrderAction(
     };
   } catch (err) {
     const code = phoneOrderErrorCode(err);
-    if (code) return { ok: false, error: MESSAGES[code] };
+    if (code) return { ok: false, error: phoneOrderErrorDetail(err) ?? MESSAGES[code] };
     return { ok: false, error: "That didn't go through. Nothing was saved." };
   }
 }

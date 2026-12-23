@@ -9,6 +9,8 @@ import { refusePayment } from "@/lib/payments/cod-rules";
 import { computeChargesWith, type OrderCharges } from "@/lib/pricing";
 import { effectivePrice } from "@/lib/utils/cart";
 import { getSettings } from "@/lib/settings";
+import { blocksOrder, checkServiceArea, outOfRangeMessage } from "@/lib/geo/service-area";
+import { formatINR } from "@/lib/utils/format";
 import { shortOrderId } from "@/lib/utils/order-map";
 import {
   notifyOrderPlaced,
@@ -267,8 +269,11 @@ export interface PhoneOrderInput {
   customerName?: string;
   restaurantSlug: string;
   lines: PhoneOrderLine[];
-  /** Dictated over the phone; there is no saved-address picker on this path. */
-  address: { label: string; line: string };
+  /**
+   * Dictated over the phone, and pinned on the map by the operator: the same delivery-area
+   * rule as an app order, so no pin, no order (rule book, 2026-12-23).
+   */
+  address: { label: string; line: string; lat: number; lng: number };
   /**
    * Anything the caller said that the rider or kitchen needs. Stored as the
    * order's delivery instructions (at most 300 characters), not folded into the
@@ -308,11 +313,18 @@ export type PhoneOrderError =
   | "cod_over_limit"
   | "instructions_too_long"
   | "address_required"
+  | "address_unpinned"
+  | "outside_area"
+  | "below_minimum"
   | "account_restricted"
   | "order_not_created";
 
 class PhoneOrderFailure extends Error {
-  constructor(public readonly code: PhoneOrderError) {
+  constructor(
+    public readonly code: PhoneOrderError,
+    /** The sentence with this order's own numbers, where the code alone can't say it. */
+    public readonly detail?: string
+  ) {
     super(code);
     this.name = "PhoneOrderFailure";
   }
@@ -320,6 +332,10 @@ class PhoneOrderFailure extends Error {
 
 export function phoneOrderErrorCode(err: unknown): PhoneOrderError | null {
   return err instanceof PhoneOrderFailure ? err.code : null;
+}
+
+export function phoneOrderErrorDetail(err: unknown): string | null {
+  return err instanceof PhoneOrderFailure ? (err.detail ?? null) : null;
 }
 
 /**
@@ -497,7 +513,7 @@ export async function placePhoneOrder(
   // saying no, and taking the call may be the whole point of pausing the app.
   const { data: restaurant, error: shopError } = await admin
     .from("restaurants")
-    .select("id, name, is_open")
+    .select("id, name, is_open, lat, lng")
     .eq("slug", input.restaurantSlug)
     .eq("approved", true)
     .maybeSingle();
@@ -514,6 +530,22 @@ export async function placePhoneOrder(
   });
   if (!statusError && typeof shopStatus === "string" && shopStatus !== "open") {
     throw new PhoneOrderFailure("restaurant_closed");
+  }
+
+  // ---- the delivery area ----------------------------------------------
+  // The same check, on the same setting, as an app order (createOrder). The database's own
+  // copy (0181) lets the service role through, so it is made here.
+  const settings = await getSettings();
+  const destination = { lat: input.address.lat, lng: input.address.lng };
+  const area = checkServiceArea({
+    shop: { lat: restaurant.lat, lng: restaurant.lng },
+    destination,
+    radiusKm: settings.deliveryRadiusKm,
+  });
+  if (blocksOrder(area)) {
+    throw area.status === "unverifiable"
+      ? new PhoneOrderFailure("address_unpinned")
+      : new PhoneOrderFailure("outside_area", outOfRangeMessage(area));
   }
 
   // ---- the items, priced by the database ------------------------------
@@ -555,14 +587,15 @@ export async function placePhoneOrder(
 
   // ---- the bill -------------------------------------------------------
   // The same arithmetic and the same live platform settings the app checkout
-  // bills with. A phone order is not a discount channel.
-  const settings = await getSettings();
+  // bills with. A phone order is not a discount channel, nor a way under the smallest order.
+  if (settings.minOrder > 0 && itemSubtotal < settings.minOrder) {
+    throw new PhoneOrderFailure(
+      "below_minimum",
+      `Orders start at ${formatINR(settings.minOrder)} of food. Add ${formatINR(settings.minOrder - itemSubtotal)} more to place this one.`
+    );
+  }
   const charges = computeChargesWith(
-    {
-      deliveryFee: settings.deliveryFee,
-      taxRate: settings.taxRate,
-      freeDeliveryThreshold: settings.freeDeliveryThreshold,
-    },
+    settings,
     itemSubtotal,
     // No tip. The tip UI asks the customer to choose one at checkout, and there
     // is no checkout here — an operator picking a tip on someone's behalf is
@@ -614,6 +647,7 @@ export async function placePhoneOrder(
             withInstructions || !instructions
               ? addressText
               : foldIntoAddressLine(addressText, instructions, " · "),
+          ...destination,
         },
         ...(withInstructions && instructions ? { delivery_instructions: instructions } : {}),
         // Cash, always. There is no way to take a card over a phone call in this

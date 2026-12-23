@@ -1,13 +1,10 @@
 /**
- * The warning before cancelling an order whose cash is already on record. Pure and
- * client-safe: the admin and manager cancel dialogs show the same words.
- *
- * What happens to that cash is a person's decision. Cancelling changes nothing about
- * it: it stays recorded against the rider, and Admin → Cash & expenses lists it under
- * "Cash on cancelled orders".
+ * Why an order can't be cancelled once its cash is collected (rule book, 2026-12-23), or
+ * null when it can. Pure and client-safe: the admin and manager screens show the same words
+ * in place of the cancel form. The server and the database (0215) refuse it either way.
  */
-export function cancelCashWarning(cashRecorded: number | null | undefined): string | null {
+export function cancelCashRefusal(cashRecorded: number | null | undefined): string | null {
   const amount = Math.round(Number(cashRecorded ?? 0));
   if (!(amount > 0)) return null;
-  return `₹${amount.toLocaleString("en-IN")} cash is already recorded for this order. Cancelling does not give it back to the customer, and the rider must still hand it over. Agree what happens to this cash first.`;
+  return `The rider has collected ₹${amount.toLocaleString("en-IN")} cash for this order, so it can't be cancelled. There are no refunds. If the food arrived, mark it delivered.`;
 }

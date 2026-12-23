@@ -38,6 +38,7 @@ const MESSAGES: Record<string, string> = {
   terminal: "This order has nowhere further to go.",
   already_assigned: "This order already has a rider.",
   picked_up: "The rider already has the food.",
+  cash_collected: "The rider has collected the cash for this order, so it can't be cancelled. There are no refunds.",
   reason_required: "Say why first.",
 };
 const INELIGIBLE: Record<string, string> = {

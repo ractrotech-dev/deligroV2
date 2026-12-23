@@ -118,6 +118,7 @@ interface SettingsRow {
   rider_cash_max_hours?: number;
   block_dispatch_on_expired_docs?: boolean;
   customer_cancel_seconds?: number;
+  tax_after_discount?: boolean;
 }
 
 /**
@@ -292,6 +293,17 @@ const OPTIONAL_GROUPS = [
       customer_cancel_seconds: input.customerCancelSeconds,
     }),
   },
+  {
+    /**
+     * Migration 0214. Never written from here: it says which tax rule the database's own
+     * functions follow. Asked again until it is there (`askAgain`), because a server that
+     * remembered "missing" would quote the old tax while the database charges the new one.
+     */
+    key: "platform_settings.tax_after_discount",
+    select: "tax_after_discount",
+    askAgain: true,
+    write: (): Record<string, unknown> => ({}),
+  },
 ] as const;
 
 type OptionalGroup = (typeof OPTIONAL_GROUPS)[number];
@@ -325,7 +337,7 @@ async function availableGroups(
 ): Promise<OptionalGroup[]> {
   const probed = await Promise.all(
     OPTIONAL_GROUPS.map(async (group): Promise<OptionalGroup | null> => {
-      if (columnKnownMissing(group.key)) return null;
+      if (columnKnownMissing(group.key) && !("askAgain" in group)) return null;
       if (columnKnownPresent(group.key)) return group;
 
       const { error } = await supabase
@@ -351,6 +363,8 @@ function mapSettings(row: SettingsRow): PlatformSettings {
   return {
     deliveryFee: Number(row.delivery_fee),
     taxRate: Number(row.tax_rate),
+    // Absent column (pre-0214): the database still taxes the food before the discount.
+    taxAfterDiscount: row.tax_after_discount ?? false,
     freeDeliveryThreshold: Number(row.free_delivery_threshold),
     minOrder: Number(row.min_order),
     businessName: row.business_name,

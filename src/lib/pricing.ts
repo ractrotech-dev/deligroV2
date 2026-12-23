@@ -22,16 +22,16 @@
  * itself, never taken from what the browser sends.
  *
  * The database repeats `computeChargesWith` in `recompute_order_total()`
- * (migration 0180), because a customer can insert an order through PostgREST
+ * (migrations 0180 and 0214), because a customer can insert an order through PostgREST
  * without passing through `createOrder`. Change the arithmetic or MAX_TIP here
- * and change it there too; scripts/qa/sql/migration-0180.mjs checks the two
- * agree.
+ * and change it there too; scripts/qa/sql/migration-0180.mjs and -0214.mjs check they
+ * agree. The Customer app's copy is apps/customer/lib/core/pricing.dart.
  */
 
 /** Flat delivery fee, in whole rupees, before an admin sets one. */
 export const DELIVERY_FEE = 29;
 
-/** Applied to the item subtotal only — fees are not taxed. */
+/** Applied to the food after the discount — fees are not taxed. */
 export const TAX_RATE = 0.05;
 
 /** Tip amounts offered at checkout. 0 = no tip. */
@@ -55,6 +55,12 @@ export interface ChargesConfig {
   taxRate: number;
   /** Subtotal at/above which delivery is free. 0 = never free. */
   freeDeliveryThreshold: number;
+  /**
+   * Tax on the food after the discount (rule book, 2026-12-23). False only on a database
+   * without migration 0214, whose own functions still tax the food before it: the bill on
+   * the screen and the bill in the database change together.
+   */
+  taxAfterDiscount: boolean;
 }
 
 /** The module defaults as a config, used when no settings are supplied. */
@@ -62,22 +68,29 @@ export const DEFAULT_CHARGES_CONFIG: ChargesConfig = {
   deliveryFee: DELIVERY_FEE,
   taxRate: TAX_RATE,
   freeDeliveryThreshold: 0,
+  taxAfterDiscount: true,
 };
 
 /**
  * The one place the arithmetic lives, parameterised by config. Free delivery
- * kicks in at the threshold; tax is on the item subtotal only.
+ * kicks in at the threshold, looking at the food before any discount; tax is on the food
+ * after it, never below 0.
+ *
+ * `total` does not have the discount taken off: callers subtract it, so a bill can show the
+ * two as separate lines.
  */
 export function computeChargesWith(
   config: ChargesConfig,
   subtotal: number,
-  tip = 0
+  tip = 0,
+  discount = 0
 ): OrderCharges {
   const qualifiesFree =
     config.freeDeliveryThreshold > 0 &&
     subtotal >= config.freeDeliveryThreshold;
   const deliveryFee = subtotal > 0 && !qualifiesFree ? config.deliveryFee : 0;
-  const taxes = Math.round(subtotal * config.taxRate);
+  const off = config.taxAfterDiscount && Number.isFinite(discount) ? Math.max(0, discount) : 0;
+  const taxes = Math.round(Math.max(0, subtotal - off) * config.taxRate);
   const safeTip = clampTip(tip);
 
   return {

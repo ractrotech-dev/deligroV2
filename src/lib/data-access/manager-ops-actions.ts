@@ -7,6 +7,7 @@ import { cancelOrderCore } from "@/lib/data-access/order-cancellation";
 import { dispatchOrder } from "@/lib/dispatch/rider-dispatch";
 import { deferNotify } from "@/lib/notifications/defer";
 import {
+  notifyBillLowered,
   notifyDelivered,
   notifyDriverAssigned,
   notifyDriverReassignedAway,
@@ -240,7 +241,7 @@ export async function opsCorrect(
 ): Promise<OpsResult> {
   const order = await scopedOrder(actor, orderId);
   if (!order) return NOT_FOUND;
-  const { error, replayed } = await rpc("ops_correct_order", {
+  const { data, error, replayed } = await rpc("ops_correct_order", {
     p_actor: actor.id, p_order: orderId, p_kind: input.kind, p_to_status: input.toStatus ?? null,
     p_item: input.itemId ?? null, p_reason: reason, p_client_action_id: clientActionId, p_note: input.note ?? null,
   });
@@ -250,7 +251,17 @@ export async function opsCorrect(
   if (!replayed && input.kind === "status" && input.toStatus === "ready" && riderless) {
     deferNotify(() => dispatchOrder(orderId, "ready"));
   }
-  return { ok: true };
+  // 0215: the item came off an unpaid cash bill. Everyone who was told the old amount, or is
+  // cooking the item, hears the new one. A paid order (or a database without 0215) is only
+  // recorded, and has no new bill to tell.
+  const bill = data as { bill_lowered?: boolean; old_total?: number; new_total?: number } | null;
+  if (input.kind !== "item_unavailable" || bill?.bill_lowered !== true) return { ok: true };
+  const change = { from: Number(bill.old_total), to: Number(bill.new_total) };
+  if (!replayed) {
+    const riderId = order.delivery?.driverId ?? null;
+    deferNotify(() => notifyBillLowered(orderId, change.to, riderId));
+  }
+  return { ok: true, bill: change };
 }
 
 export async function opsNote(actor: OpsActor, orderId: string, note: string, clientActionId: string): Promise<OpsResult> {

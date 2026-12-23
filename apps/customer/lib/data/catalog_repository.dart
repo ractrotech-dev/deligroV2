@@ -169,11 +169,16 @@ class CatalogRepository {
   }
 
   Future<PlatformSettings> settings() async {
-    final row = await _db
-        .from('platform_settings')
-        .select(PlatformSettings.columns)
-        .eq('id', true)
-        .maybeSingle();
+    Future<Map<String, dynamic>?> read(String columns) =>
+        _db.from('platform_settings').select(columns).eq('id', true).maybeSingle();
+    Map<String, dynamic>? row;
+    try {
+      row = await read(PlatformSettings.columnsWithTaxRule);
+    } on PostgrestException catch (e) {
+      // 42703: no such column, a database without migration 0214. The rest is still there.
+      if (e.code != '42703') rethrow;
+      row = await read(PlatformSettings.columns);
+    }
     return row == null ? PlatformSettings.defaults : PlatformSettings.fromRow(row);
   }
 

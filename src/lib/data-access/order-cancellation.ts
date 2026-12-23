@@ -17,8 +17,9 @@ import { deferNotify } from "@/lib/notifications/defer";
  * Writing a cancellation, on a database that may not have 0051 yet.
  *
  * Who may cancel is the rule book's: a customer within 20 seconds
- * (customer_cancel_order, 0191), a shop only by rejecting a new order, staff at
- * any time with a written reason (`cancelOrderAsOps` below).
+ * (customer_cancel_order, 0191), a shop only by rejecting a new order, staff
+ * with a written reason (`cancelOrderAsOps` below), and nobody once the rider has
+ * collected the cash (0215).
  *
  * `cancelOrderRow` is the shop's rejection and createOrder's own clean-up: one
  * place to record who did it and why, and one place to degrade when the migration
@@ -117,7 +118,16 @@ export async function cancelOrderCore(
   const supabase = createAdminClient();
 
   const { data: delivery } = await supabase
-    .from("deliveries").select("status, driver_id, offered_driver_id").eq("order_id", orderId).maybeSingle();
+    .from("deliveries").select("status, driver_id, offered_driver_id, cod_collected_at").eq("order_id", orderId).maybeSingle();
+  // The database refuses this by itself (0215); asked here too, for a database without it.
+  // A delivered or cancelled order goes on to the RPC, which says which of the two it is.
+  if ((delivery as { cod_collected_at?: string | null } | null)?.cod_collected_at) {
+    const { data: order } = await supabase.from("orders").select("status").eq("id", orderId).maybeSingle();
+    const status = (order as { status: string } | null)?.status;
+    if (status && status !== "delivered" && status !== "cancelled") {
+      return { ok: false, result: { ok: false, status: 409, error: "cash_collected" } };
+    }
+  }
 
   const { data, error } = await supabase.rpc("ops_cancel_order", {
     p_actor: actor.id, p_order: orderId, p_reason: reason, p_client_action_id: clientActionId,
@@ -144,6 +154,7 @@ export type CancelOpsError =
   | "not_found"
   | "already_cancelled"
   | "delivered"
+  | "cash_collected"
   | "reason_required"
   | "stale"
   | "write_failed";
@@ -186,6 +197,7 @@ export async function cancelOrderAsOps(
   const failed = (error: CancelOpsError): CancelOpsResult => ({ ok: false, error });
   if (code === "not_found") return failed("not_found");
   if (code === "stale") return failed("stale");
+  if (code === "cash_collected") return failed("cash_collected");
   if (code === "reason_required") return failed("reason_required");
   if (code === "terminal") {
     // Finished one way or the other: say which, the callers answer differently.

@@ -148,7 +148,7 @@ export function customerFaq({ settings: s, onlinePayments, tips = false }: FaqCo
       id: "tax",
       topic: "pay",
       q: "Why is there tax on my bill?",
-      a: `${percent(s.taxRate)} GST on the price of the items, which goes to the government. It is shown on the bill before you order.`,
+      a: `${percent(s.taxRate)} GST on the price of the items after any discount, which goes to the government. It is shown on the bill before you order.`,
     },
   );
   add(tips && {

@@ -14,7 +14,7 @@ export interface FreshBill {
   /** The bill before points, in whole rupees. */
   total: number;
   discount: number;
-  fees: { deliveryFee: number; taxRate: number; freeDeliveryThreshold: number; minOrder: number };
+  fees: { deliveryFee: number; taxRate: number; taxAfterDiscount: boolean; freeDeliveryThreshold: number; minOrder: number };
   /** Unit price by basket line (`cartLineKey`). */
   prices: Record<string, number>;
 }
@@ -36,7 +36,7 @@ export function readTotalChanged(body: unknown): FreshBill | null {
     const addonIds = Array.isArray(l.addonIds) ? l.addonIds.filter((a): a is string => typeof a === "string") : [];
     prices[lineKey(l.itemId, { variantId, addonIds })] = l.price;
   }
-  return { total, discount, fees: { deliveryFee, taxRate, freeDeliveryThreshold, minOrder }, prices };
+  return { total, discount, fees: { deliveryFee, taxRate, taxAfterDiscount: body.fees.taxAfterDiscount === true, freeDeliveryThreshold, minOrder }, prices };
 }
 
 export function totalChangedMessage(shown: number, now: number): string {
