@@ -840,9 +840,9 @@ function isMissingFunction(error: { code?: string; message?: string }): boolean 
  * replayed or concurrent confirm finds the row decided. So when a manager and the
  * owner both act, the first wins and the second is told who got there first.
  *
- * A handover already written by hand for that rider on the deposit's day is
- * refused (`manual_handover_exists`): confirming would count the same cash
- * twice. Dispute the deposit, or check the cash ledger.
+ * When cash was already written down by hand for that rider on the deposit's day,
+ * a deposit of more than the rider still holds is refused (`manual_handover_exists`):
+ * confirming would count the same cash twice (0213). Dispute it instead.
  *
  * Authorization is the caller's (`requireRole(["manager", "admin"])`); the
  * function re-checks that `actor` is a manager or admin profile.
@@ -994,7 +994,8 @@ export interface QueuedDeposit {
   depositDay: string;
   /**
    * Rupees already recorded by hand (not through a deposit) as handed over by
-   * this rider on `depositDay`. Above zero, confirming is refused
+   * this rider on `depositDay`. Above zero, confirming more than
+   * the rider still holds is refused
    * (`manual_handover_exists`): the same cash would count twice.
    */
   manualHandoverOnDay: number;

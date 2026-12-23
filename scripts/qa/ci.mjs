@@ -46,6 +46,7 @@ const ALL = [
   "test:migration-0210",
   "test:migration-0211",
   "test:migration-0212",
+  "test:migration-0213",
   "test:finance-large-shops",
   "test:checkout-total",
   "test:privacy-registry",
