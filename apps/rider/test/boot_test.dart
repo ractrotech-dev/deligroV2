@@ -24,7 +24,7 @@ void main() {
     final body = await ApiClient(supabase.auth, client: client).get('/api/rider/me');
 
     expect(body['ok'], true);
-    expect(seen.single.headers['x-client'], 'deligro-rider-flutter/7');
+    expect(seen.single.headers['x-client'], 'deligro-rider-flutter/8');
   });
 
   testWidgets('startup failure says Deligro Rider could not start and offers Retry',

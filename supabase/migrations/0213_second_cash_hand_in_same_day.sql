@@ -11,20 +11,25 @@
 -- recorded by hand"), and the only way out was to dispute real cash. The rider kept
 -- owing ₹445 that had been handed over.
 --
--- Now a deposit is refused only when it is more than the rider still holds after
--- everything handed over so far. That is what counting the same cash twice looks like,
--- and it is still refused.
+-- The other way round was blocked too: after a confirmed deposit, the owner could not
+-- write down a second amount from that rider the same day ("deposit_exists").
 --
--- One function is replaced (the 0195 version, its latest); only that condition changes.
+-- Now both are refused only when the amount is more than the rider still holds after
+-- everything handed over so far. That is what counting the same cash twice looks like,
+-- and it is still refused. While a deposit is waiting, writing cash down by hand is
+-- refused as before: decide the deposit first.
+--
+-- Two functions are replaced (the 0195 versions, their latest); only those conditions
+-- change.
 -- No table, policy, grant or data changes.
 --
 -- Security review (docs/SECURITY_AUDIT.md): unchanged. Service role only; the function
 -- checks the person's role and zone itself. The grants are stated again below.
 --
--- Rollback: run the `create or replace function public.ops_decide_cash_deposit`
---   statement from 0195_rider_cash_owner_confirms.sql again.
+-- Rollback: run the `create or replace function` statements of ops_decide_cash_deposit
+--   and guard_manual_rider_handover from 0195_rider_cash_owner_confirms.sql again.
 --
--- Idempotent: a second run replaces the function with itself.
+-- Idempotent: a second run replaces the functions with themselves.
 -- ============================================================
 
 begin;
@@ -107,6 +112,42 @@ begin
     p_client_action_id);
   return jsonb_build_object('deposit_id', dep.id, 'status', case when p_decision = 'confirm' then 'confirmed' else 'disputed' end,
                             'handover_id', ho, 'replayed', false);
+end;
+$$;
+
+-- The other way round: cash written down by hand after a confirmed deposit.
+create or replace function public.guard_manual_rider_handover()
+returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if coalesce(current_setting('deligro.deposit_confirm', true), '') = 'on' then
+    return new;
+  end if;
+  if new.leg::text in ('rider_to_manager', 'rider_to_owner') and new.from_user is not null
+     and (exists (select 1 from public.cash_deposits d
+                   where d.driver_id = new.from_user
+                     and d.status = 'submitted'
+                     and (d.created_at at time zone 'Asia/Kolkata')::date = new.handover_date)
+          -- After a confirmed deposit, more than the rider still holds is that same cash again.
+          or (new.amount > (public.ops_rider_cash_position(
+                 new.from_user, (now() at time zone 'Asia/Kolkata')::date) ->> 'pending_deposit')::int
+              and exists (select 1 from public.cash_deposits d
+                           where d.driver_id = new.from_user
+                             and d.status = 'confirmed'
+                             and (d.created_at at time zone 'Asia/Kolkata')::date = new.handover_date))) then
+    raise exception 'deposit_exists' using errcode = '23505';
+  end if;
+  -- A manager and the owner each writing down the same cash: the first one stands.
+  -- A manager's own row may leave from_user empty, and then whoever wrote it gave it.
+  if exists (select 1 from public.cod_handovers h
+              where coalesce(h.from_user, h.recorded_by) = coalesce(new.from_user, new.recorded_by)
+                and h.handover_date = new.handover_date
+                and h.amount = new.amount
+                and h.recorded_by <> new.recorded_by
+                and (h.leg::text = 'manager_to_owner') = (new.leg::text = 'manager_to_owner')) then
+    raise exception 'handover_exists' using errcode = '23505';
+  end if;
+  return new;
 end;
 $$;
 

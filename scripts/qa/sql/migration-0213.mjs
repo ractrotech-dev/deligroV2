@@ -123,6 +123,26 @@ const held = async (rider) => (await position(rider)).pending_deposit;
   ok(!hand.ok && /deposit_exists/.test(hand.msg), "cash written by hand after an app deposit is still refused", hand.msg ?? "accepted");
 }
 {
+  const R5 = uuid(11), R6 = uuid(12);
+  await db.exec(`
+    select set_config('test.jwt','{"role":"service_role"}',false);
+    insert into auth.users (id, email) select id, id || '@x.test' from unnest(array['${R5}','${R6}']::uuid[]) id;
+    insert into public.profiles (id, role, full_name) values ('${R5}','driver','Ramu'), ('${R6}','driver','Rinku')
+      on conflict (id) do update set role = excluded.role, full_name = excluded.full_name;
+    insert into public.staff_zones (user_id, zone_id) values ('${R5}','${zone}'), ('${R6}','${zone}') on conflict do nothing;
+    select set_config('test.jwt','',false);
+  `);
+  await collected(R5, 800);
+  ok((await decide(MGR, await declare(R5, 500, MGR))).ok, "a manager confirms ₹500 of a rider's ₹800");
+  const extra = await byHand(R5, 300);
+  ok(extra.ok, "the owner writes down the other ₹300 the same day", extra.msg);
+  ok((await held(R5)) === 0, "and the rider holds nothing", String(await held(R5)));
+  await collected(R6, 800);
+  await declare(R6, 500, MGR);
+  const early = await byHand(R6, 300);
+  ok(!early.ok && /deposit_exists/.test(early.msg), "while a deposit is waiting, writing cash down by hand is refused", early.msg ?? "accepted");
+}
+{
   await db.exec(`set role authenticated;`);
   const r = await db.query(`select public.ops_decide_cash_deposit('${ADMIN}', '${uuid(99)}', 'confirm', null, null, null)`).then(() => true, () => false);
   await db.exec(`reset role;`);
