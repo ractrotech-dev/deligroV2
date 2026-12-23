@@ -1,9 +1,10 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- a plain Node script, not part of the site */
 // Saves town.js as the pictures the apps carry, and town_scenes.g.dart with their colours.
 //   node apps/customer/third_party/deligro_motion/art/render.cjs        (needs Chrome)
 const fs = require('fs'), path = require('path');
 const { chromium } = require('@playwright/test');
 const { FEST, town, rider } = require('./town.js');
-const out = path.join(__dirname, '../assets/town'), GLOW = /\b(tw|pop|puff|float|flame)\b/;
+const out = path.join(__dirname, '../assets/town');
 const svg = (box, w, h, inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" width="${w}" height="${h}" style="display:block">${inner}</svg>`;
 (async () => {
   fs.mkdirSync(out, { recursive: true });
