@@ -44,7 +44,8 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
 
   bool _onScroll(UserScrollNotification n) {
     if (n.metrics.axis != Axis.vertical || n.direction == ScrollDirection.idle) return false;
-    final show = n.direction == ScrollDirection.forward;
+    // A list with nothing to scroll has nothing under the buttons to uncover.
+    final show = n.direction == ScrollDirection.forward || n.metrics.maxScrollExtent <= 0;
     if (show != _buttons) setState(() => _buttons = show);
     return false;
   }

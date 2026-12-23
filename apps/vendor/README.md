@@ -16,7 +16,7 @@ flutter run --dart-define-from-file=env/prod.json
 
 ## Versions
 
-`version: 2.3.0+7` in `pubspec.yaml` (codes used so far 3 to 7) moves with
+`version: 2.4.0+8` in `pubspec.yaml` (codes used so far 3 to 8) moves with
 `Env.versionCode` and `Env.versionName` in `lib/config/env.dart`
 (`test/env_version_test.dart` checks). After shipping, publish the build on the
 `vendor` track in Admin → Settings.

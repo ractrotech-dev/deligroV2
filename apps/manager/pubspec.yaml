@@ -4,7 +4,7 @@ publish_to: 'none'
 
 # versionCode must exceed the Capacitor Manager app's (mobile/roles.json: manager 1).
 # Keep in step with lib/config/env.dart versionCode.
-version: 2.3.0+7
+version: 2.4.0+8
 
 environment:
   sdk: ^3.13.5

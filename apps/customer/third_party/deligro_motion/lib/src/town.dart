@@ -236,7 +236,7 @@ class _TownHeaderState extends State<TownHeader> with SingleTickerProviderStateM
                       ],
                     ),
                     // Clear of the roofs and what flies over them.
-                    SizedBox(height: 144 * scale),
+                    SizedBox(height: 152 * scale),
                   ],
                 ),
               ],

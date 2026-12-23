@@ -61,7 +61,7 @@ Smoke-test the release APK on a phone or the emulator before publishing.
   app's, and release builds must be signed with the `manager` alias of
   `deligro-release.jks` (`android/key.properties`, gitignored) or Android
   refuses the update. Without it the release falls back to debug keys.
-- `pubspec.yaml` `version` (now `2.3.0+7`; codes used so far 2 to 7) and
+- `pubspec.yaml` `version` (now `2.4.0+8`; codes used so far 2 to 8) and
   `lib/config/env.dart` `versionCode`/`versionName` move together
   (`test/env_version_test.dart` checks); publish a new build on the `manager`
   track in Admin → Settings.

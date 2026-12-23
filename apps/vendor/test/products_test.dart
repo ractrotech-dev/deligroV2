@@ -196,6 +196,15 @@ void main() {
     expect(t.getTopLeft(add), home);
   });
 
+  testPartner('the two buttons stay on a menu too short to scroll', (t) async {
+    await open(t, const ProductsScreen(), json: menuJson()..['items'] = [itemJson('i0', 'Dish 0')]);
+    final add = find.widgetWithText(FloatingActionButton, 'Add item');
+    final home = t.getTopLeft(add);
+    await t.drag(find.byType(ListView).last, const Offset(0, -300));
+    await t.pumpAndSettle();
+    expect(t.getTopLeft(add), home);
+  });
+
   testPartner('adding an item sends its details', (t) async {
     when(() => repo.create(any())).thenAnswer((_) async => 'new-id');
     await open(t, const ProductEditorScreen());
