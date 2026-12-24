@@ -2,7 +2,7 @@
 -- 0215 — An item that is not available comes off an unpaid bill;
 --        no cancelling after the cash was collected
 -- ------------------------------------------------------------
--- STATUS: PENDING APPROVAL — not applied to any database.
+-- STATUS: applied to the live database on 2026-12-24.
 -- Deploy order: … → 0214 → 0215. Needs 0214 (tax_after_discount), 0191 and 0198.
 -- The website may be deployed before or after: until this is run, marking an item only
 -- records it, and the website and the Manager app say which of the two happened.

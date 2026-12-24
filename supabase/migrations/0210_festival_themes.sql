@@ -1,7 +1,7 @@
 -- ============================================================
 -- 0210 — Festival themes
 -- ------------------------------------------------------------
--- STATUS: PENDING APPROVAL — not applied to any database.
+-- STATUS: applied to the live database on 2026-12-24.
 -- Needs: 0141 (ops_audit_log, _ops_log) and 0059 (the developer role).
 -- Order-independent otherwise. Safe to run twice.
 --

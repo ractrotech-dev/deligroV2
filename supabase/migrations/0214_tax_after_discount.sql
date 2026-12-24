@@ -1,7 +1,7 @@
 -- ============================================================
 -- 0214 — Tax is worked out on the food after the discount
 -- ------------------------------------------------------------
--- STATUS: PENDING APPROVAL — not applied to any database.
+-- STATUS: applied to the live database on 2026-12-24.
 -- Deploy order: … → 0213 → 0214. Needs 0181 and 0201 (the latest versions of the two
 -- functions). DEPLOY THE WEBSITE FIRST, then run this: the new website reads the
 -- switch below and keeps the old rule until it exists, so the bill on the page and the bill

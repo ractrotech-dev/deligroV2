@@ -1,7 +1,7 @@
 -- ============================================================
 -- 0212 — Finance checks a paid order against what it was paid at
 -- ------------------------------------------------------------
--- STATUS: PENDING APPROVAL — not applied to any database.
+-- STATUS: applied to the live database on 2026-12-24.
 -- Deploy order: … → 0209 → 0210 → 0211 → 0212. Needs 0157 and 0185. Independent of
 -- the website: same function, same arguments, same fields in the answer, so either
 -- can go first and the website works without it.

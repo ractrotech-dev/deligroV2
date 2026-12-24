@@ -1,7 +1,7 @@
 -- ============================================================
 -- 0216 — Commission is worked out in exact numbers
 -- ------------------------------------------------------------
--- STATUS: PENDING APPROVAL — not applied to any database.
+-- STATUS: applied to the live database on 2026-12-24.
 -- Deploy order: … → 0215 → 0216. Needs 0157 only. Run it together with the website that
 -- carries the same change (percentOf in src/lib/settlements/math.ts): on its own, either
 -- side can be ₹1 away from the other on the few orders below.

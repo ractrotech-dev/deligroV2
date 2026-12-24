@@ -1,7 +1,7 @@
 -- ============================================================
 -- 0207 — The shop waits out the customer's cancel window before accepting
 -- ------------------------------------------------------------
--- STATUS: PENDING APPROVAL — not applied to any database.
+-- STATUS: applied to the live database on 2026-12-24.
 -- Deploy order: … → 0205 → 0206 → 0207. Requires 0191 (_customer_cancel_seconds),
 -- 0200 (customer switches in role_feature_flags).
 --

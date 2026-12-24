@@ -1,7 +1,7 @@
 -- ============================================================
 -- 0209 — A refused action answers at once
 -- ------------------------------------------------------------
--- STATUS: PENDING APPROVAL — not applied to any database.
+-- STATUS: applied to the live database on 2026-12-24.
 -- Deploy order: … → 0206 → 0207 → 0208 → 0209. Independent of the website: every
 -- caller reads the message, never the code, so either can go first.
 --

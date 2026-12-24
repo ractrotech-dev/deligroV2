@@ -1,7 +1,7 @@
 -- ============================================================
 -- 0206 — A coupon preview prices the basket the way the bill does
 -- ------------------------------------------------------------
--- STATUS: PENDING APPROVAL — not applied to any database (finance QA 2026-12-21).
+-- STATUS: applied to the live database on 2026-12-24.
 -- Deploy order: after 0161 (and 0205). Independent of 0186 and 0202–0205.
 --
 -- What was wrong. preview_coupon(p_code, p_restaurant, p_items) from 0161 priced

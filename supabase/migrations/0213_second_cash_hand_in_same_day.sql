@@ -1,7 +1,7 @@
 -- ============================================================
 -- 0213 — A second cash hand-in on the same day can be confirmed
 -- ------------------------------------------------------------
--- STATUS: PENDING APPROVAL — not applied to any database.
+-- STATUS: applied to the live database on 2026-12-24.
 -- Deploy order: … → 0211 → 0212 → 0213. Needs 0152, 0154 and 0195. Independent of the
 -- website: same function, same arguments, same answer.
 --

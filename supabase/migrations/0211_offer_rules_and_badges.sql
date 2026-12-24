@@ -1,7 +1,7 @@
 -- ============================================================
 -- 0211 — Big percentage codes need a cap; the shop badge tells the truth
 -- ------------------------------------------------------------
--- STATUS: PENDING APPROVAL — not applied to any database (finance audit 2026-12-23).
+-- STATUS: applied to the live database on 2026-12-24.
 -- Deploy order: after 0161. Independent of 0206–0210, and of the website: either can
 -- go first. Before this file the website's own check already refuses an uncapped
 -- 50% code; this makes the database refuse it too.

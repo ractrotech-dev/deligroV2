@@ -1,7 +1,7 @@
 -- ============================================================
 -- 0217 — Settlement checks count an order by when it was delivered
 -- ------------------------------------------------------------
--- STATUS: PENDING APPROVAL — not applied to any database.
+-- STATUS: applied to the live database on 2026-12-24.
 -- Deploy order: … → 0216 → 0217. Needs 0212 (the latest version of the function). Safe
 -- before or after the website that builds shop payments by delivery time.
 --
