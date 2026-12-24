@@ -416,9 +416,6 @@ function acceptErrorMessage(code: string | undefined): string {
   if (code === "offer_expired") {
     return "Your time to accept that one ran out, and it has gone to another rider.";
   }
-  if (code === "active_delivery") {
-    return "Finish your current delivery first.";
-  }
   if (code === "rejected") {
     return "You declined that order.";
   }
@@ -679,7 +676,7 @@ export function DriverBoard({
       />
 
       <RiderAlert
-        incomingIds={active ? [] : available.map((j) => j.id)}
+        incomingIds={available.map((j) => j.id)}
         soundPreset={alertSoundPreset}
         soundUrl={alertSoundUrl}
       />
@@ -705,8 +702,8 @@ export function DriverBoard({
 
       {active ? (
         /* ---------------------------------------------------------------
-           An active delivery owns the screen: nothing else competes with it.
-           A route panel on top, one sheet below, one main button. */
+           The delivery in hand comes first: a route panel on top, one sheet
+           below, one main button. New offers wait under it. */
         <ActiveDelivery
           active={active}
           alsoActive={alsoActive}
@@ -722,7 +719,8 @@ export function DriverBoard({
           busyId={busyId}
           advance={advance}
         />
-      ) : (
+      ) : null}
+      {!active || available.length > 0 ? (
         <JobOffers
           live={live}
           available={available}
@@ -736,7 +734,7 @@ export function DriverBoard({
           accept={accept}
           decline={decline}
         />
-      )}
+      ) : null}
 
       <p className="px-1 text-center text-xs text-muted">
         You see the customer&apos;s name, address and number once an order is yours, and

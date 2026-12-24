@@ -1808,7 +1808,7 @@ async function structureTier(): Promise<void> {
     const sweep = readFileSync(join(root, "src/lib/dispatch/sweep.ts"), "utf8");
     assert.match(sweep, /safe\(purgeProofPhotos\(now\)\)/, "a sweep part");
     assert.match(sweep, /rateLimit\("proof-retention-scan", 1, PROOF_RETENTION_EVERY_MS\)/, "latched");
-    assert.match(sweep, /proofPhotosRemoved,\s*\n?\s*\};/, "reported in the sweep result (and so by the cron route)");
+    assert.match(sweep, /return \{[^}]*\bproofPhotosRemoved,[^}]*\};/, "reported in the sweep result (and so by the cron route)");
     const route = readFileSync(join(root, "src/app/api/orders/[id]/proof/route.ts"), "utf8");
     assert.match(route, /case "photo_removed":[\s\S]{0,120}removed: true, message: PHOTO_REMOVED_TEXT/);
     const web = readFileSync(join(root, "src/components/orders/proof-of-delivery.tsx"), "utf8");

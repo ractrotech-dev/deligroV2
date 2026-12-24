@@ -3,6 +3,14 @@
     <!-- Onboarding a vendor: "Use my location" pins the shop where the manager stands. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <!-- The urgent-alert ring (RingService): a foreground media service that can light up a locked phone. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
+    <uses-permission android:name="android.permission.VIBRATE"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application
         android:label="Deligro Manager"
         android:name="${applicationName}"
@@ -33,7 +41,11 @@
         </activity>
         <!-- Ops pushes carry an in-app path. The app opens that screen itself
              (lib/core/push.dart); without this OneSignal would open a browser. -->
-        <!-- Draws pushes that carry a card (stat tiles, severity tiles). -->
+        <!-- Rings for a rider waiting on a decision and for an SOS, even when the app is closed. -->
+        <service android:name=".RingService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+        <!-- Starts and stops that ring; draws pushes that carry a card (stat tiles, severity tiles). -->
         <meta-data android:name="com.onesignal.NotificationServiceExtension"
             android:value="com.ractrotech.deligro.manager.CardNotificationExtension" />
         <meta-data android:name="com.onesignal.suppressLaunchURLs" android:value="true"/>

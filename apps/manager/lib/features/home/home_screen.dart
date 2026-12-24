@@ -14,6 +14,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/alert_bell.dart';
 import '../../widgets/async_view.dart';
 import '../../widgets/zone_picker.dart';
+import '../settings/ring_setup.dart';
 import 'dashboard_grid.dart';
 
 /// Home: greeting and the eighteen-figure dashboard (§1). A
@@ -71,6 +72,7 @@ class HomeScreen extends ConsumerWidget {
                         id: 'manager_notifications',
                         margin: const EdgeInsets.only(top: 12),
                       ),
+                      const RingWarningBanner(),
                       SoftReveal(
                         child: festival == null || festival.title.isEmpty
                             ? const SizedBox(width: double.infinity)

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:archive/archive.dart';
 import 'package:deligro_partner/core/documents.dart';
@@ -200,17 +201,24 @@ void main() {
       fssai: '12345678901234',
     );
 
-    test('GST splits into halves that add back up', () {
-      expect(splitGst(27), (cgst: 13, sgst: 14));
-      expect(splitGst(0), (cgst: 0, sgst: 0));
+    test('bill rows: the dishes less the shop\'s own discount, and nothing of the customer\'s bill', () {
+      expect(billRows(order), [('Item total', 530), ('Discount (FLAT10)', -43)]);
+      expect(order.shopAmount, 487);
     });
 
-    test('bill rows: items, discount by whom, fee, CGST/SGST, tip', () {
-      final rows = billRows(order);
-      expect(rows.first, ('Item total', 530));
-      expect(rows.any((r) => r.$1.startsWith('Discount (FLAT10)') && r.$2 == -43), isTrue);
-      expect(rows.where((r) => r.$1 == 'CGST' || r.$1 == 'SGST').fold(0, (s, r) => s + r.$2), 27);
-      expect(rows.last, ('Rider tip', 10));
+    test('a discount Deligro paid for does not lower the shop\'s amount', () {
+      final o = VendorOrder.fromJson(
+        fakeOrderJson('aa11aa11-0000-0000-0000-000000000001')..['discountFundedBy'] = 'platform',
+      );
+      expect(o.shopAmount, 530);
+      expect(billRows(o), [('Item total', 530)]);
+    });
+
+    test('no screen, alert or document reads the customer\'s bill', () {
+      final reads = RegExp(r'\b(?:o|order|live|_last)!?\.(?:total|deliveryFee|taxAmount|tip)\b');
+      for (final f in Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {
+        expect(reads.allMatches(f.readAsStringSync()).map((m) => m[0]), isEmpty, reason: f.path);
+      }
     });
 
     testWidgets('invoice, receipt, statement and report render as PDFs', (t) async {

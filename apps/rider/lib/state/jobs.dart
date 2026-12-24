@@ -49,11 +49,15 @@ class BoardNotifier extends Notifier<BoardState> {
   /// again (another user) belongs to the build before and is dropped.
   int _build = 0;
 
+  /// The delivery the rider chose to look at, of several; null follows the server.
+  String? _focus;
+
   @override
   BoardState build() {
     ref.watch(riderKeyProvider);
     _build++;
     _inFlight = null;
+    _focus = null;
     Future.microtask(() {
       if (ref.mounted) refresh();
     });
@@ -75,7 +79,7 @@ class BoardNotifier extends Notifier<BoardState> {
 
   Future<void> _load() async {
     final build = _build;
-    final RiderBoard board;
+    RiderBoard board;
     try {
       board = await ref.read(jobsRepoProvider).board();
     } catch (e) {
@@ -97,6 +101,9 @@ class BoardNotifier extends Notifier<BoardState> {
     if (serverNow != null) {
       ref.read(serverOffsetProvider.notifier).set(serverNow.difference(ref.read(clockProvider)()));
     }
+    // The server's order again once the chosen one is no longer theirs.
+    if (!board.actives.any((a) => a.orderId == _focus)) _focus = null;
+    board = board.focusedOn(_focus);
     state = BoardState(board: board);
 
     final cache = ref.read(activeCacheProvider);
@@ -113,33 +120,43 @@ class BoardNotifier extends Notifier<BoardState> {
     unawaited(ref.read(boardRingerProvider.notifier).sync(offline ? const RiderBoard() : board));
   }
 
-  /// Takes an offer. The ring for it ends as soon as the server says yes, the
-  /// board is asked again so it shows the delivery, and the rider's status is
+  /// Takes an offer. The ring for it ends at once, whatever the server says (the
+  /// rider has answered), the board is asked again so it shows the delivery, and the rider's status is
   /// re-read (the location service reports faster on a delivery). A refusal
   /// asks the board too, so the card shows what is true now, and is rethrown
   /// for the screen to explain.
   Future<void> accept(String orderId) async {
+    unawaited(ref.read(boardRingerProvider.notifier).answered(orderId));
     try {
       await ref.read(jobsRepoProvider).accept(orderId);
     } catch (e) {
       if (e is ApiException && !e.transient) await refresh(afterAction: true);
       rethrow;
     }
-    await ref.read(boardRingerProvider.notifier).answered(orderId);
     ref.invalidate(meProvider);
     await refresh(afterAction: true);
   }
 
   /// Turns an offer down with one of the server's reasons.
   Future<void> reject(String orderId, String reason, {String? note}) async {
+    unawaited(ref.read(boardRingerProvider.notifier).answered(orderId));
     try {
       await ref.read(jobsRepoProvider).reject(orderId, reason, note: note);
     } catch (e) {
       if (e is ApiException && !e.transient) await refresh(afterAction: true);
       rethrow;
     }
-    await ref.read(boardRingerProvider.notifier).answered(orderId);
     await refresh(afterAction: true);
+  }
+
+  /// Puts another of the rider's own deliveries on the screen.
+  void focus(String orderId) {
+    final board = state.board;
+    if (board == null || !board.actives.any((a) => a.orderId == orderId)) return;
+    _focus = orderId;
+    state = BoardState(board: board.focusedOn(orderId), error: state.error, fromCache: state.fromCache);
+    final active = state.board?.active;
+    if (active != null) unawaited(ref.read(activeCacheProvider).save(active));
   }
 }
 

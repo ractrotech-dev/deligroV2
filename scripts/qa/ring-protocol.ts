@@ -6,7 +6,7 @@
  */
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
-import { ringId, ringStartData, ringStopData, RING_TIMEOUT_SEC, RING_KEYS, RING_HELD_KEY, riderRingPush, vendorRingEnds, staleOfferee } from "../../src/lib/alerts/ring";
+import { ringId, ringStartData, ringStopData, RING_TIMEOUT_SEC, RING_KEYS, RING_HELD_KEY, riderRingPush, vendorRingEnds, staleOfferee, opsOrderSubject, OPS_NEW_ORDER_RING_SEC } from "../../src/lib/alerts/ring";
 import { pushBody } from "../../src/lib/notifications/push-body";
 
 let passed = 0;
@@ -108,7 +108,21 @@ check("re-offer stops the previous rider's ring", /staleOfferee\([\s\S]{0,200}st
 
 const dispatchSrc = src("src", "lib", "dispatch", "rider-dispatch.ts");
 check("ready-time ring is held only when this rider holds the offer", /notifyDriverPickupReady\(rider\.id, \{[^}]*held: offered/.test(dispatchSrc));
-check("the heads-up never says held: true", !/notifyDriverPickupOffered\(rider\.id, \{[^}]*held/.test(dispatchSrc) && /riderRing\(opts\.orderId, \{ held: false/.test(events));
+const headsUpSrc = events.slice(events.indexOf("export function notifyDriverPickupOffered"), events.indexOf("export function notifyDriverPickupReady"));
+check("the heads-up does not ring: nothing can be accepted until the food is packed", headsUpSrc.length > 0 && !headsUpSrc.includes("riderRing"));
+
+// --- managers hear about every new order ---
+check("the managers' new-order ring is ops:order:<orderId>", ringId("ops", opsOrderSubject(OID)) === `ops:order:${OID}`);
+check("it is shorter than the kitchen's", OPS_NEW_ORDER_RING_SEC < RING_TIMEOUT_SEC.vendor && ringStartData("ops", opsOrderSubject(OID), OPS_NEW_ORDER_RING_SEC).timeoutSec === OPS_NEW_ORDER_RING_SEC);
+const fn = (from: string) => { const i = events.indexOf(from); return i < 0 ? "" : events.slice(i, events.indexOf("\n}\n", i)); };
+check("a new order tells the shop and its managers", fn("export async function notifyVendorNewOrder").includes("notifyOpsNewOrder("));
+check("whatever ends the shop's ring ends the managers' ring", /ringStopData\("ops", opsOrderSubject\(orderId\)\)/.test(fn("export async function stopVendorRing")));
+for (const app of ["vendor/android/app/src/main/kotlin/com/ractrotech/deligro/partner", "rider/android/app/src/main/kotlin/com/ractrotech/deligro/rider", "manager/android/app/src/main/kotlin/com/ractrotech/deligro/manager"]) {
+  const name = app.split("/")[0];
+  const kt = (f: string) => src("apps", ...app.split("/"), f);
+  check(`${name}: opening or touching the app stops the ring`, /override fun onResume\(\)[\s\S]*hush\.onShown\(\)[\s\S]*override fun onUserInteraction\(\)[\s\S]*hush\.onTouched\(\)/.test(kt("MainActivity.kt")) && kt("RingHush.kt").includes("RingService.quiet(activity)"));
+  check(`${name}: the phone opening itself for a ring does not`, /setFullScreenIntent\(openApp\([^)]*auto = true\), true\)/.test(kt("RingService.kt")) && kt("RingHush.kt").includes("if (openedByRing && !lockedThen) return"));
+}
 check("dispatch passes the live offer window to the ring", /windowSeconds/.test(dispatchSrc.slice(dispatchSrc.indexOf("notifyDriverPickupReady("), dispatchSrc.indexOf("notifyDriverPickupReady(") + 300)) && dispatchSrc.includes("await getOfferWindowSeconds()"));
 check("order-events builds rider rings from riderRingPush, with no fixed 180 s", events.includes("riderRingPush(") && !/ttlSec: RING_TIMEOUT_SEC\.rider/.test(events));
 

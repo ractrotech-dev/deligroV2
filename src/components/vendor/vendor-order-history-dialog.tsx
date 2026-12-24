@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
 import { PortalToShell } from "@/components/shared/portal-to-shell";
 import { formatINR } from "@/lib/utils/format";
+import { shopAmount } from "@/lib/orders/shop-amount";
 import { cn } from "@/lib/utils/cn";
 import type { KitchenOrder } from "@/lib/roles-data";
 import type { VendorHistoryRange } from "@/types/vendor-orders";
@@ -101,7 +102,7 @@ function ArchiveOrderCard({
               {order.placedAt}
             </span>
             <span className="text-data font-bold text-ink">
-              {formatINR(order.total)}
+              {formatINR(shopAmount(order))}
             </span>
           </div>
         </div>

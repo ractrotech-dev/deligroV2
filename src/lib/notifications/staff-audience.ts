@@ -1,5 +1,5 @@
 import type { FeatureKey } from "@/lib/features/catalog";
-import type { OpsAlertKind } from "@/lib/ops-alerts/kinds";
+import { OPS_ALERT_KINDS, type OpsAlertKind } from "@/lib/ops-alerts/kinds";
 
 /**
  * Who on the operations side hears about something — pure, so the rule is
@@ -7,8 +7,19 @@ import type { OpsAlertKind } from "@/lib/ops-alerts/kinds";
  * loads the rows it needs.
  */
 
-/** What staff are told about: an alert kind, or activity on a ticket they hold. */
-export type StaffKind = OpsAlertKind | "ticket_activity" | "ops_notice";
+/** What staff are told about: an alert kind, a new order, or activity on a ticket they hold. */
+export type StaffKind = OpsAlertKind | "ticket_activity" | "ops_notice" | "order_new";
+
+/**
+ * The push switches in the Manager app: the alert kinds, and new orders. A new
+ * order is not an alert (it has no rule and no threshold), so it is not in
+ * OPS_ALERT_KINDS.
+ */
+export const STAFF_PUSH_KINDS = [{ kind: "order_new", en: "New orders" }, ...OPS_ALERT_KINDS] as const;
+
+export function isStaffPushKind(value: unknown): value is (typeof STAFF_PUSH_KINDS)[number]["kind"] {
+  return typeof value === "string" && STAFF_PUSH_KINDS.some((k) => k.kind === value);
+}
 
 export interface StaffAudience {
   /** The zone the thing happened in; null = platform-wide. */

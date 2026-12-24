@@ -219,6 +219,16 @@ class VendorOrder {
   final DateTime? invoiceAt;
   final List<OrderEvent> events;
 
+  /// What this order is worth to the shop: its dishes, less a discount the shop
+  /// gave. The only amount the app shows for an order. [total], [deliveryFee],
+  /// [taxAmount] and [tip] are the customer's bill and are never on a screen, a
+  /// bill or an alert (client, 2026-12-24). A discount with no recorded funder is
+  /// the shop's, as on the settlement.
+  int get shopAmount => (itemsSubtotal - ownDiscount).clamp(0, itemsSubtotal);
+
+  /// The discount the shop paid for; 0 when Deligro did.
+  int get ownDiscount => discountFundedBy == 'platform' ? 0 : discount;
+
   int get itemCount => lines.fold(0, (n, l) => n + l.qty);
 
   bool get isCod => paymentMethod == 'cod';

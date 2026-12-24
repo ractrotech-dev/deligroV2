@@ -18,6 +18,7 @@ import 'package:deligro_rider/models/jobs.dart';
 import 'package:deligro_rider/models/queued_action.dart';
 import 'package:deligro_rider/models/rider_me.dart';
 import 'package:deligro_rider/state/clock.dart';
+import 'package:deligro_rider/state/jobs.dart';
 import 'package:deligro_rider/state/prefs.dart';
 import 'package:deligro_rider/state/providers.dart';
 import 'package:deligro_rider/theme/app_theme.dart';
@@ -674,14 +675,56 @@ void main() {
       expect(find.byKey(const Key('jobs-stale')), findsNothing);
     });
 
-    testWidgets('with an active delivery the tab shows it, not the offers', (tester) async {
+    testWidgets('during a delivery, orders open to everyone are folded away until asked for', (tester) async {
       final jobs = _FakeJobs(RiderBoard(active: _active(), offers: [
         _offer(_open, code: 'DL-4822', shop: 'Annapurna Kitchen'),
       ]));
       await _pump(tester, jobs: jobs);
       expect(find.byKey(const Key('active-delivery')), findsOneWidget);
       expect(find.byKey(const Key('offer-row-$_open')), findsNothing);
-      expect(find.byKey(const Key('offer-card-$_open')), findsNothing);
+      await tester.tap(find.text('1 more order you can take'));
+      await _settle(tester);
+      expect(find.byKey(const Key('offer-row-$_open')), findsOneWidget);
+    });
+
+    testWidgets('an order held for a rider with a delivery is on screen, silent once answered, and can be taken', (tester) async {
+      final clock = _Clock(DateTime.utc(2026, 10, 21, 10));
+      final first = _active();
+      final second = RiderActive.fromJson({..._active().toJson(), 'orderId': _open, 'deliveryId': 'd2', 'code': 'DL-4822'});
+      final jobs = _FakeJobs(RiderBoard(active: first, offers: [
+        _offer(_open, code: 'DL-4822', shop: 'Annapurna Kitchen', held: true, expires: clock.now.add(const Duration(minutes: 2))),
+      ]))
+        ..afterAccept = (_) => RiderBoard(active: first, actives: [first, second]);
+      final h = await _pump(tester, jobs: jobs, clock: clock);
+      expect(find.byKey(const Key('active-delivery')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('accept-$_open')));
+      await _settle(tester);
+      expect(jobs.accepted, [_open]);
+      expect(h.ring.calls.last, 'stop rider:$_open');
+      // Both are theirs now, and either can be put on screen.
+      expect(find.text('You have 2 orders'), findsOneWidget);
+      expect(h.container.read(boardProvider).board!.active!.orderId, _held);
+      await tester.tap(find.byKey(const Key('my-order-$_open')));
+      await _settle(tester);
+      expect(h.container.read(boardProvider).board!.active!.orderId, _open);
+      // The next poll keeps the choice; when that order is done, the other is up.
+      await _tick(tester, clock, 5);
+      expect(h.container.read(boardProvider).board!.active!.orderId, _open);
+      jobs.current = RiderBoard(active: first, actives: [first]);
+      await _tick(tester, clock, 5);
+      expect(h.container.read(boardProvider).board!.active!.orderId, _held);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a refused accept stops the siren too', (tester) async {
+      final clock = _Clock(DateTime.utc(2026, 10, 21, 10));
+      final jobs = _FakeJobs(_offers(clock))..acceptError = ApiException(409, 'already_taken');
+      final h = await _pump(tester, jobs: jobs, clock: clock);
+      await tester.tap(find.byKey(const Key('accept-$_held')));
+      await _settle(tester);
+      await _tick(tester, clock, 5);
+      expect(h.ring.calls.where((c) => c == 'start rider:$_held').length, lessThanOrEqualTo(1));
+      expect(h.ring.calls.last, 'stop rider:$_held');
     });
 
     testWidgets('no signal mid-delivery: the copy on the phone is shown', (tester) async {

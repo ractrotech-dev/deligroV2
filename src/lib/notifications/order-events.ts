@@ -6,7 +6,14 @@ import { formatINR } from "@/lib/utils/format";
 import type { PushOptions, PushText } from "./onesignal";
 import { ORDER_STEP, orderProgressCard } from "./push-card";
 import { notifyUser, notifyUsers, pushTransport, recordNotification, type VendorNotificationCategory } from "./notify-user";
-import { ringStartData, ringStopData, riderRingPush, RING_TIMEOUT_SEC } from "@/lib/alerts/ring";
+import {
+  OPS_NEW_ORDER_RING_SEC,
+  opsOrderSubject,
+  ringStartData,
+  ringStopData,
+  riderRingPush,
+  RING_TIMEOUT_SEC,
+} from "@/lib/alerts/ring";
 import { exceptionLabel, isRequestKind, type ExceptionKind } from "@/lib/rider/exception-rules";
 import type { NotificationCategory } from "@/lib/rider/notification-prefs";
 import { notifyStaff, type StaffKind } from "./ops-notify";
@@ -223,6 +230,8 @@ type OpsPushOptions = PushOptions & {
   riderId?: string;
   kind?: StaffKind;
   force?: boolean;
+  /** False: a push only, no row in the app's inbox. */
+  inbox?: boolean;
 };
 
 async function notifyOps(heading: PushText, message: PushText, url: string, opts: OpsPushOptions = {}): Promise<void> {
@@ -231,7 +240,7 @@ async function notifyOps(heading: PushText, message: PushText, url: string, opts
 
 /** `notifyOps`, answering whether the push reached anyone (false when push is not configured). */
 async function opsPush(heading: PushText, message: PushText, url: string, opts: OpsPushOptions = {}): Promise<boolean> {
-  const { zoneId, orderId, riderId, kind, force, ...push } = opts;
+  const { zoneId, orderId, riderId, kind, force, inbox, ...push } = opts;
   try {
     let zone = zoneId ?? null;
     if (!zone && orderId) zone = await orderZoneId(orderId);
@@ -244,7 +253,7 @@ async function opsPush(heading: PushText, message: PushText, url: string, opts: 
       { zoneId: zone, kind: kind ?? "ops_notice", force },
       { title: heading.en, body: message.en },
       { url: link.url, ...link.data },
-      { push, inbox: !push.silent }
+      { push, inbox: inbox !== false && !push.silent }
     );
     return result.pushed > 0;
   } catch {
@@ -302,11 +311,21 @@ const riderRing = (orderId: string, opts: { held: boolean; windowSeconds?: numbe
  * stop delivered at normal priority still lands; the open board and the
  * ring's own timeout cover the rest.
  */
-export function stopVendorRing(orderId: string): Promise<void> {
-  return notifyVendor(orderId, { en: "" }, { en: "" }, {
-    silent: true,
-    data: { ...ringStopData("vendor", orderId) },
-  });
+export async function stopVendorRing(orderId: string): Promise<void> {
+  await Promise.all([
+    notifyVendor(orderId, { en: "" }, { en: "" }, {
+      silent: true,
+      data: { ...ringStopData("vendor", orderId) },
+    }),
+    // The managers were rung for the same order, and it is dealt with for them too.
+    notifyOps({ en: "" }, { en: "" }, "/manager", {
+      orderId,
+      kind: "order_new",
+      force: true,
+      silent: true,
+      data: { ...ringStopData("ops", opsOrderSubject(orderId)) },
+    }),
+  ]);
 }
 
 export function stopRiderRing(driverId: string, orderId: string): Promise<void> {
@@ -465,6 +484,10 @@ export function notifyPaymentFailed(orderId: string): Promise<void> {
  *
  * `readyInMinutes` is the kitchen leg from `kitchenPrepMinutes` — the same
  * number the customer's countdown is built on, so the two cannot disagree.
+ *
+ * A normal notification, not a ring: there is nothing to accept until the food is
+ * packed, so nothing the rider did could stop the siren (client, 2026-12-24). The
+ * ring comes with `notifyDriverPickupReady`, when Accept is there.
  */
 export function notifyDriverPickupOffered(
   driverId: string,
@@ -474,8 +497,6 @@ export function notifyDriverPickupOffered(
     readyInMinutes: number;
     /** Shown so the rider can judge whether to set off now. */
     pickupArea?: string | null;
-    /** The live offer window (seconds), for the ring's length. */
-    windowSeconds?: number;
   }
 ): Promise<void> {
   const id = shortOrderId(opts.orderId);
@@ -485,7 +506,7 @@ export function notifyDriverPickupOffered(
     "offers",
     { en: "Pickup coming your way 🛵" },
     { en: `${opts.restaurantName}${where} is cooking order #${id} — ready in about ${opts.readyInMinutes} min. Head over.` },
-    { url: `/jobs/${opts.orderId}`, data: { orderId: opts.orderId }, push: riderRing(opts.orderId, { held: false, windowSeconds: opts.windowSeconds }) }
+    { url: `/jobs/${opts.orderId}`, data: { orderId: opts.orderId } }
   );
 }
 
@@ -877,7 +898,48 @@ export async function notifyVendorNewOrder(
 ): Promise<void> {
   // The admin-managed SMS (Admin → Settings → Vendor SMS), alongside the push.
   // Best effort and self-contained: it never throws.
-  await Promise.all([pushVendorNewOrder(orderId, itemCount), smsVendorNewOrder(orderId, itemCount)]);
+  await Promise.all([
+    pushVendorNewOrder(orderId, itemCount),
+    smsVendorNewOrder(orderId, itemCount),
+    notifyOpsNewOrder(orderId, itemCount),
+  ]);
+}
+
+/**
+ * The same moment, for the managers of the order's zone and the admins. Until
+ * 2026-12-24 they were told only when something had gone wrong, so a manager's
+ * phone stayed silent all day. It rings `ops:order:<orderId>`; `stopVendorRing`
+ * ends it when the shop, a manager or a cancellation deals with the order. No
+ * inbox row: the Orders tab is the list. "New orders" in the app's alert
+ * settings turns it off per person.
+ */
+async function notifyOpsNewOrder(orderId: string, itemCount?: number): Promise<void> {
+  const id = shortOrderId(orderId);
+  const shop = await orderShopName(orderId);
+  const items = itemCount && itemCount > 0 ? ` · ${itemCount} item${itemCount > 1 ? "s" : ""}` : "";
+  await notifyOps(
+    { en: "New order 🔔" },
+    { en: `Order #${id}${shop ? ` at ${shop}` : ""}${items} is waiting for the shop to accept.` },
+    `/admin/orders/${orderId}`,
+    {
+      orderId,
+      kind: "order_new",
+      inbox: false,
+      priority: 10,
+      ttlSec: OPS_NEW_ORDER_RING_SEC,
+      data: { ...ringStartData("ops", opsOrderSubject(orderId), OPS_NEW_ORDER_RING_SEC) },
+    }
+  );
+}
+
+async function orderShopName(orderId: string): Promise<string | null> {
+  try {
+    const { data } = await createAdminClient().from("orders").select("restaurants(name)").eq("id", orderId).maybeSingle();
+    const shop = (data as { restaurants: { name: string | null } | { name: string | null }[] | null } | null)?.restaurants;
+    return (Array.isArray(shop) ? shop[0] : shop)?.name?.trim() || null;
+  } catch {
+    return null;
+  }
 }
 
 function pushVendorNewOrder(orderId: string, itemCount?: number): Promise<void> {
@@ -1021,8 +1083,8 @@ export function notifyOpsNoRider(
 /**
  * A manager escalated an order as an emergency (§3.15): an urgent,
  * high-priority push to every admin and to the managers of the order's zone.
- * The Manager app has no ringing service, so this is the loudest thing it can
- * receive; the escalation sheet says exactly that.
+ * It does not ring: nothing would stop the ring when somebody takes the order
+ * on. The escalation sheet says it is a notification.
  */
 export function notifyOpsEmergency(
   orderId: string,

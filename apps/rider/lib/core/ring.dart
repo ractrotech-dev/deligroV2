@@ -274,9 +274,15 @@ final ringChannelProvider = Provider<RingChannel>((_) => RingChannel());
 /// board, and never starts again for one the rider has just answered.
 class BoardRinger extends Notifier<Set<String>> {
   final _answered = <String>{};
+  bool _opened = false;
 
   @override
   Set<String> build() => const {};
+
+  /// The app was opened or came back to the front. That is an answer to the
+  /// siren (client, 2026-12-24): RingHush.kt stops it, and the offers on the
+  /// next board count as seen, so it does not start again for them here.
+  void opened() => _opened = true;
 
   Future<void> sync(RiderBoard board) async {
     // The offer's window is counted on the server's clock.
@@ -288,6 +294,10 @@ class BoardRinger extends Notifier<Set<String>> {
       for (final o in board.offers)
         if (_holding(o, now) && !_answered.contains(o.orderId)) riderRingId(o.orderId): o,
     };
+    if (_opened) {
+      _opened = false;
+      state = {...state, ...wanted.keys};
+    }
     final stop = state.difference(wanted.keys.toSet());
     final start = wanted.keys.toSet().difference(state);
     if (stop.isEmpty && start.isEmpty) return;

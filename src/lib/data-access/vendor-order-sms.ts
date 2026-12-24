@@ -6,6 +6,7 @@ import { orderSmsConfigured, sendOrderSms } from "@/lib/sms/order-sms";
 import { shortOrderId } from "@/lib/utils/order-map";
 import { captureError } from "@/lib/obs/emit";
 import { rateLimit } from "@/lib/rate-limit";
+import { orderFoodValue } from "@/lib/settlements/math";
 import { readAllRows, readInChunks } from "@/lib/data-access/read-all";
 import {
   DEFAULT_ORDER_SMS_TEMPLATE,
@@ -211,7 +212,7 @@ export async function smsVendorNewOrder(orderId: string, itemCount?: number): Pr
     const supabase = createAdminClient();
     const { data: order, error } = await supabase
       .from("orders")
-      .select("total, delivery_instructions, restaurant_id, customer_id, restaurants(name, owner_id, owner_mobile, shop_phone), order_items(name, qty)")
+      .select("total, delivery_fee, tax_amount, tip, discount, discount_funded_by, delivery_instructions, restaurant_id, customer_id, restaurants(name, owner_id, owner_mobile, shop_phone), order_items(name, qty)")
       .eq("id", orderId)
       .maybeSingle();
     if (error) throw error;
@@ -266,7 +267,17 @@ export async function smsVendorNewOrder(orderId: string, itemCount?: number): Pr
       items: String(items || 1),
       dishes: orderDishes(lines),
       instructions: orderInstructions(order.delivery_instructions as string | null),
-      total: String(Math.round(Number(order.total ?? 0))),
+      // The shop's own sale, as on its board: not the delivery charge or the tax.
+      total: String(
+        orderFoodValue({
+          total: Number(order.total) || 0,
+          deliveryFee: Number(order.delivery_fee) || 0,
+          taxAmount: Number(order.tax_amount) || 0,
+          tip: Number(order.tip) || 0,
+          discount: Number(order.discount) || 0,
+          discountFundedBy: order.discount_funded_by === "platform" ? "platform" : "vendor",
+        })
+      ),
     });
     await sendOrderSms(to, message);
   } catch (e) {

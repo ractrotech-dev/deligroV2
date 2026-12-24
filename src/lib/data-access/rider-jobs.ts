@@ -156,6 +156,8 @@ export interface RiderBoard {
   offers: RiderOffer[];
   upcoming: RiderUpcoming[];
   active: RiderActive | null;
+  /** Every delivery the rider holds, `active` first. Apps before 2.5.0 read only `active`. */
+  actives: RiderActive[];
   offerWindowSeconds: number;
   /**
    * The server's clock when this board was built (ISO). The app keeps the gap
@@ -589,15 +591,15 @@ interface ActiveDeliveryRow {
   distance_km?: number | null;
 }
 
+/** More than any rider carries at once; a bound on the read, not a rule. */
+const MAX_ACTIVE = 10;
+
 /**
- * The rider's delivery in flight, on whatever stamp columns this database has. Staff can
- * assign more than one: food already collected comes first (`picked_up` sorts after
- * `assigned`), then the oldest, so a new job never hides what the rider is carrying.
+ * The rider's deliveries in flight, on whatever stamp columns this database has. Food
+ * already collected comes first (`picked_up` sorts after `assigned`), then the oldest,
+ * so a new job never hides what the rider is carrying.
  */
-async function readActiveDelivery(
-  supabase: AdminClient,
-  driverId: string
-): Promise<ActiveDeliveryRow | null> {
+async function readActiveDeliveries(supabase: AdminClient, driverId: string): Promise<ActiveDeliveryRow[]> {
   for (let attempt = 0; attempt < 2; attempt++) {
     const withStamps = !columnKnownMissing(HANDOVER_COLUMNS);
     const { data, error } = await supabase
@@ -607,11 +609,11 @@ async function readActiveDelivery(
       .in("status", ["assigned", "picked_up"])
       .order("status", { ascending: false })
       .order("assigned_at", { ascending: true })
-      .limit(1)
+      .limit(MAX_ACTIVE)
       .overrideTypes<ActiveDeliveryRow[]>();
     if (!error) {
       if (withStamps) rememberColumn(HANDOVER_COLUMNS, true);
-      return data?.[0] ?? null;
+      return data ?? [];
     }
     if (
       withStamps &&
@@ -623,7 +625,7 @@ async function readActiveDelivery(
     }
     throw error;
   }
-  return null;
+  return [];
 }
 
 /** The spec's status table: `deliveries.status` plus the stamps. */
@@ -713,16 +715,13 @@ async function readShopPhone(supabase: AdminClient, orderId: string): Promise<st
 
 async function readActive(
   supabase: AdminClient,
-  driverId: string,
+  delivery: ActiveDeliveryRow,
   presence: RiderPresence | null,
   settings: PlatformSettings,
   canCall: boolean,
   canAddChange: boolean,
   now: number
 ): Promise<RiderActive | null> {
-  const delivery = await readActiveDelivery(supabase, driverId);
-  if (!delivery) return null;
-
   const [order] = await selectOrders((columns) =>
     supabase
       .from("orders")
@@ -837,15 +836,20 @@ export async function getRiderBoard(
   const canCall = opts.canCall ?? features["driver.call_customer"] !== false;
   const canAddChange = opts.canAddChange ?? features["driver.cod_change"] !== false;
 
-  const [{ offers, upcoming }, active] = await Promise.all([
+  const [{ offers, upcoming }, actives] = await Promise.all([
     readOffersAndUpcoming(supabase, driverId, presence, windowSeconds, settings, now),
-    readActive(supabase, driverId, presence, settings, canCall, canAddChange, now),
+    readActiveDeliveries(supabase, driverId).then(async (held) =>
+      (
+        await Promise.all(held.map((d) => readActive(supabase, d, presence, settings, canCall, canAddChange, now)))
+      ).filter((a): a is RiderActive => a !== null)
+    ),
   ]);
 
   return {
     offers,
     upcoming,
-    active,
+    active: actives[0] ?? null,
+    actives,
     offerWindowSeconds: windowSeconds,
     serverNow: new Date(now).toISOString(),
     routingBaseUrl: settings.routingBaseUrl?.trim() || null,

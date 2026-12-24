@@ -12,9 +12,6 @@ List<Map<String, dynamic>> _list(Object? v) => [
 /// What the Payments screen breaks the money into (requirements §4).
 class PaymentsBreakdown {
   const PaymentsBreakdown({
-    this.orderValue = 0,
-    this.collectedOnline = 0,
-    this.collectedCash = 0,
     this.foodSales = 0,
     this.vendorDiscounts = 0,
     this.commission = 0,
@@ -26,9 +23,6 @@ class PaymentsBreakdown {
   });
 
   factory PaymentsBreakdown.fromJson(Map<String, dynamic> j) => PaymentsBreakdown(
-    orderValue: _n(j['orderValue']),
-    collectedOnline: _n(j['collectedOnline']),
-    collectedCash: _n(j['collectedCash']),
     foodSales: _n(j['foodSales']),
     vendorDiscounts: _n(j['vendorDiscounts']),
     commission: _n(j['commission']),
@@ -39,9 +33,6 @@ class PaymentsBreakdown {
     pendingSettlement: _n(j['pendingSettlement']),
   );
 
-  final int orderValue;
-  final int collectedOnline;
-  final int collectedCash;
   final int foodSales;
   final int vendorDiscounts;
   final int commission;

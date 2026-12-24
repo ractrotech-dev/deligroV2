@@ -28,6 +28,8 @@ final jobsRoute = GoRoute(path: jobsPath, builder: (_, _) => const JobsScreen())
 const jobsPollEvery = Duration(seconds: 5);
 
 /// The Jobs tab: what the rider is carrying, or the offers waiting for them.
+/// A rider who is carrying an order can take another: new offers sit above the
+/// delivery, and so does the switch between the orders they hold.
 ///
 /// The board is asked again every 5 s while this tab is showing and the app is
 /// in front, and at once when the rider comes back. Offers count down against
@@ -59,6 +61,10 @@ class _JobsScreenState extends ConsumerState<JobsScreen> with WidgetsBindingObse
   /// The last refusal, in words, until the next action or the rider closes it.
   String? _notice;
   bool _noticeOpensProfile = false;
+
+  /// During a delivery the orders open to everyone are folded away; one held
+  /// for this rider never is.
+  bool _showOpenOffers = false;
 
   bool get _running => _tabShowing && _appInFront;
 
@@ -199,12 +205,22 @@ class _JobsScreenState extends ConsumerState<JobsScreen> with WidgetsBindingObse
           ? const ListSkeleton(key: Key('jobs-loading'), label: 'Loading orders', count: 2, lines: 4)
           : ErrorRetry(error: state.error!, onRetry: () => _board.refresh());
     } else if (board.active != null || finished != null) {
-      body = ActiveDeliveryScreen(
-        active: board.active,
-        finished: finished,
-        fromCache: state.fromCache,
-        stale: state.stale,
-        routingBaseUrl: board.routingBaseUrl,
+      body = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (board.actives.length > 1)
+            _MyOrders(actives: board.actives, shown: board.active?.orderId, onPick: _board.focus),
+          if (board.offers.isNotEmpty && !offline) _offersDuringDelivery(board),
+          Expanded(
+            child: ActiveDeliveryScreen(
+              active: board.active,
+              finished: finished,
+              fromCache: state.fromCache,
+              stale: state.stale,
+              routingBaseUrl: board.routingBaseUrl,
+            ),
+          ),
+        ],
       );
     } else if (offline) {
       body = _scroll(const _OfflineState());
@@ -286,6 +302,51 @@ class _JobsScreenState extends ConsumerState<JobsScreen> with WidgetsBindingObse
         ],
       );
 
+  /// New offers over the delivery in hand, in at most two fifths of the screen.
+  Widget _offersDuringDelivery(RiderBoard board) {
+    final c = context.colors;
+    final now = _serverNow;
+    final held = [for (final o in board.offers) if (OfferTiming.of(o, now).held) o];
+    final open = [for (final o in board.offers) if (!OfferTiming.of(o, now).held) o];
+    final rows = [...held, if (_showOpenOffers) ...open];
+    return Container(
+      key: const Key('offers-during-delivery'),
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .4),
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, o) in rows.indexed) ...[
+              if (i > 0) const SizedBox(height: 10),
+              OfferRow(
+                offer: o,
+                now: now,
+                busy: _answering != null,
+                onAccept: () => _accept(o),
+                onReject: () => _reject(o),
+              ),
+            ],
+            if (open.isNotEmpty)
+              TextButton.icon(
+                key: const Key('toggle-open-offers'),
+                onPressed: () => setState(() => _showOpenOffers = !_showOpenOffers),
+                icon: Icon(_showOpenOffers ? Icons.expand_less_rounded : Icons.expand_more_rounded),
+                label: Text(
+                  _showOpenOffers
+                      ? 'Hide other orders'
+                      : open.length == 1
+                      ? '1 more order you can take'
+                      : '${open.length} more orders you can take',
+                  style: TextStyle(color: c.accentInk, fontWeight: FontWeight.w700),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   List<Widget> _offerChildren(BoardState state, RiderBoard board) {
     final now = _serverNow;
     final onBreak = phaseOf(ref.read(availabilityProvider), _clockNow) == RiderPhase.onBreak;
@@ -325,6 +386,52 @@ class _JobsScreenState extends ConsumerState<JobsScreen> with WidgetsBindingObse
         ],
       ],
     ];
+  }
+}
+
+/// The orders the rider holds, one chip each; the one on screen is marked.
+class _MyOrders extends StatelessWidget {
+  const _MyOrders({required this.actives, required this.shown, required this.onPick});
+
+  final List<RiderActive> actives;
+  final String? shown;
+  final ValueChanged<String> onPick;
+
+  static String _leg(RiderActive a) =>
+      a.status.index <= RiderDeliveryStatus.arrivedPickup.index ? 'Pick up' : 'Deliver';
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Padding(
+      key: const Key('my-orders'),
+      padding: const EdgeInsets.fromLTRB(16, 6, 0, 2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('You have ${actives.length} orders', style: TextStyle(color: c.muted, fontWeight: FontWeight.w700)),
+          // Wraps rather than scrolls: with large text a second order would
+          // otherwise sit off the edge, out of sight.
+          Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: Wrap(
+              spacing: 8,
+              children: [
+                for (final a in actives)
+                  ChoiceChip(
+                    key: Key('my-order-${a.orderId}'),
+                    showCheckmark: false,
+                    selected: a.orderId == shown,
+                    onSelected: (_) => onPick(a.orderId),
+                    tooltip: a.shop.name,
+                    label: Text('${_leg(a)} ${a.code}'),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 

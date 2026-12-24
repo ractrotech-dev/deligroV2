@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/push.dart';
+import 'core/ring.dart';
 import 'core/secure_screens.dart';
 import 'core/updates.dart';
 import 'models/account.dart';
@@ -10,6 +11,7 @@ import 'router.dart';
 import 'state/festival.dart';
 import 'state/prefs.dart';
 import 'state/providers.dart';
+import 'state/session.dart';
 import 'theme/app_theme.dart';
 import 'widgets/splash.dart';
 
@@ -25,6 +27,10 @@ class _ManagerAppState extends ConsumerState<ManagerApp> with WidgetsBindingObse
   DateTime _updateCheckedAt = DateTime.now();
   bool _updateOffered = false;
 
+  /// Where a tapped ring wants to go, held until the manager record is in:
+  /// before that the router would only send it back to the boot screen.
+  String? _ringPath;
+
   @override
   void initState() {
     super.initState();
@@ -37,6 +43,24 @@ class _ManagerAppState extends ConsumerState<ManagerApp> with WidgetsBindingObse
       ).start();
       // Finance and customer screens stay out of screenshots and the recents thumbnail.
       _secure = SecureScreenController(router: ref.read(routerProvider))..start();
+      _takeTappedRing();
+    });
+  }
+
+  Future<void> _takeTappedRing() async {
+    final path = ringPath(await ref.read(ringChannelProvider).takeTapped());
+    if (path == null || !mounted) return;
+    _ringPath = path;
+    if (ref.read(managerMeProvider).hasValue) _openRingPath();
+  }
+
+  void _openRingPath() {
+    final path = _ringPath;
+    if (path == null || ref.read(managerMeProvider).value == null) return;
+    _ringPath = null;
+    // After the frame in which the router leaves the boot screen.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(routerProvider).push(path);
     });
   }
 
@@ -52,6 +76,7 @@ class _ManagerAppState extends ConsumerState<ManagerApp> with WidgetsBindingObse
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
+    _takeTappedRing();
     final now = DateTime.now();
     if (now.difference(_updateCheckedAt) < updateRecheckEvery) return;
     _updateCheckedAt = now;
@@ -72,6 +97,7 @@ class _ManagerAppState extends ConsumerState<ManagerApp> with WidgetsBindingObse
   @override
   Widget build(BuildContext context) {
     ref.listen(updateProvider, (_, next) => _offerUpdate(next.value));
+    ref.listen(managerMeProvider, (_, _) => _openRingPath());
     final festival = ref.watch(festivalProvider);
     return MaterialApp.router(
       title: 'Deligro Manager',

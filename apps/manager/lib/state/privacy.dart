@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../config/env.dart';
 import '../core/api.dart';
+import '../core/ring.dart';
 import 'prefs.dart';
 import 'providers.dart';
 
@@ -24,7 +25,20 @@ final permissionGateProvider = Provider<PermissionGate>((ref) {
 
 /// The phone. Tests put their own here.
 final permissionDeviceProvider = Provider<PermissionDevice>(
-  (ref) => const PhoneDevice(pushConfigured: Env.oneSignalAppId != ''),
+  (ref) => PhoneDevice(
+    pushConfigured: Env.oneSignalAppId.isNotEmpty,
+    ring: RingAccess(
+      ready: () async {
+        final setup = await ref.read(ringChannelProvider).setup();
+        return setup == null ? null : setup.fullScreen && setup.batteryUnrestricted;
+      },
+      open: () async {
+        final ring = ref.read(ringChannelProvider);
+        final setup = await ring.setup();
+        await ring.openSettings(setup?.fullScreen == false ? 'fullScreen' : 'battery');
+      },
+    ),
+  ),
 );
 
 final privacyApiProvider = Provider<PrivacyApi>((ref) {

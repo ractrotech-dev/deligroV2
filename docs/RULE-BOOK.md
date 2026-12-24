@@ -12,6 +12,8 @@ wrong. Add new rules here as the owner decides them.
 - **Deligro pays the shop** on the shop's weekly or monthly settlement.
 - **What a shop gets for each order:** customer paid, less delivery, tax and tip, less
   Deligro's cut (commission, GST on commission, other charges).
+- **The Shop app shows only the shop's own amount:** its dishes less its own discount. Delivery charges, taxes,
+  tips and what the customer pays are not shown on orders, alerts, messages or bills. (Client, 2026-12-24.)
 - **Commission is exact:** the percentage is worked out in whole numbers and half a rupee goes up. ₹50 at
   29% is ₹14.50, so ₹15. (2026-12-23, see "Decided for the owner".)
 - **No GST is added on commission:** it stays 0% until Deligro has a GST registration. Then the owner sets
@@ -105,6 +107,16 @@ for everyone or for one person or shop.
 
 - Opening the rider app or the rider website puts the rider online by itself. A rider
   who switches off stays off until 4 am the next day, or until they switch on again.
+- **A rider can accept another order while carrying one.** There is no limit on how many. The app shows the
+  food already collected first, and the rider can switch between orders. (Client, 2026-12-24.)
+
+## Alerts and ringing
+
+- **Opening the app stops the ring** in the Shop, Rider and Manager apps, and so does touching the screen. Orders
+  that were waiting don't ring again; the next new one does. (Client, 2026-12-24.)
+- **Managers hear about every new order** in their area, and so does the admin panel's staff. It rings until the
+  shop answers, 1 minute at most. A manager can switch it off under notifications.
+- A rider's "food is being cooked" notice is an ordinary notification. The ring is for an order they can accept.
 
 ## Rider cash
 

@@ -119,6 +119,7 @@ export function staffCardFor(kind: string): PushCard {
   switch (kind) {
     case "incident":
       return { tone: "red" };
+    case "order_new":
     case "order_needs_intervention":
     case "order_unassigned":
       return { tone: "orange" };

@@ -56,7 +56,15 @@ class FixtureJobsRepository implements JobsRepository {
   List<Map<String, dynamic>> get _upcoming => (_state['upcoming'] as List).cast<Map<String, dynamic>>();
 
   @override
-  Future<RiderBoard> board() async => RiderBoard.fromJson(_state);
+  Future<RiderBoard> board() async {
+    final next = _next;
+    // The one in hand is done: the next one the rider took is up.
+    if (_active == null && next.isNotEmpty) _state = {..._state, 'active': next.first, 'next': next.sublist(1)};
+    return RiderBoard.fromJson({..._state, 'actives': [?_active, ..._next]});
+  }
+
+  /// Orders taken while one was in hand.
+  List<Map<String, dynamic>> get _next => ((_state['next'] as List?) ?? const []).cast<Map<String, dynamic>>();
 
   @override
   Future<void> accept(String orderId) async {
@@ -65,12 +73,13 @@ class FixtureJobsRepository implements JobsRepository {
         .map((u) => u['offer'] as Map<String, dynamic>)
         .where((o) => o['orderId'] == orderId)
         .firstOrNull;
-    if (offer == null || _active != null) throw ApiException(409, 'already_taken');
+    if (offer == null) throw ApiException(409, 'already_taken');
+    final taken = FixtureData.activeFromOffer(offer, now: _now);
     _state = {
       ..._state,
       'offers': _offers.where((o) => o['orderId'] != orderId).toList(),
       'upcoming': _upcoming.where((u) => (u['offer'] as Map)['orderId'] != orderId).toList(),
-      'active': FixtureData.activeFromOffer(offer, now: _now),
+      if (_active == null) 'active': taken else 'next': [..._next, taken],
     };
   }
 

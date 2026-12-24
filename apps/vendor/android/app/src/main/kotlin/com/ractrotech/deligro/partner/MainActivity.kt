@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
@@ -20,6 +21,34 @@ import io.flutter.plugin.common.MethodChannel
  *   openSettings       — the system screen that fixes one of those
  */
 class MainActivity : FlutterActivity() {
+    private val hush = RingHush(this)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) hush.onIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        hush.onIntent(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        hush.onShown()
+        hush.clearMissed()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) hush.onShown()
+    }
+
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        hush.onTouched()
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "deligro/ring").setMethodCallHandler { call, result ->

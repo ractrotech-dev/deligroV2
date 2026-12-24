@@ -81,7 +81,7 @@ void main() {
       'Offers',
       'Marketing requests',
       'Customer reviews',
-      'Invoices & receipts',
+      'Bills & receipts',
       'Help & support',
       'Notifications',
       'Privacy & security',

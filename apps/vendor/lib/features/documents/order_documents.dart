@@ -23,8 +23,8 @@ Future<void> openOrderDocument(BuildContext context, WidgetRef ref, VendorOrder 
   await router.push(
     '/document',
     extra: DocumentRequest(
-      title: invoice ? 'Invoice ${o.invoiceNo ?? ''}' : 'Receipt ${o.code}',
-      fileName: '${invoice ? 'invoice' : 'receipt'}-$id.pdf',
+      title: invoice ? 'Bill ${o.invoiceNo ?? ''}' : 'Receipt ${o.code}',
+      fileName: '${invoice ? 'bill' : 'receipt'}-$id.pdf',
       build: () async {
         final fonts = await DocFonts.load();
         return invoice ? invoicePdf(o, profile, fonts) : receiptPdf(o, profile, fonts);
@@ -56,13 +56,13 @@ class OrderDocumentsButton extends ConsumerWidget {
     }
     final docs = PopupMenuButton<OrderDocument>(
       icon: const Icon(Icons.receipt_long_outlined),
-      tooltip: 'Invoice & receipt',
+      tooltip: 'Bill & receipt',
       onSelected: (k) => openOrderDocument(context, ref, order, k),
       itemBuilder: (_) => [
         PopupMenuItem(
           value: OrderDocument.invoice,
           enabled: order.invoiceNo != null,
-          child: Text(order.invoiceNo == null ? 'Invoice (once completed)' : 'Invoice ${order.invoiceNo}'),
+          child: Text(order.invoiceNo == null ? 'Bill (once completed)' : 'Bill ${order.invoiceNo}'),
         ),
         const PopupMenuItem(value: OrderDocument.receipt, child: Text('Receipt (thermal printer)')),
       ],

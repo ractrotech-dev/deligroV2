@@ -76,7 +76,7 @@ class OrderCard extends ConsumerWidget {
                       const SizedBox(height: 5),
                       pair(
                         Text(placedAt(o.createdAt), style: meta),
-                        Text(rupees(o.total), style: dataStyle(context, size: 15, weight: FontWeight.w800)),
+                        Text(rupees(o.shopAmount), style: dataStyle(context, size: 15, weight: FontWeight.w800)),
                       ),
                       const SizedBox(height: 4),
                       pair(

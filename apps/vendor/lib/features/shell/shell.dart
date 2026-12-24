@@ -56,7 +56,9 @@ class _PartnerShellState extends ConsumerState<PartnerShell> with WidgetsBinding
   /// Back from the background: Deligro may have changed a switch meanwhile.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) ref.read(vendorMeProvider.notifier).refresh(force: true);
+    if (state != AppLifecycleState.resumed) return;
+    ref.read(boardRingerProvider.notifier).opened();
+    ref.read(vendorMeProvider.notifier).refresh(force: true);
   }
 
   /// The Accept/Reject popup for the order that has waited longest; once it
@@ -72,6 +74,7 @@ class _PartnerShellState extends ConsumerState<PartnerShell> with WidgetsBinding
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    ref.read(boardRingerProvider.notifier).opened();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       PushService(ref.read(supabaseProvider).auth, ref.read(accountRepoProvider), ref.read(routerProvider)).start();
       final v = await ref.read(accountRepoProvider).appVersion();
@@ -93,8 +96,8 @@ class _PartnerShellState extends ConsumerState<PartnerShell> with WidgetsBinding
     final shell = widget.shell;
     // Keeps the inbox polling while signed in, for the badges.
     final unread = ref.watch(unreadCountProvider);
-    // The board keeps polling on every tab, and any order still New rings
-    // until it moves on (the push extension covers the app being closed).
+    // The board keeps polling on every tab, and an order that comes in rings
+    // until it moves on or the screen is touched (RingHush).
     ref.listen(boardProvider, (_, next) {
       final orders = next.value?.orders;
       if (orders == null) return;
@@ -104,7 +107,7 @@ class _PartnerShellState extends ConsumerState<PartnerShell> with WidgetsBinding
             orders,
             title: (_) => 'New order 🔔',
             body: (o) =>
-                'Order ${o.code} · ${o.itemCount} items · ${rupees(o.total)}'
+                'Order ${o.code} · ${o.itemCount} items · ${rupees(o.shopAmount)}'
                 '${o.isCod && !o.paidInFull ? ' · Cash on delivery' : ''}. Tap to open.',
           );
       // ...and the oldest of them is offered on screen, on whichever tab.

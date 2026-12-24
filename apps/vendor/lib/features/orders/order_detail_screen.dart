@@ -394,28 +394,19 @@ class _Bill extends ConsumerWidget {
         ],
       ),
     );
-    final funder = switch (o.discountFundedBy) {
-      'vendor' => 'Funded by you',
-      'platform' => 'Funded by Deligro',
-      _ => null,
-    };
     return _Section(
       title: 'Bill',
       child: Column(
         children: [
           line('Items', o.itemsSubtotal),
-          if (o.discount > 0)
+          if (o.ownDiscount > 0)
             line(
-              o.couponCode == null ? 'Discount' : 'Discount (${o.couponCode})',
-              o.discount,
+              o.couponCode == null ? 'Your discount' : 'Your discount (${o.couponCode})',
+              o.ownDiscount,
               minus: true,
-              note: funder,
             ),
-          if (o.deliveryFee > 0) line('Delivery fee', o.deliveryFee),
-          if (o.taxAmount > 0) line('Taxes', o.taxAmount),
-          if (o.tip > 0) line('Rider tip', o.tip),
           Divider(color: c.line, height: 16),
-          line('Customer pays', o.total, bold: true),
+          line('Your amount', o.shopAmount, bold: true),
           const SizedBox(height: 4),
           Align(
             alignment: Alignment.centerLeft,

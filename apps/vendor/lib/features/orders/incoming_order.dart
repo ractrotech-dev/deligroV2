@@ -233,7 +233,7 @@ class _IncomingOrderDialogState extends ConsumerState<IncomingOrderDialog> {
                             ),
                           ),
                           const SizedBox(width: 8),
-                          Text(rupees(o.total), style: dataStyle(context, size: 20, weight: FontWeight.w800)),
+                          Text(rupees(o.shopAmount), style: dataStyle(context, size: 20, weight: FontWeight.w800)),
                         ],
                       ),
                       const SizedBox(height: 2),

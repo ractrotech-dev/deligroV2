@@ -18,7 +18,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  *
  *   200 { ok: true }
  *   400 invalid_order
- *   409 active_delivery | not_online | reserved | offer_expired | rejected | already_taken | not_ready
+ *   409 not_online | reserved | offer_expired | rejected | already_taken | not_ready
  *       | documents_expired
  *       `reserved`: held for another rider; `offer_expired`: this rider's own
  *       window ran out and it went to someone else; `rejected`: this rider

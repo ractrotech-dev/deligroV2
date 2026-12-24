@@ -12,8 +12,8 @@ class Env {
 
   /// Must match pubspec `version: x.y.z+<code>` (test/shell_test.dart checks);
   /// the code is sent to /api/app-version, the name is shown in Settings.
-  static const versionName = '2.4.0';
-  static const versionCode = 9;
+  static const versionName = '2.5.0';
+  static const versionCode = 10;
 
   static bool get configured =>
       supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty;

@@ -78,7 +78,7 @@ const moreItems = <MoreItem>[
   MoreItem('/more/privacy', 'Privacy & security', Icons.shield_outlined,
       subtitleEn: 'Permissions, your information, closing your account'),
   MoreItem('/more/settings', 'Settings', Icons.settings_outlined,
-      subtitleEn: 'Theme, updates'),
+      subtitleEn: 'Theme, ringing alerts, updates'),
 ];
 
 /// The rows this person may open.

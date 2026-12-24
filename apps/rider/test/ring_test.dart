@@ -258,6 +258,15 @@ void main() {
       expect(ring.calls, ['start rider:$_order', 'stop rider:$_order']);
     });
 
+    test('opening the app counts as seen: waiting offers stay quiet, the next one rings', () async {
+      final ringer = c.read(boardRingerProvider.notifier)..opened();
+      final waiting = _offer(_order, expires: now.add(const Duration(minutes: 2)));
+      await ringer.sync(board([waiting]));
+      expect(ring.calls, isEmpty);
+      await ringer.sync(board([waiting, _offer('next', expires: now.add(const Duration(minutes: 3)))]));
+      expect(ring.calls, ['start rider:next']);
+    });
+
     test('counts the window on the server clock when the phone clock is wrong', () async {
       final server = now;
       now = server.add(const Duration(minutes: 3)); // the phone runs 3 minutes fast

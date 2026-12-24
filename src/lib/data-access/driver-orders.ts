@@ -593,9 +593,9 @@ export async function getDriverBoard(driverId: string): Promise<DriverJobsBoard>
   // `defaultPrepMinutes`, which the upcoming-pickup cards need.
   const settings = await getSettings();
 
-  // This driver's deliveries (assigned or picked up). One is worked at a time; staff can
-  // assign more. Food already collected first (`picked_up` sorts after `assigned`), then
-  // the oldest: the same order as the app's board (readActiveDelivery in rider-jobs.ts).
+  // This driver's deliveries (assigned or picked up). One is worked at a time, but a rider
+  // can hold several. Food already collected first (`picked_up` sorts after `assigned`), then
+  // the oldest: the same order as the app's board (readActiveDeliveries in rider-jobs.ts).
   type ActiveRow = { status: string; order: OrderRow | OrderRow[] | null };
   const activeRows = await selectJobs<ActiveRow[]>((columns) =>
     supabase
@@ -889,8 +889,6 @@ export type AcceptError =
   | "reserved"
   | "offer_expired"
   | "not_online"
-  /** This rider is already carrying a delivery: one at a time. Only staff can add another. */
-  | "active_delivery"
   /** This rider declined the order; it stays off their board and cannot be taken by them. */
   | "rejected"
   /**
@@ -1130,6 +1128,10 @@ async function afterAccepted(
  * `block_dispatch_on_expired_docs` on, a rider holding an expired document
  * cannot either (`documents_expired`) — checked here, so the app route and the
  * web portal's action refuse alike.
+ *
+ * A rider who is already carrying an order can take another (owner's client,
+ * 2026-12-24): dispatch offers to a busy rider only when nobody is free, and an
+ * offer they are rung for must be one they can accept.
  */
 export async function acceptDelivery(
   driverId: string,
@@ -1200,7 +1202,6 @@ export async function acceptDelivery(
       };
     }
     const ctx = await acceptContext(supabase, orderId, presence);
-    if (await holdsDelivery(supabase, driverId)) return { ok: false, error: "active_delivery" };
     const claimed = await claimOffer(supabase, existing.id, driverId, ctx);
     if (claimed.ok) {
       await afterAccepted(
@@ -1220,7 +1221,6 @@ export async function acceptDelivery(
   // know where they are, recorded as 'none' so the tracking map can say
   // "estimated" instead of drawing a confident position.
   const ctx = await acceptContext(supabase, orderId, presence);
-  if (await holdsDelivery(supabase, driverId)) return { ok: false, error: "active_delivery" };
   const insert = (columns: AcceptColumns) =>
     supabase
       .from("deliveries")
@@ -1255,23 +1255,6 @@ export async function acceptDelivery(
     opts
   );
   return { ok: true };
-}
-
-/**
- * Whether the rider already has a delivery in hand. Asked right before the claiming write,
- * and an unreadable answer throws. It is still a read and then a write: two accepts for
- * different orders in the same instant can both pass.
- */
-async function holdsDelivery(supabase: AdminClient, driverId: string): Promise<boolean> {
-  const { data, error } = await supabase
-    .from("deliveries")
-    .select("id")
-    .eq("driver_id", driverId)
-    .in("status", ["assigned", "picked_up"])
-    .limit(1)
-    .overrideTypes<{ id: string }[]>();
-  if (error) throw error;
-  return (data ?? []).length > 0;
 }
 
 /**
@@ -1422,7 +1405,8 @@ export async function reportDriverLocation(
   // makes every ten seconds, and an un-awaited promise in a serverless request
   // is one the runtime is free to kill mid-flight. It swallows its own failures,
   // so awaiting it cannot cost the position write that already succeeded.
-  await maybeAnnounceArrival(supabase, rows[0], driverId, { lat, lng });
+  // Each order in hand: a rider can carry several, and every customer is told.
+  for (const row of rows) await maybeAnnounceArrival(supabase, row, driverId, { lat, lng });
   await maybeArriveAtShop(supabase, rows, driverId, { lat, lng });
 
   // Nothing matched: this rider has no delivery in flight (finished on another
@@ -1468,11 +1452,11 @@ const ARRIVAL_RADIUS_M = 500;
  */
 async function maybeAnnounceArrival(
   supabase: AdminClient,
-  row: ReportedRow | undefined,
+  row: ReportedRow,
   driverId: string,
   at: { lat: number; lng: number }
 ): Promise<void> {
-  if (row?.status !== "picked_up") return;
+  if (row.status !== "picked_up") return;
   if (columnKnownMissing(DISPATCH_COLUMNS)) return;
 
   try {

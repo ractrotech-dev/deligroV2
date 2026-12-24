@@ -428,6 +428,7 @@ class RiderBoard {
     this.offers = const [],
     this.upcoming = const [],
     this.active,
+    this._actives,
     this.offerWindowSeconds = 180,
     this.routingBaseUrl,
     this.serverNow,
@@ -435,7 +436,15 @@ class RiderBoard {
 
   final List<RiderOffer> offers;
   final List<RiderUpcoming> upcoming;
+
+  /// The delivery on screen.
   final RiderActive? active;
+  final List<RiderActive>? _actives;
+
+  /// Every delivery the rider holds, [active] among them, in the server's order.
+  /// A server older than 2.5.0 sends only [active].
+  List<RiderActive> get actives => _actives ?? [?active];
+
   final int offerWindowSeconds;
 
   /// `platform_settings.routing_base_url`; null when the board sends none (the
@@ -451,10 +460,27 @@ class RiderBoard {
         offers: _list(j['offers']).map(RiderOffer.fromJson).toList(growable: false),
         upcoming: _list(j['upcoming']).map(RiderUpcoming.fromJson).toList(growable: false),
         active: j['active'] == null ? null : RiderActive.fromJson(_map(j['active'])),
+        actives: j['actives'] == null ? null : _list(j['actives']).map(RiderActive.fromJson).toList(growable: false),
         offerWindowSeconds: _int(j['offerWindowSeconds']) ?? 180,
         routingBaseUrl: _https(j['routingBaseUrl']),
         serverNow: _date(j['serverNow']),
       );
+
+  /// The same board with one of the rider's own deliveries on screen; unchanged
+  /// for an order that is not among them.
+  RiderBoard focusedOn(String? orderId) {
+    final chosen = actives.where((a) => a.orderId == orderId).firstOrNull;
+    if (chosen == null) return this;
+    return RiderBoard(
+      offers: offers,
+      upcoming: upcoming,
+      active: chosen,
+      actives: actives,
+      offerWindowSeconds: offerWindowSeconds,
+      routingBaseUrl: routingBaseUrl,
+      serverNow: serverNow,
+    );
+  }
 
   static String? _https(Object? v) {
     if (v is! String) return null;
@@ -466,6 +492,7 @@ class RiderBoard {
         'offers': offers.map((o) => o.toJson()).toList(),
         'upcoming': upcoming.map((u) => u.toJson()).toList(),
         'active': active?.toJson(),
+        'actives': actives.map((a) => a.toJson()).toList(),
         'offerWindowSeconds': offerWindowSeconds,
         'routingBaseUrl': routingBaseUrl,
         'serverNow': serverNow?.toUtc().toIso8601String(),

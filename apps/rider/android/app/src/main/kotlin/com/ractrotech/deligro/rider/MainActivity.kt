@@ -24,15 +24,34 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     /** Where the notification that opened the app wants it to go; read once. */
     private var launchRoute: String? = null
+    private val hush = RingHush(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         launchRoute = intent?.getStringExtra(RingService.EXTRA_ROUTE)
+        if (savedInstanceState == null) hush.onIntent(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         intent.getStringExtra(RingService.EXTRA_ROUTE)?.let { launchRoute = it }
+        hush.onIntent(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        hush.onShown()
+        hush.clearMissed()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) hush.onShown()
+    }
+
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        hush.onTouched()
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {

@@ -4,9 +4,8 @@ import {
   managerWriteLimit,
   readJsonObject,
 } from "@/lib/auth/manager-api.server";
-import { OPS_ALERT_KINDS, isOpsAlertKind } from "@/lib/ops-alerts/kinds";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { LOCKED_KINDS } from "@/lib/notifications/staff-audience";
+import { LOCKED_KINDS, STAFF_PUSH_KINDS, isStaffPushKind } from "@/lib/notifications/staff-audience";
 
 export const dynamic = "force-dynamic";
 
@@ -34,9 +33,9 @@ export async function GET() {
   const stored = new Map(((data ?? []) as { kind: string; push: boolean }[]).map((r) => [r.kind, r.push]));
   return NextResponse.json({
     prefs: Object.fromEntries(
-      OPS_ALERT_KINDS.map((k) => [k.kind, (LOCKED_KINDS as readonly string[]).includes(k.kind) ? true : (stored.get(k.kind) ?? true)])
+      STAFF_PUSH_KINDS.map((k) => [k.kind, (LOCKED_KINDS as readonly string[]).includes(k.kind) ? true : (stored.get(k.kind) ?? true)])
     ),
-    kinds: OPS_ALERT_KINDS,
+    kinds: STAFF_PUSH_KINDS,
     locked: LOCKED_KINDS,
   });
 }
@@ -48,7 +47,7 @@ export async function PUT(request: Request) {
   if (limited) return limited;
 
   const body = await readJsonObject(request);
-  if (!body || !isOpsAlertKind(body.kind) || typeof body.push !== "boolean") {
+  if (!body || !isStaffPushKind(body.kind) || typeof body.push !== "boolean") {
     return NextResponse.json({ error: "bad_request" }, { status: 400 });
   }
   if (body.push === false && (LOCKED_KINDS as readonly string[]).includes(body.kind)) {

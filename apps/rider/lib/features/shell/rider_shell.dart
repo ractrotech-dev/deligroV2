@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/ring.dart';
 import '../../core/api.dart';
 import '../../core/update_check.dart' show updateProvider;
 import '../../models/rider_me.dart';
@@ -135,6 +136,7 @@ class _RiderShellState extends ConsumerState<RiderShell>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _updateCheckedAt = _now();
+    ref.read(boardRingerProvider.notifier).opened();
     _resumeAlerts();
     // Riders are active unless they switch off: each answer from the website
     // that says so puts them online, whatever tab is showing.
@@ -231,6 +233,8 @@ class _RiderShellState extends ConsumerState<RiderShell>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      // Opening the app silences the siren; the offers waiting now are seen.
+      ref.read(boardRingerProvider.notifier).opened();
       ref.invalidate(meProvider);
       // Cash may have been collected or confirmed while the app was away.
       ref.invalidate(cashSummaryProvider);

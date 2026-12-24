@@ -26,7 +26,7 @@ const moreEntries = [
   MoreEntry('/more/offers', Icons.local_offer_outlined, 'Offers', feature: promotionsFeature),
   MoreEntry('/more/marketing', Icons.campaign_outlined, 'Marketing requests', feature: marketingFeature),
   MoreEntry('/more/reviews', Icons.reviews_outlined, 'Customer reviews', feature: reviewsFeature),
-  MoreEntry('/more/invoices', Icons.description_outlined, 'Invoices & receipts'),
+  MoreEntry('/more/invoices', Icons.description_outlined, 'Bills & receipts'),
   MoreEntry('/more/support', Icons.support_agent_outlined, 'Help & support', feature: supportFeature),
   MoreEntry('/more/notifications', Icons.notifications_none_rounded, 'Notifications'),
   MoreEntry('/more/privacy', Icons.shield_outlined, 'Privacy & security'),

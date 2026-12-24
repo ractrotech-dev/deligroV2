@@ -744,7 +744,6 @@ export async function dispatchOrder(
         restaurantName,
         readyInMinutes,
         pickupArea: shop?.address ?? null,
-        windowSeconds,
       })
     );
     return { rider, offered };

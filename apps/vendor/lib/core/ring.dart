@@ -94,10 +94,20 @@ String vendorRingId(String orderId) => 'vendor:$orderId';
   return (start: waiting.difference(ringing), stop: ringing.difference(waiting));
 }
 
-/// Rings for every new order on the open board until it moves on. The push
-/// extension covers the app being closed; this covers it being open (and an
-/// order whose push never arrived).
+/// Rings for every order that comes in while the app is running, until it moves
+/// on. The push extension covers the app being closed; this covers it being open
+/// (and an order whose push never arrived).
+///
+/// Opening the app is an answer (client, 2026-12-24): MainActivity's RingHush
+/// stops the siren, and the orders already waiting then are not rung again
+/// here. The state is what has been rung or seen.
 class BoardRinger extends Notifier<Set<String>> {
+  bool _opened = false;
+
+  /// The app was opened or came back to the front: the next board's waiting
+  /// orders count as seen.
+  void opened() => _opened = true;
+
   @override
   Set<String> build() => const {};
 
@@ -106,6 +116,10 @@ class BoardRinger extends Notifier<Set<String>> {
     required String Function(VendorOrder) title,
     required String Function(VendorOrder) body,
   }) async {
+    if (_opened) {
+      _opened = false;
+      state = {...state, ...ringDiff(state, orders).start};
+    }
     final diff = ringDiff(state, orders);
     if (diff.start.isEmpty && diff.stop.isEmpty) return;
     final ch = ref.read(ringChannelProvider);

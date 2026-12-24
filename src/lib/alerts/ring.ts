@@ -17,7 +17,8 @@ import { normalizeOfferWindow } from "@/lib/rider/offer-window";
 /**
  * `ops` rings the managers' and admins' phones for a delivery exception
  * waiting on a decision (`ops:<exceptionId>` — an exception id, not an order
- * id: one order can raise several). Same protocol, same Android ring service.
+ * id: one order can raise several), for an SOS (`ops:sos:<ticketId>`) and for a
+ * new order (`ops:order:<orderId>`). Same protocol, same Android ring service.
  */
 export type RingRole = "vendor" | "rider" | "ops";
 
@@ -34,6 +35,14 @@ export type RingRole = "vendor" | "rider" | "ops";
  * and the queue on the manager board keeps sounding after the ring ends.
  */
 export const RING_TIMEOUT_SEC: Record<RingRole, number> = { vendor: 300, rider: 180, ops: 300 };
+
+/** The subject of the managers' new-order ring: `ringId("ops", …)` is `ops:order:<orderId>`. */
+export function opsOrderSubject(orderId: string): string {
+  return `order:${orderId}`;
+}
+
+/** Managers are told, not asked: shorter than the kitchen's own ring. */
+export const OPS_NEW_ORDER_RING_SEC = 60;
 
 export const RING_KEYS = { action: "ring", id: "ringId", timeout: "timeoutSec", sentAt: "sentAt" } as const;
 

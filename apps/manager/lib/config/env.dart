@@ -11,8 +11,8 @@ class Env {
   static const oneSignalAppId = String.fromEnvironment('ONESIGNAL_APP_ID');
 
   /// Must match pubspec `version: x.y.z+<code>`; sent to /api/app-version.
-  static const versionCode = 8;
-  static const versionName = '2.4.0';
+  static const versionCode = 10;
+  static const versionName = '2.5.0';
 
   /// The release track on `/api/app-version` (migration 0141).
   static const releaseApp = 'manager';

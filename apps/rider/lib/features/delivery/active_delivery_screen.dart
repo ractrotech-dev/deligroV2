@@ -79,7 +79,8 @@ enum _Upload {
 /// everything they need at a gate with one hand — who, where, the codes, the
 /// calls, the way there, and what to do when it goes wrong.
 ///
-/// [active] is the board's delivery; [finished] keeps a delivery on screen
+/// [active] is the board's delivery, one of several when the rider holds more
+/// (jobs_screen.dart switches between them); [finished] keeps a delivery on screen
 /// after it has left the board, so the rider sees how it ended.
 class ActiveDeliveryScreen extends ConsumerStatefulWidget {
   const ActiveDeliveryScreen({
@@ -154,7 +155,16 @@ class _ActiveDeliveryScreenState extends ConsumerState<ActiveDeliveryScreen> {
   void didUpdateWidget(covariant ActiveDeliveryScreen old) {
     super.didUpdateWidget(old);
     final before = old.active, after = widget.active;
-    if (before == null || after == null || before.orderId != after.orderId) return;
+    if (before == null || after == null) return;
+    if (before.orderId != after.orderId) {
+      // Another of the rider's orders: the last one's message is not about it.
+      final done = widget.finished;
+      final delivered = done?.active.orderId == before.orderId && done?.end == DeliveryEnd.delivered;
+      _notice = delivered
+          ? (text: 'Order ${before.code} delivered. This is your next order.', tone: _Tone.good)
+          : null;
+      return;
+    }
     if (before.status == RiderDeliveryStatus.accepted &&
         after.status == RiderDeliveryStatus.arrivedPickup &&
         !_busy &&

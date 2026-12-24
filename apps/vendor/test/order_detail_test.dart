@@ -51,12 +51,14 @@ void main() {
     expect(find.text('Paneer Tikka'), findsOneWidget);
     expect(find.text('2×'), findsNWidgets(2));
     expect(find.text('₹180 each'), findsOneWidget);
-    expect(find.text('Discount (FLAT10)'), findsOneWidget);
-    expect(find.text('Funded by you'), findsOneWidget);
-    expect(find.text('Delivery fee'), findsOneWidget);
-    expect(find.text('Taxes'), findsOneWidget);
-    expect(find.text('Rider tip'), findsOneWidget);
-    expect(find.text('₹553'), findsOneWidget);
+    expect(find.text('Your discount (FLAT10)'), findsOneWidget);
+    // The shop's own amount: 530 of dishes less its 43 discount. Nothing of the
+    // customer's bill (client, 2026-12-24).
+    expect(find.text('Your amount'), findsOneWidget);
+    expect(find.text('₹487'), findsOneWidget);
+    for (final hidden in ['Delivery fee', 'Taxes', 'Rider tip', 'Customer pays', '₹553', '₹29', '₹27', '₹10']) {
+      expect(find.text(hidden), findsNothing, reason: hidden);
+    }
     expect(find.text('Cash'), findsOneWidget);
     expect(find.text('Call'), findsOneWidget);
     await t.scrollUntilVisible(find.text('Order placed'), 200);

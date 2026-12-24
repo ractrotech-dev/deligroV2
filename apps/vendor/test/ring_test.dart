@@ -94,6 +94,33 @@ void main() {
     expect(c.read(boardRingerProvider), isEmpty);
   });
 
+  test('orders waiting when the app is opened do not ring again; the next one does', () async {
+    final ring = _MockRing();
+    when(
+      () => ring.start(any(), title: any(named: 'title'), body: any(named: 'body'), timeoutSec: any(named: 'timeoutSec')),
+    ).thenAnswer((_) async => true);
+    when(() => ring.stop(any())).thenAnswer((_) async {});
+    final c = ProviderContainer(overrides: [ringChannelProvider.overrideWithValue(ring)]);
+    addTearDown(c.dispose);
+    final ringer = c.read(boardRingerProvider.notifier)..opened();
+    String t(_) => 'New order';
+    final waiting = fakeOrder('aa11aa11-0000-0000-0000-000000000001');
+    final next = fakeOrder('bb22bb22-0000-0000-0000-000000000002');
+    List<Object?> started() => verify(
+      () => ring.start(captureAny(), title: any(named: 'title'), body: any(named: 'body'), timeoutSec: any(named: 'timeoutSec')),
+    ).captured;
+
+    await ringer.sync([waiting], title: t, body: t);
+    verifyNever(
+      () => ring.start(any(), title: any(named: 'title'), body: any(named: 'body'), timeoutSec: any(named: 'timeoutSec')),
+    );
+    await ringer.sync([waiting, next], title: t, body: t);
+    expect(started(), ['vendor:bb22bb22-0000-0000-0000-000000000002']);
+    // Accepted elsewhere: its ring is stopped, also one only a push had started.
+    await ringer.sync([next], title: t, body: t);
+    verify(() => ring.stop('vendor:aa11aa11-0000-0000-0000-000000000001')).called(1);
+  });
+
   testPartner('settings lists what can stop the ring, with fixes', (t) async {
     final ring = _MockRing();
     when(ring.setup).thenAnswer((_) async => _notReady);

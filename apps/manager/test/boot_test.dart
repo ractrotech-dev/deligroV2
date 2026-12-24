@@ -1,3 +1,4 @@
+import 'package:deligro_manager/config/env.dart';
 import 'package:deligro_manager/core/api.dart';
 import 'package:deligro_manager/widgets/startup_failed.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,7 +19,7 @@ void main() {
       return http.Response('{"ok":true}', 200, headers: {'content-type': 'application/json'});
     });
     await ApiClient(auth, client: client).get('/api/manager/me');
-    expect(sent?['x-client'], 'deligro-manager-flutter/8');
+    expect(sent?['x-client'], 'deligro-manager-flutter/${Env.versionCode}');
   });
 
   test('ApiClient turns an error body into an ApiException with its code', () async {

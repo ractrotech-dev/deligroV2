@@ -33,7 +33,7 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen> {
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 4,
-        title: const OneLine('Invoices & receipts'),
+        title: const OneLine('Bills & receipts'),
         actions: [
           // Daily or date-range transaction statements (requirements §11.5)
           // are the sales report's downloads — gone with the Reports switch.
@@ -140,12 +140,12 @@ class _InvoiceTile extends ConsumerWidget {
                 children: [
                   Expanded(
                     child: OneLine(
-                      o.invoiceNo ?? 'No invoice number yet',
+                      o.invoiceNo ?? 'No bill number yet',
                       style: dataStyle(context, size: 14, weight: FontWeight.w800),
                     ),
                   ),
                   const SizedBox(width: 12),
-                  Text(rupees(o.total), style: dataStyle(context, size: 14, weight: FontWeight.w700)),
+                  Text(rupees(o.shopAmount), style: dataStyle(context, size: 14, weight: FontWeight.w700)),
                 ],
               ),
             ),
@@ -159,7 +159,7 @@ class _InvoiceTile extends ConsumerWidget {
                 ),
                 const SizedBox(width: 8),
                 IconButton(
-                  tooltip: 'Invoice',
+                  tooltip: 'Bill',
                   onPressed: o.invoiceNo == null
                       ? null
                       : () => openOrderDocument(context, ref, o, OrderDocument.invoice),

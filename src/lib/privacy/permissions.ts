@@ -313,6 +313,30 @@ export const PERMISSIONS = [
       alternative: "Check Alerts and Inbox in the app.",
     }),
   },
+  {
+    id: "manager_ring", role: "manager", capability: "ring", feature: "Urgent alert ring",
+    platforms: ["android"], optional: true, sensitive: false, leavesDevice: false,
+    android: [
+      "android.permission.FOREGROUND_SERVICE", "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+      "android.permission.USE_FULL_SCREEN_INTENT", "android.permission.VIBRATE", "android.permission.WAKE_LOCK",
+      "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
+    ],
+    disclosure: {
+      version: 1,
+      title: "Let urgent alerts ring",
+      summary: "Allow the app to ring for a new order, a rider who needs a decision or an SOS, also when your phone is locked.",
+      why: "Battery saving can silence the ring, and someone is waiting on your answer.",
+      collected: "Nothing. This only lets the app make a sound and wake the screen.",
+      when: "When an order comes in, a rider asks for a decision, or a rider sends an SOS.",
+      sent: "No.",
+      recipients: [],
+      stored: "Nothing is stored.",
+      kept: "Nothing is kept.",
+      ifDenied: "These alerts still arrive as normal notifications.",
+      alternative: "Keep the app open and check Alerts.",
+      revoke: "Your phone's Settings → Apps → Deligro Manager → Battery and Notifications.",
+    },
+  },
 ] as const satisfies readonly PermissionDefinition[];
 
 export type PermissionId = (typeof PERMISSIONS)[number]["id"];

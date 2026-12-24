@@ -1194,23 +1194,25 @@ async function main(): Promise<void> {
   mode.missingTables.delete("rider_status");
   ok("board without rider_status: reads degrade (offline, no offers) instead of throwing");
 
-  // one delivery at a time by the rider's own hand; staff can add more, and the food in hand stays on screen
+  // a rider who is carrying an order can take the next one, on both paths, and the food in hand stays first
   reset();
   seedRider(A, "alpha");
   seedOrder(O1, { status: "on_the_way" });
   seedDelivery(O1, { driver_id: A, status: "picked_up", assigned_at: ago(20 * MIN) });
   seedOrder(O2);
-  const refused = { ok: false, error: "active_delivery" };
-  assert.deepEqual(await jobs.acceptOffer(A, O2, opts), refused);
-  assert.equal(deliveryOf(O2), undefined, "nothing written");
   const second = seedDelivery(O2, { offered_driver_id: A, offered_at: ago(5 * SEC) });
-  assert.deepEqual(await jobs.acceptOffer(A, O2, opts), refused, "an offer held for them too");
-  assert.deepEqual(await orders.acceptDelivery(A, O2, { windowSeconds: WINDOW, ...routingOpts }), refused, "and the web portal's path");
-  assert.equal(second.status, "unassigned", "the offer still stands");
-  ok("accept: a rider with a delivery in hand is refused a second one (active_delivery) on both paths");
-  Object.assign(second, { driver_id: A, status: "assigned", assigned_at: ago(1 * MIN) });
-  assert.equal((await jobs.getRiderBoard(A, { ...opts, canCall: true })).active!.orderId, O1);
-  ok("board: a newer job assigned by staff does not hide the food the rider is carrying");
+  assert.equal((await jobs.getRiderBoard(A, { ...opts, canCall: true })).offers.length, 1, "the offer is on the board during a delivery");
+  assert.deepEqual(await jobs.acceptOffer(A, O2, opts), { ok: true });
+  assert.equal(second.status, "assigned");
+  assert.equal(second.driver_id, A);
+  ok("accept: a rider with a delivery in hand takes the next order held for them");
+  const two = await jobs.getRiderBoard(A, { ...opts, canCall: true });
+  assert.equal(two.active!.orderId, O1, "what apps before 2.5.0 read");
+  assert.deepEqual(two.actives.map((a) => a.orderId), [O1, O2]);
+  ok("board: lists every order the rider holds, the food already collected first");
+  Object.assign(second, { driver_id: null, status: "unassigned", offered_driver_id: null, offered_at: null });
+  assert.deepEqual(await orders.acceptDelivery(A, O2, { windowSeconds: WINDOW, ...routingOpts }), { ok: true });
+  ok("accept: the web portal's path allows it too");
 
   // active delivery
   reset();

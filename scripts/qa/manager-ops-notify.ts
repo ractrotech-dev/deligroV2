@@ -13,6 +13,8 @@ import { readFileSync } from "node:fs";
 import { opsAppLink } from "../../src/lib/notifications/ops-links";
 import {
   isLockedForPush,
+  isStaffPushKind,
+  STAFF_PUSH_KINDS,
   resolveStaffRecipients,
   type StaffAudience,
   type StaffMember,
@@ -53,6 +55,10 @@ check("a platform-wide incident reaches everyone", ids({ zoneId: null, kind: "in
 check("adminsOnly", ids({ zoneId: ZA, kind: "ticket_activity", adminsOnly: true }) === "admin");
 check("managersOnly (a first escalation) leaves admins out",
   ids({ zoneId: ZA, kind: "ticket_activity", managersOnly: true, permission: "manager.support.manage" }) === "fin,mona,quiet");
+
+check("a new order reaches the zone's managers and the admins", ids({ zoneId: ZA, kind: "order_new" }) === "admin,fin,mona,quiet");
+check("new orders can be switched off in the app, and are not an alert rule",
+  isStaffPushKind("order_new") && STAFF_PUSH_KINDS[0].kind === "order_new" && !isLockedForPush("order_new"));
 
 console.log("\n── permissions ──");
 check("a finance kind reaches only managers with finance.view",

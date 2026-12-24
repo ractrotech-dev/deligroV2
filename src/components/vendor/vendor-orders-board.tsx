@@ -36,8 +36,8 @@ import {
   VendorPanel,
 } from "@/components/vendor/vendor-ui";
 import { formatINR } from "@/lib/utils/format";
+import { shopAmount } from "@/lib/orders/shop-amount";
 import { cn } from "@/lib/utils/cn";
-import { cashDue } from "@/lib/wallet/money";
 import type { KitchenOrder } from "@/lib/roles-data";
 
 type OrderTab = "new" | "prep" | "ready" | "cancelled" | "done";
@@ -82,11 +82,10 @@ function PaymentBadge({ order }: { order: KitchenOrder }) {
   if (!order.paymentMethod) return null;
 
   if (order.paymentMethod === "cod") {
-    const due = cashDue(order.total, order.pointsUsed);
     return (
       <span className={cn(BADGE, "bg-pop/25 text-ink")}>
         <Banknote className="size-3" />
-        {due === 0 && (order.pointsUsed ?? 0) > 0 ? "Paid with points" : `Cash ${formatINR(due)}`}
+        {order.paymentStatus === "paid" ? "Paid with points" : "Cash on delivery"}
       </span>
     );
   }
@@ -269,7 +268,7 @@ function OrderCard({
               {order.placedAt || order.placedAgo}
             </span>
             <span className="text-data font-bold text-ink">
-              {formatINR(order.total)}
+              {formatINR(shopAmount(order))}
             </span>
             {meta}
           </div>
@@ -602,7 +601,7 @@ function HistoryOrderCard({
               {order.placedAt || order.placedAgo}
             </span>
             <span className="text-data text-sm font-bold">
-              {formatINR(order.total)}
+              {formatINR(shopAmount(order))}
             </span>
           </div>
         </div>

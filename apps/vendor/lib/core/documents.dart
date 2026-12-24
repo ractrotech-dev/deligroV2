@@ -9,8 +9,8 @@ import '../models/money.dart';
 import '../models/order.dart';
 import 'format.dart';
 
-/// The Partner app's printable documents (requirements §5, §11): tax invoice
-/// (A4), receipt (80 mm roll, for Bluetooth / thermal printers through the
+/// The Partner app's printable documents (requirements §5, §11): the bill
+/// for the dishes (A4), receipt (80 mm roll, for Bluetooth / thermal printers through the
 /// Android print service), settlement statement and sales report. Built on the
 /// phone from data the API already returned. Noto Sans is bundled because the
 /// PDF standard fonts have no ₹.
@@ -47,25 +47,13 @@ String paymentLabel(String? method, String? status) {
   return status == 'paid' ? 'Paid in full' : m;
 }
 
-/// GST on the order, split evenly into its central and state halves (intra-state supply).
-({int cgst, int sgst}) splitGst(int tax) {
-  final cgst = tax ~/ 2;
-  return (cgst: cgst, sgst: tax - cgst);
-}
-
-/// The money rows every invoice and receipt prints, in order.
+/// The money rows every bill and receipt prints, in order: the shop's own amount
+/// only. The delivery charge, the tax and the rider's tip are the customer's bill
+/// with Deligro, not the shop's (client, 2026-12-24).
 List<(String, int)> billRows(VendorOrder o) {
-  final gst = splitGst(o.taxAmount);
   return [
     ('Item total', o.itemsSubtotal),
-    if (o.discount > 0)
-      (
-        'Discount${o.couponCode == null ? '' : ' (${o.couponCode})'}${o.discountFundedBy == 'platform' ? ' · by Deligro' : ''}',
-        -o.discount,
-      ),
-    if (o.deliveryFee > 0) ('Delivery fee', o.deliveryFee),
-    if (o.taxAmount > 0) ...[('CGST', gst.cgst), ('SGST', gst.sgst)],
-    if (o.tip > 0) ('Rider tip', o.tip),
+    if (o.ownDiscount > 0) ('Discount${o.couponCode == null ? '' : ' (${o.couponCode})'}', -o.ownDiscount),
   ];
 }
 
@@ -107,10 +95,10 @@ pw.Widget _shopBlock(InvoiceProfile p, {double size = 9.5, bool center = false})
   );
 }
 
-/// A4 tax invoice. Titled "Tax invoice" only when the shop has a GSTIN on file.
+/// A4 bill for the dishes. Never titled "Tax invoice": it carries no tax.
 Future<Uint8List> invoicePdf(VendorOrder o, InvoiceProfile shop, DocFonts f) async {
-  final doc = pw.Document(theme: f.theme, title: 'Invoice ${o.invoiceNo ?? o.code}', author: shop.name);
-  final title = shop.gstin != null ? 'TAX INVOICE' : 'INVOICE';
+  final doc = pw.Document(theme: f.theme, title: 'Bill ${o.invoiceNo ?? o.code}', author: shop.name);
+  const title = 'BILL';
   doc.addPage(
     pw.MultiPage(
       pageFormat: PdfPageFormat.a4,
@@ -136,11 +124,11 @@ Future<Uint8List> invoicePdf(VendorOrder o, InvoiceProfile shop, DocFonts f) asy
                 ),
                 pw.SizedBox(height: 6),
                 pw.Text(
-                  'Invoice no. ${o.invoiceNo ?? '—'}',
+                  'Bill no. ${o.invoiceNo ?? '—'}',
                   style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold),
                 ),
                 pw.Text(
-                  'Invoice date ${_when(o.invoiceAt ?? o.createdAt)}',
+                  'Bill date ${_when(o.invoiceAt ?? o.createdAt)}',
                   style: const pw.TextStyle(fontSize: 9, color: _muted),
                 ),
                 pw.Text(
@@ -236,7 +224,7 @@ Future<Uint8List> invoicePdf(VendorOrder o, InvoiceProfile shop, DocFonts f) asy
                 children: [
                   for (final (k, v) in billRows(o)) _kv(k, rupees(v)),
                   pw.Divider(color: _line),
-                  _kv('Total', rupees(o.total), bold: true, size: 12),
+                  _kv('Total', rupees(o.shopAmount), bold: true, size: 12),
                 ],
               ),
             ),
@@ -244,7 +232,7 @@ Future<Uint8List> invoicePdf(VendorOrder o, InvoiceProfile shop, DocFonts f) asy
         ),
         pw.SizedBox(height: 24),
         pw.Text(
-          'GST is shown as charged on the order. This is a computer-generated invoice and needs no signature.',
+          'Dishes only. Delivery charges and taxes are billed by Deligro. This is a computer-generated bill and needs no signature.',
           style: const pw.TextStyle(fontSize: 8, color: _muted),
         ),
       ],
@@ -269,7 +257,7 @@ Future<Uint8List> receiptPdf(VendorOrder o, InvoiceProfile shop, DocFonts f) asy
           _shopBlock(shop, size: 7.5, center: true),
           rule(),
           _kv('Order', o.code, size: 8, bold: true),
-          if (o.invoiceNo != null) _kv('Invoice', o.invoiceNo!, size: 8),
+          if (o.invoiceNo != null) _kv('Bill no.', o.invoiceNo!, size: 8),
           _kv('Placed', _when(o.createdAt), size: 8),
           _kv('Customer', o.customerName, size: 8),
           _kv('Payment', paymentLabel(o.paymentMethod, o.paymentStatus), size: 8),
@@ -295,7 +283,7 @@ Future<Uint8List> receiptPdf(VendorOrder o, InvoiceProfile shop, DocFonts f) asy
           rule(),
           for (final (k, v) in billRows(o)) _kv(k, rupees(v), size: 8),
           rule(),
-          _kv('TOTAL', rupees(o.total), size: 11, bold: true),
+          _kv('TOTAL', rupees(o.shopAmount), size: 11, bold: true),
           pw.SizedBox(height: 8),
           pw.Text(
             'Thank you! Ordered on Deligro.',

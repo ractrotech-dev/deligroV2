@@ -22,6 +22,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Rings until somebody deals with the order. A Kotlin port of the Capacitor
@@ -55,6 +56,29 @@ class RingService : Service() {
         const val MISSED_CHANNEL = "deligro_missed_siren"
         private const val OLD_MISSED_CHANNEL = "deligro_missed"
         private const val STOPPED_PREFS = "deligro_ring_stopped"
+
+        /** On the full-screen intent a locked phone launches by itself (RingHush). */
+        const val EXTRA_AUTO = "deligro_ring_auto"
+
+        /** Rings silenced on this phone just now, by id: a push for the same one that is only now arriving stays quiet. */
+        private val quieted = ConcurrentHashMap<String, Long>()
+        private const val QUIET_MS = 60 * 1000L
+
+        /** Something is ringing. The service and the activity share one process. */
+        @Volatile
+        private var ringing = false
+
+        /** The app was opened or touched: whatever is ringing stops. Cheap when nothing is. */
+        fun quiet(ctx: Context) {
+            if (ringing) stop(ctx, "*", 0L)
+        }
+
+        private fun justQuieted(ringId: String): Boolean {
+            val at = quieted[ringId] ?: return false
+            if (System.currentTimeMillis() - at in 0 until QUIET_MS) return true
+            quieted.remove(ringId)
+            return false
+        }
         /** Longer than any ring's timeout (ring.ts clamps to 600 s). */
         private const val STOPPED_TTL_MS = 15 * 60 * 1000L
 
@@ -66,6 +90,7 @@ class RingService : Service() {
         fun start(ctx: Context, ringId: String?, title: String?, body: String?, timeoutSec: Int, sentAt: Long): Boolean {
             if (ringId.isNullOrEmpty()) return false
             if (stoppedAfter(ctx, ringId, sentAt)) return true
+            if (sentAt > 0 && justQuieted(ringId)) return true
             val i = Intent(ctx, RingService::class.java).setAction("start")
                 .putExtra("ringId", ringId).putExtra("title", title).putExtra("body", body)
                 .putExtra("timeoutSec", timeoutSec).putExtra("sentAt", sentAt)
@@ -149,12 +174,15 @@ class RingService : Service() {
                     remove(ringId)
                 }
                 active[ringId] = timeout
+                ringing = true
                 texts[ringId] = arrayOf(title, body)
                 handler.postDelayed(timeout, timeoutSec * 1000L)
                 startSound()
             }
             "stop" -> {
                 if (ringId == "*") {
+                    val now = System.currentTimeMillis()
+                    for (id in active.keys) quieted[id] = now
                     for (r in active.values) handler.removeCallbacks(r)
                     active.clear()
                     texts.clear()
@@ -245,6 +273,7 @@ class RingService : Service() {
      * that start's startForeground() and crash the app.
      */
     private fun finish() {
+        ringing = false
         stopSound()
         if (stopSelfResult(lastStartId)) {
             @Suppress("DEPRECATION")
@@ -267,10 +296,12 @@ class RingService : Service() {
         wake = null
     }
 
-    private fun openApp(): PendingIntent {
+    private fun openApp(auto: Boolean = false): PendingIntent {
         val launch = packageManager.getLaunchIntentForPackage(packageName) ?: Intent()
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        return PendingIntent.getActivity(this, 0, launch, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        if (auto) launch.putExtra(EXTRA_AUTO, true)
+        // Extras don't tell two PendingIntents apart; the request code does.
+        return PendingIntent.getActivity(this, if (auto) 1 else 0, launch, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 
     private fun build(title: String, body: String): Notification {
@@ -292,11 +323,12 @@ class RingService : Service() {
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setOngoing(true)
             .setContentIntent(open)
-            .setFullScreenIntent(open, true)
+            .setFullScreenIntent(openApp(auto = true), true)
             .build()
     }
 
     override fun onDestroy() {
+        ringing = false
         handler.removeCallbacksAndMessages(null)
         stopSound()
         super.onDestroy()
